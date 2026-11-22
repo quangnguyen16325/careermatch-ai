@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { NotificationsService } from './notifications.service.js';
 import { DatabaseService } from '../database/database.service.js';
+import { NotificationsGateway } from './notifications.gateway.js';
 import { NotificationType } from '../generated/prisma/enums.js';
 
 describe('NotificationsService', () => {
@@ -21,6 +22,11 @@ describe('NotificationsService', () => {
         create: ReturnType<typeof vi.fn>;
       };
     };
+  };
+  let mockGateway: {
+    sendNotificationToUser: ReturnType<typeof vi.fn>;
+    emitUnreadCount: ReturnType<typeof vi.fn>;
+    emitNotificationRead: ReturnType<typeof vi.fn>;
   };
 
   const userId = '00000000-0000-0000-0000-000000000001';
@@ -42,7 +48,16 @@ describe('NotificationsService', () => {
       },
     };
 
-    service = new NotificationsService(mockDb as unknown as DatabaseService);
+    mockGateway = {
+      sendNotificationToUser: vi.fn(),
+      emitUnreadCount: vi.fn(),
+      emitNotificationRead: vi.fn(),
+    };
+
+    service = new NotificationsService(
+      mockDb as unknown as DatabaseService,
+      mockGateway as unknown as NotificationsGateway,
+    );
   });
 
   describe('getUserNotifications', () => {
@@ -159,7 +174,7 @@ describe('NotificationsService', () => {
   });
 
   describe('markAsRead', () => {
-    it('updates readAt if the notification is currently unread', async () => {
+    it('updates readAt if the notification is currently unread and notifies gateway', async () => {
       const unreadNotification = {
         id: notificationId,
         userId,
@@ -172,6 +187,7 @@ describe('NotificationsService', () => {
 
       mockDb.client.notification.findUnique.mockResolvedValue(unreadNotification);
       mockDb.client.notification.update.mockResolvedValue(readNotification);
+      mockDb.client.notification.count.mockResolvedValue(2);
 
       const result = await service.markAsRead(userId, notificationId);
 
@@ -179,6 +195,11 @@ describe('NotificationsService', () => {
         where: { id: notificationId },
         data: { readAt: expect.any(Date) },
       });
+      expect(mockGateway.emitNotificationRead).toHaveBeenCalledWith(userId, {
+        id: notificationId,
+        unreadCount: 2,
+      });
+      expect(mockGateway.emitUnreadCount).toHaveBeenCalledWith(userId, 2);
       expect(result).toEqual(readNotification);
     });
 
@@ -195,6 +216,7 @@ describe('NotificationsService', () => {
       const result = await service.markAsRead(userId, notificationId);
 
       expect(mockDb.client.notification.update).not.toHaveBeenCalled();
+      expect(mockGateway.emitNotificationRead).not.toHaveBeenCalled();
       expect(result).toEqual(alreadyRead);
     });
 
@@ -211,8 +233,9 @@ describe('NotificationsService', () => {
   });
 
   describe('markAllAsRead', () => {
-    it('marks all unread notifications of the user as read when no ids provided', async () => {
+    it('marks all unread notifications of the user as read and notifies gateway', async () => {
       mockDb.client.notification.updateMany.mockResolvedValue({ count: 4 });
+      mockDb.client.notification.count.mockResolvedValue(0);
 
       const result = await service.markAllAsRead(userId);
 
@@ -220,12 +243,18 @@ describe('NotificationsService', () => {
         where: { userId, readAt: null },
         data: { readAt: expect.any(Date) },
       });
+      expect(mockGateway.emitNotificationRead).toHaveBeenCalledWith(userId, {
+        updatedCount: 4,
+        unreadCount: 0,
+      });
+      expect(mockGateway.emitUnreadCount).toHaveBeenCalledWith(userId, 0);
       expect(result).toEqual({ updatedCount: 4 });
     });
 
     it('marks specific unread notifications as read when ids are provided', async () => {
       const ids = [notificationId, '22222222-2222-2222-2222-222222222222'];
       mockDb.client.notification.updateMany.mockResolvedValue({ count: 2 });
+      mockDb.client.notification.count.mockResolvedValue(1);
 
       const result = await service.markAllAsRead(userId, ids);
 
@@ -233,23 +262,29 @@ describe('NotificationsService', () => {
         where: { userId, readAt: null, id: { in: ids } },
         data: { readAt: expect.any(Date) },
       });
+      expect(mockGateway.emitNotificationRead).toHaveBeenCalledWith(userId, {
+        updatedCount: 2,
+        unreadCount: 1,
+      });
       expect(result).toEqual({ updatedCount: 2 });
     });
   });
 
   describe('deleteNotification', () => {
-    it('deletes notification if owned by user', async () => {
+    it('deletes notification if owned by user and updates unread count via gateway', async () => {
       mockDb.client.notification.findUnique.mockResolvedValue({
         id: notificationId,
         userId,
       });
       mockDb.client.notification.delete.mockResolvedValue({ id: notificationId });
+      mockDb.client.notification.count.mockResolvedValue(1);
 
       const result = await service.deleteNotification(userId, notificationId);
 
       expect(mockDb.client.notification.delete).toHaveBeenCalledWith({
         where: { id: notificationId },
       });
+      expect(mockGateway.emitUnreadCount).toHaveBeenCalledWith(userId, 1);
       expect(result).toEqual({ success: true });
     });
 
@@ -267,7 +302,7 @@ describe('NotificationsService', () => {
   });
 
   describe('createNotification', () => {
-    it('persists notification event to database using default client', async () => {
+    it('persists notification event and broadcasts to target user via gateway', async () => {
       const dto = {
         userId,
         type: NotificationType.JOB_RECOMMENDATION,
@@ -278,6 +313,7 @@ describe('NotificationsService', () => {
 
       const created = { id: notificationId, ...dto, readAt: null, createdAt: new Date() };
       mockDb.client.notification.create.mockResolvedValue(created);
+      mockDb.client.notification.count.mockResolvedValue(3);
 
       const result = await service.createNotification(dto);
 
@@ -290,6 +326,8 @@ describe('NotificationsService', () => {
           data: dto.data,
         },
       });
+      expect(mockGateway.sendNotificationToUser).toHaveBeenCalledWith(dto.userId, created);
+      expect(mockGateway.emitUnreadCount).toHaveBeenCalledWith(dto.userId, 3);
       expect(result).toEqual(created);
     });
 

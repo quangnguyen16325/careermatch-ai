@@ -2,15 +2,20 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
 import { QueryNotificationsDto } from './dto/query-notifications.dto.js';
 import { CreateNotificationDto } from './dto/create-notification.dto.js';
+import { NotificationsGateway } from './notifications.gateway.js';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly gateway?: NotificationsGateway,
+  ) {}
 
   /**
    * Retrieves paginated notifications for the user with optional unreadOnly and type filters.
@@ -94,10 +99,20 @@ export class NotificationsService {
       return notification;
     }
 
-    return this.db.client.notification.update({
+    const updated = await this.db.client.notification.update({
       where: { id },
       data: { readAt: new Date() },
     });
+
+    if (this.gateway) {
+      const unreadCount = await this.db.client.notification.count({
+        where: { userId, readAt: null },
+      });
+      this.gateway.emitNotificationRead(userId, { id, unreadCount });
+      this.gateway.emitUnreadCount(userId, unreadCount);
+    }
+
+    return updated;
   }
 
   /**
@@ -118,6 +133,17 @@ export class NotificationsService {
       data: { readAt: new Date() },
     });
 
+    if (this.gateway) {
+      const unreadCount = await this.db.client.notification.count({
+        where: { userId, readAt: null },
+      });
+      this.gateway.emitNotificationRead(userId, {
+        updatedCount: result.count,
+        unreadCount,
+      });
+      this.gateway.emitUnreadCount(userId, unreadCount);
+    }
+
     return { updatedCount: result.count };
   }
 
@@ -131,12 +157,19 @@ export class NotificationsService {
       where: { id },
     });
 
+    if (this.gateway) {
+      const unreadCount = await this.db.client.notification.count({
+        where: { userId, readAt: null },
+      });
+      this.gateway.emitUnreadCount(userId, unreadCount);
+    }
+
     return { success: true };
   }
 
   /**
-   * Programmatic helper to persist a notification event into the database.
-   * Can be invoked directly or within an existing database transaction client.
+   * Programmatic helper to persist a notification event into the database
+   * and immediately broadcast it to the target user via Socket.IO.
    */
   async createNotification(
     dto: CreateNotificationDto,
@@ -145,7 +178,7 @@ export class NotificationsService {
     const client = tx ?? this.db.client;
 
     try {
-      return await client.notification.create({
+      const created = await client.notification.create({
         data: {
           userId: dto.userId,
           type: dto.type,
@@ -154,8 +187,18 @@ export class NotificationsService {
           data: dto.data ? (dto.data as Prisma.InputJsonValue) : undefined,
         },
       });
+
+      // Broadcast realtime event and updated unread count to target user
+      if (this.gateway) {
+        this.gateway.sendNotificationToUser(dto.userId, created);
+        const unreadCount = await this.db.client.notification.count({
+          where: { userId: dto.userId, readAt: null },
+        });
+        this.gateway.emitUnreadCount(dto.userId, unreadCount);
+      }
+
+      return created;
     } catch (error: unknown) {
-      // If user does not exist (e.g. invalid userId FK P2003)
       if (
         typeof error === 'object' &&
         error !== null &&
