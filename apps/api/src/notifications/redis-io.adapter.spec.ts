@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { createClient } from 'redis';
 import { RedisIoAdapter } from './redis-io.adapter.js';
 
 vi.mock('redis', () => {
@@ -57,6 +58,22 @@ describe('RedisIoAdapter', () => {
     expect(mockConfigService.get).toHaveBeenCalledWith('REDIS_URL');
   });
 
+  it('fails a configured Redis connection promptly without logging credentials', async () => {
+    mockConfigService.get.mockReturnValue(
+      'redis://user:secret@unavailable:6379',
+    );
+    const client = createClient();
+    // The Redis client is a test double whose connect method is a Vitest mock.
+    (
+      client.connect as unknown as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(new Error('private connection details'));
+    const destroy = vi.fn();
+    client.destroy = destroy;
+    await expect(adapter.connectToRedis()).rejects.toThrow(
+      'Configured realtime Redis connection failed',
+    );
+    expect(destroy).toHaveBeenCalled();
+  });
   it('closes connections gracefully on close()', async () => {
     mockConfigService.get.mockReturnValue('redis://localhost:6379');
     await adapter.connectToRedis();

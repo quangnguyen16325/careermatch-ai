@@ -63,7 +63,6 @@ describe('NotificationsGateway', () => {
       expect(mockSessionService.me).toHaveBeenCalledWith('Bearer valid-token');
       expect(mockSocket.data.user).toEqual(mockUser);
       expect(mockSocket.join).toHaveBeenCalledWith(`user:${userId}`);
-      expect(mockSocket.join).toHaveBeenCalledWith(userId);
       expect(mockSocket.emit).toHaveBeenCalledWith('connected', {
         status: 'ok',
         userId,
@@ -84,7 +83,10 @@ describe('NotificationsGateway', () => {
         disconnect: vi.fn(),
       };
 
-      mockSessionService.me.mockResolvedValue({ id: userId, role: UserRole.EMPLOYER });
+      mockSessionService.me.mockResolvedValue({
+        id: userId,
+        role: UserRole.EMPLOYER,
+      });
 
       await gateway.handleConnection(mockSocket);
 
@@ -152,38 +154,49 @@ describe('NotificationsGateway', () => {
     });
   });
 
-  describe('sendNotificationToUser', () => {
-    it('emits notification and notification:new events to user room', () => {
-      const notification = { id: 'notif-1', title: 'Test' };
-
-      gateway.sendNotificationToUser(userId, notification);
-
-      expect(mockServer.to).toHaveBeenCalledWith(`user:${userId}`);
-      expect(mockRoomEmitter.emit).toHaveBeenCalledWith('notification', notification);
-      expect(mockRoomEmitter.emit).toHaveBeenCalledWith('notification:new', notification);
-    });
-  });
-
-  describe('emitUnreadCount', () => {
-    it('emits notification:unread-count event with count to user room', () => {
-      gateway.emitUnreadCount(userId, 4);
-
-      expect(mockServer.to).toHaveBeenCalledWith(`user:${userId}`);
-      expect(mockRoomEmitter.emit).toHaveBeenCalledWith('notification:unread-count', {
-        unreadCount: 4,
+  describe('committed private delivery', () => {
+    it('reauthorizes each socket and disconnects revoked sessions before sending payloads', async () => {
+      const good = {
+        data: { authorization: 'Bearer good' },
+        emit: vi.fn(),
+        disconnect: vi.fn(),
+      };
+      const revoked = {
+        data: { authorization: 'Bearer revoked' },
+        emit: vi.fn(),
+        disconnect: vi.fn(),
+      };
+      gateway.server = {
+        in: vi
+          .fn()
+          .mockReturnValue({
+            fetchSockets: vi.fn().mockResolvedValue([good, revoked]),
+          }),
+      } as any;
+      mockSessionService.me.mockImplementation((token: string) =>
+        token === 'Bearer good'
+          ? Promise.resolve({ id: userId })
+          : Promise.reject(new Error('Revoked')),
+      );
+      await gateway.deliverCommitted(userId, 'created', { id: 'event' }, 2);
+      expect(good.emit).toHaveBeenCalledWith('notification:new', {
+        id: 'event',
       });
+      expect(revoked.emit).not.toHaveBeenCalled();
+      expect(revoked.disconnect).toHaveBeenCalledWith(true);
     });
-  });
-
-  describe('emitNotificationRead', () => {
-    it('emits notification:read event to user room', () => {
-      gateway.emitNotificationRead(userId, { id: 'notif-1', unreadCount: 3 });
-
-      expect(mockServer.to).toHaveBeenCalledWith(`user:${userId}`);
-      expect(mockRoomEmitter.emit).toHaveBeenCalledWith('notification:read', {
-        id: 'notif-1',
-        unreadCount: 3,
-      });
+    it('rejects URL query tokens instead of exposing credentials in logs and proxies', async () => {
+      const socket = {
+        id: 'query',
+        handshake: { auth: {}, headers: {}, query: { token: 'secret' } },
+        data: {},
+        join: vi.fn(),
+        emit: vi.fn(),
+        disconnect: vi.fn(),
+      };
+      await gateway.handleConnection(socket as any);
+      expect(socket.disconnect).toHaveBeenCalledWith(true);
+      expect(mockSessionService.me).not.toHaveBeenCalled();
     });
   });
 

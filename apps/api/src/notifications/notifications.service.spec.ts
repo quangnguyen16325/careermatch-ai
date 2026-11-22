@@ -1,11 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import {
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { NotificationsService } from './notifications.service.js';
 import { DatabaseService } from '../database/database.service.js';
-import { NotificationsGateway } from './notifications.gateway.js';
 import { NotificationType } from '../generated/prisma/enums.js';
 
 describe('NotificationsService', () => {
@@ -54,10 +50,7 @@ describe('NotificationsService', () => {
       emitNotificationRead: vi.fn(),
     };
 
-    service = new NotificationsService(
-      mockDb as unknown as DatabaseService,
-      mockGateway as unknown as NotificationsGateway,
-    );
+    service = new NotificationsService(mockDb as unknown as DatabaseService);
   });
 
   describe('getUserNotifications', () => {
@@ -174,7 +167,7 @@ describe('NotificationsService', () => {
   });
 
   describe('markAsRead', () => {
-    it('updates readAt if the notification is currently unread and notifies gateway', async () => {
+    it('conditionally marks unread rows and returns the persisted result', async () => {
       const unreadNotification = {
         id: notificationId,
         userId,
@@ -185,21 +178,16 @@ describe('NotificationsService', () => {
         readAt: new Date(),
       };
 
-      mockDb.client.notification.findUnique.mockResolvedValue(unreadNotification);
-      mockDb.client.notification.update.mockResolvedValue(readNotification);
+      mockDb.client.notification.findUnique.mockResolvedValueOnce(unreadNotification).mockResolvedValueOnce(readNotification);
+      mockDb.client.notification.updateMany.mockResolvedValue({count:1});
       mockDb.client.notification.count.mockResolvedValue(2);
 
       const result = await service.markAsRead(userId, notificationId);
 
-      expect(mockDb.client.notification.update).toHaveBeenCalledWith({
-        where: { id: notificationId },
+      expect(mockDb.client.notification.updateMany).toHaveBeenCalledWith({
+        where: { id: notificationId, userId, readAt: null },
         data: { readAt: expect.any(Date) },
       });
-      expect(mockGateway.emitNotificationRead).toHaveBeenCalledWith(userId, {
-        id: notificationId,
-        unreadCount: 2,
-      });
-      expect(mockGateway.emitUnreadCount).toHaveBeenCalledWith(userId, 2);
       expect(result).toEqual(readNotification);
     });
 
@@ -216,7 +204,6 @@ describe('NotificationsService', () => {
       const result = await service.markAsRead(userId, notificationId);
 
       expect(mockDb.client.notification.update).not.toHaveBeenCalled();
-      expect(mockGateway.emitNotificationRead).not.toHaveBeenCalled();
       expect(result).toEqual(alreadyRead);
     });
 
@@ -243,11 +230,6 @@ describe('NotificationsService', () => {
         where: { userId, readAt: null },
         data: { readAt: expect.any(Date) },
       });
-      expect(mockGateway.emitNotificationRead).toHaveBeenCalledWith(userId, {
-        updatedCount: 4,
-        unreadCount: 0,
-      });
-      expect(mockGateway.emitUnreadCount).toHaveBeenCalledWith(userId, 0);
       expect(result).toEqual({ updatedCount: 4 });
     });
 
@@ -262,10 +244,6 @@ describe('NotificationsService', () => {
         where: { userId, readAt: null, id: { in: ids } },
         data: { readAt: expect.any(Date) },
       });
-      expect(mockGateway.emitNotificationRead).toHaveBeenCalledWith(userId, {
-        updatedCount: 2,
-        unreadCount: 1,
-      });
       expect(result).toEqual({ updatedCount: 2 });
     });
   });
@@ -276,7 +254,9 @@ describe('NotificationsService', () => {
         id: notificationId,
         userId,
       });
-      mockDb.client.notification.delete.mockResolvedValue({ id: notificationId });
+      mockDb.client.notification.delete.mockResolvedValue({
+        id: notificationId,
+      });
       mockDb.client.notification.count.mockResolvedValue(1);
 
       const result = await service.deleteNotification(userId, notificationId);
@@ -284,7 +264,6 @@ describe('NotificationsService', () => {
       expect(mockDb.client.notification.delete).toHaveBeenCalledWith({
         where: { id: notificationId },
       });
-      expect(mockGateway.emitUnreadCount).toHaveBeenCalledWith(userId, 1);
       expect(result).toEqual({ success: true });
     });
 
@@ -302,7 +281,7 @@ describe('NotificationsService', () => {
   });
 
   describe('createNotification', () => {
-    it('persists notification event and broadcasts to target user via gateway', async () => {
+    it('persists events without premature broadcast before the transaction commits', async () => {
       const dto = {
         userId,
         type: NotificationType.JOB_RECOMMENDATION,
@@ -311,7 +290,12 @@ describe('NotificationsService', () => {
         data: { jobId: 'job-123' },
       };
 
-      const created = { id: notificationId, ...dto, readAt: null, createdAt: new Date() };
+      const created = {
+        id: notificationId,
+        ...dto,
+        readAt: null,
+        createdAt: new Date(),
+      };
       mockDb.client.notification.create.mockResolvedValue(created);
       mockDb.client.notification.count.mockResolvedValue(3);
 
@@ -326,8 +310,6 @@ describe('NotificationsService', () => {
           data: dto.data,
         },
       });
-      expect(mockGateway.sendNotificationToUser).toHaveBeenCalledWith(dto.userId, created);
-      expect(mockGateway.emitUnreadCount).toHaveBeenCalledWith(dto.userId, 3);
       expect(result).toEqual(created);
     });
 
@@ -357,10 +339,14 @@ describe('NotificationsService', () => {
         },
       });
       expect(mockDb.client.notification.create).not.toHaveBeenCalled();
+      expect(mockGateway.sendNotificationToUser).not.toHaveBeenCalled();
     });
 
     it('throws BadRequestException if foreign key user does not exist (P2003)', async () => {
-      const p2003Error = { code: 'P2003', message: 'Foreign key constraint failed' };
+      const p2003Error = {
+        code: 'P2003',
+        message: 'Foreign key constraint failed',
+      };
       mockDb.client.notification.create.mockRejectedValue(p2003Error);
 
       await expect(

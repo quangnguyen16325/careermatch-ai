@@ -8,6 +8,7 @@ import { RedisIoAdapter } from './notifications/redis-io.adapter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  app.enableShutdownHooks();
   const config = app.get(ConfigService);
   const port = config.get<number>('API_PORT', 3000);
 

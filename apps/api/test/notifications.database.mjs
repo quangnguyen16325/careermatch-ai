@@ -85,12 +85,23 @@ try {
   const unreadCountFinal = await service.getUnreadCount(user.id);
   assert.equal(unreadCountFinal.unreadCount, 0);
 
+  const repeated = await Promise.all(
+    [1, 2].map(() => service.markAsRead(user.id, notif1.id)),
+  );
+  assert.ok(repeated.every((record) => record.readAt));
+  assert.ok(
+    repeated.every(
+      (record) => record.readAt.getTime() === readNotif1.readAt.getTime(),
+    ),
+  );
   // 8. Delete notification
   const delResult = await service.deleteNotification(user.id, notif1.id);
   assert.equal(delResult.success, true);
   notif1 = null;
 
-  console.log('PASS notification persist, inbox list, unread-count, mark-read, user isolation and delete on PostgreSQL');
+  console.log(
+    'PASS notification persist, inbox list, unread-count, mark-read, user isolation and delete on PostgreSQL',
+  );
 } finally {
   if (notif1) await p.notification.deleteMany({ where: { id: notif1.id } });
   if (notif2) await p.notification.deleteMany({ where: { id: notif2.id } });

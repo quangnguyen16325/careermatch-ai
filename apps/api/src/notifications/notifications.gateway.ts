@@ -1,7 +1,4 @@
-import {
-  Logger,
-  Injectable,
-} from '@nestjs/common';
+import { Logger, Injectable } from '@nestjs/common';
 import {
   OnGatewayConnection,
   OnGatewayDisconnect,
@@ -17,7 +14,7 @@ import type { AuthenticatedUser } from '../common/decorators/current-user.decora
 @Injectable()
 @WebSocketGateway({
   cors: {
-    origin: '*',
+    origin: false,
     credentials: true,
   },
 })
@@ -38,12 +35,12 @@ export class NotificationsGateway
   async handleConnection(client: Socket) {
     try {
       const rawToken =
-        client.handshake.auth?.token ??
-        client.handshake.headers?.authorization ??
-        client.handshake.query?.token;
+        client.handshake.auth?.token ?? client.handshake.headers?.authorization;
 
       if (!rawToken || typeof rawToken !== 'string') {
-        this.logger.debug(`Socket ${client.id} connection rejected: missing token.`);
+        this.logger.debug(
+          `Socket ${client.id} connection rejected: missing token.`,
+        );
         client.emit('error', {
           code: 'AUTHENTICATION_REQUIRED',
           message: 'Authentication token required',
@@ -58,10 +55,10 @@ export class NotificationsGateway
 
       const user = (await this.sessionService.me(token)) as AuthenticatedUser;
       client.data.user = user;
+      client.data.authorization = token;
 
       // Join user-specific rooms for targeted realtime delivery
       await client.join(`user:${user.id}`);
-      await client.join(user.id);
 
       this.logger.debug(
         `Socket ${client.id} connected and authenticated as user ${user.id} (${user.role}).`,
@@ -94,32 +91,33 @@ export class NotificationsGateway
     }
   }
 
-  /**
-   * Dispatches a realtime notification event to all active sockets of a target user.
-   */
-  sendNotificationToUser(userId: string, notification: unknown): void {
-    if (!this.server) return;
-    this.server.to(`user:${userId}`).emit('notification', notification);
-    this.server.to(`user:${userId}`).emit('notification:new', notification);
-  }
-
-  /**
-   * Dispatches an updated unread notification count to all active sockets of a target user.
-   */
-  emitUnreadCount(userId: string, unreadCount: number): void {
-    if (!this.server) return;
-    this.server.to(`user:${userId}`).emit('notification:unread-count', { unreadCount });
-  }
-
-  /**
-   * Dispatches a read status update event to all active sockets of a target user.
-   */
-  emitNotificationRead(
+  async deliverCommitted(
     userId: string,
-    data: { id?: string; updatedCount?: number; unreadCount: number },
-  ): void {
+    event: string,
+    payload: Record<string, unknown>,
+    unreadCount: number,
+  ): Promise<void> {
     if (!this.server) return;
-    this.server.to(`user:${userId}`).emit('notification:read', data);
+    const sockets = await this.server.in(`user:${userId}`).fetchSockets();
+    for (const socket of sockets) {
+      try {
+        const user = await this.sessionService.me(
+          socket.data.authorization as string,
+        );
+        if (user.id !== userId) throw new Error('Session identity changed');
+      } catch {
+        socket.disconnect(true);
+        continue;
+      }
+      if (event === 'created') {
+        socket.emit('notification', payload);
+        socket.emit('notification:new', payload);
+      } else if (event === 'read')
+        socket.emit('notification:read', { ...payload, unreadCount });
+      else if (event === 'deleted')
+        socket.emit('notification:deleted', payload);
+      socket.emit('notification:unread-count', { unreadCount });
+    }
   }
 
   @SubscribeMessage('ping')

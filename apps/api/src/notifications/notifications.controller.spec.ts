@@ -51,7 +51,10 @@ describe('NotificationsController', () => {
 
     const result = await controller.getNotifications(mockUser, query);
 
-    expect(service.getUserNotifications).toHaveBeenCalledWith(mockUser.id, query);
+    expect(service.getUserNotifications).toHaveBeenCalledWith(
+      mockUser.id,
+      query,
+    );
     expect(result.total).toBe(0);
   });
 
@@ -100,7 +103,10 @@ describe('NotificationsController', () => {
     };
     service.getNotificationById.mockResolvedValue(mockItem);
 
-    const result = await controller.getNotificationById(mockUser, notificationId);
+    const result = await controller.getNotificationById(
+      mockUser,
+      notificationId,
+    );
 
     expect(service.getNotificationById).toHaveBeenCalledWith(
       mockUser.id,
@@ -119,14 +125,20 @@ describe('NotificationsController', () => {
 
     const result = await controller.markAsRead(mockUser, notificationId);
 
-    expect(service.markAsRead).toHaveBeenCalledWith(mockUser.id, notificationId);
+    expect(service.markAsRead).toHaveBeenCalledWith(
+      mockUser.id,
+      notificationId,
+    );
     expect(result).toEqual(updated);
   });
 
   it('delegates deleteNotification to service with user id and param id', async () => {
     service.deleteNotification.mockResolvedValue({ success: true });
 
-    const result = await controller.deleteNotification(mockUser, notificationId);
+    const result = await controller.deleteNotification(
+      mockUser,
+      notificationId,
+    );
 
     expect(service.deleteNotification).toHaveBeenCalledWith(
       mockUser.id,

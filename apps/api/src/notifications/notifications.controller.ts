@@ -34,7 +34,10 @@ export class NotificationsController {
 
   @Get()
   @ApiOperation({ summary: 'Get paginated notifications for current user' })
-  @ApiResponse({ status: 200, description: 'List of notifications returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of notifications returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
   async getNotifications(
     @CurrentUser() user: AuthenticatedUser,
@@ -45,7 +48,10 @@ export class NotificationsController {
 
   @Get('unread-count')
   @ApiOperation({ summary: 'Get unread notification count for current user' })
-  @ApiResponse({ status: 200, description: 'Unread count returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Unread count returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
   async getUnreadCount(@CurrentUser() user: AuthenticatedUser) {
     return this.notificationsService.getUnreadCount(user.id);
@@ -62,7 +68,9 @@ export class NotificationsController {
 
   @Post('read-all')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Mark all unread notifications as read (POST alternative)' })
+  @ApiOperation({
+    summary: 'Mark all unread notifications as read (POST alternative)',
+  })
   @ApiResponse({ status: 200, description: 'All notifications marked as read' })
   @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
   async markAllAsReadPost(@CurrentUser() user: AuthenticatedUser) {
@@ -71,7 +79,9 @@ export class NotificationsController {
 
   @Patch('read')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Batch mark notifications as read by IDs, or all if empty' })
+  @ApiOperation({
+    summary: 'Batch mark notifications as read by IDs, or all if empty',
+  })
   @ApiResponse({ status: 200, description: 'Notifications marked as read' })
   @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
   async batchMarkAsRead(
@@ -109,7 +119,10 @@ export class NotificationsController {
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a notification by ID' })
-  @ApiResponse({ status: 200, description: 'Notification deleted successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Notification deleted successfully',
+  })
   @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
   @ApiResponse({ status: 404, description: 'NOTIFICATION_NOT_FOUND' })
   async deleteNotification(
