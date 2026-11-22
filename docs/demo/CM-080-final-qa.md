@@ -1,7 +1,7 @@
 # CM-080 Final QA and Package Review
 
-**Review date:** 2026-11-22  
-**Implementation branch:** `tho/feature/cm-080-user-manual-demo`  
+**Review date:** 2026-11-22
+**Implementation branch:** `tho/feature/cm-080-user-manual-demo`
 **Base snapshot:** `a5000ffe53e38ccb958fda4a8add4d9a6ea5912b` (`a5000ff`, local `origin/develop`). Fetch was unavailable due `SEC_E_NO_CREDENTIALS`; the base may not represent the latest remote `develop`.
 
 ## Package contents
