@@ -15,12 +15,19 @@ const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(
 export class AdminJobsApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly outcomeUnknown: boolean;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    outcomeUnknown = false,
+  ) {
     super(message);
     this.name = "AdminJobsApiError";
     this.status = status;
     this.code = code;
+    this.outcomeUnknown = outcomeUnknown;
   }
 }
 
@@ -150,6 +157,8 @@ export async function moderateAdminJob(
     throw new AdminJobsApiError(
       "The moderation request could not reach the server. Check the current job status before retrying.",
       0,
+      undefined,
+      true,
     );
   }
 
@@ -166,9 +175,19 @@ export async function moderateAdminJob(
   try {
     body = await response.json();
   } catch {
-    throw new AdminJobsApiError("The moderation response was invalid.", 200);
+    throw new AdminJobsApiError(
+      "The moderation response was invalid.",
+      200,
+      undefined,
+      true,
+    );
   }
   if (!isRecord(body) || body.id !== id || body.status !== status)
-    throw new AdminJobsApiError("The moderation response was invalid.", 200);
+    throw new AdminJobsApiError(
+      "The moderation response was invalid.",
+      200,
+      undefined,
+      true,
+    );
   return body as Omit<AdminModerationJob, "_count">;
 }

@@ -109,4 +109,38 @@ describe("getAdminJobs", () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("marks an interrupted mutation as an unknown outcome without retrying", async () => {
+    getWorkspaceAccessToken.mockResolvedValue("session-token");
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new TypeError("network unavailable"));
+
+    await expect(moderateAdminJob("job-1", "PUBLISHED")).rejects.toMatchObject({
+      status: 0,
+      outcomeUnknown: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the latest-list abort signal to fetch", async () => {
+    getWorkspaceAccessToken.mockResolvedValue("session-token");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: [],
+          meta: { total: 0, page: 1, pageSize: 20, totalPages: 0 },
+        }),
+        { status: 200 },
+      ),
+    );
+    const controller = new AbortController();
+
+    await getAdminJobs({ page: 1 }, controller.signal);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ signal: controller.signal }),
+    );
+  });
 });

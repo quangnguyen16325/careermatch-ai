@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ChevronLeft,
@@ -48,9 +48,21 @@ function JobModerationPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const requestSequence = useRef(0);
+  const mutationPending = useRef(false);
+  const mounted = useRef(true);
+  const refreshContext = useRef<"saved" | "unknown" | null>(null);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
+    const sequence = ++requestSequence.current;
     void getAdminJobs(
       {
         page: pageNumber,
@@ -61,17 +73,27 @@ function JobModerationPage() {
       controller.signal,
     )
       .then((result) => {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          sequence === requestSequence.current
+        ) {
           setData(result);
           setLoading(false);
+          setError(null);
+          refreshContext.current = null;
         }
       })
       .catch((reason: unknown) => {
-        if (controller.signal.aborted) return;
-        setError(getLoadErrorMessage(reason));
+        if (controller.signal.aborted || sequence !== requestSequence.current)
+          return;
+        setError(getRefreshErrorMessage(reason, refreshContext.current));
+        refreshContext.current = null;
         setLoading(false);
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      requestSequence.current += 1;
+    };
   }, [pageNumber, requestNumber, search, status]);
 
   const isLoading = loading;
@@ -105,7 +127,7 @@ function JobModerationPage() {
   }
 
   async function confirmAction(reason?: string) {
-    if (!selectedJob || !activeAction || pendingAction) return;
+    if (!selectedJob || !activeAction || mutationPending.current) return;
     if (!isAdminJobActionAllowed(selectedJob.status, activeAction)) {
       setActionError(
         "This decision is no longer available for the current job status. Reload the list and review it again.",
@@ -113,6 +135,7 @@ function JobModerationPage() {
       return;
     }
 
+    mutationPending.current = true;
     setPendingAction(true);
     setActionError(null);
     try {
@@ -121,19 +144,34 @@ function JobModerationPage() {
         getAdminJobDecisionStatus(activeAction),
         reason,
       );
+      if (!mounted.current) return;
       setSelectedJob((current) =>
         current?.id === updated.id ? { ...current, ...updated } : current,
       );
       setNotice(
         `Job ${activeAction === "approve" ? "approved" : activeAction === "reject" ? "rejected" : "closed"} successfully.`,
       );
+      refreshContext.current = "saved";
       setActiveAction(null);
       setRequestNumber((number) => number + 1);
       setLoading(true);
     } catch (error) {
-      setActionError(getActionErrorMessage(error));
+      if (!mounted.current) return;
+      if (error instanceof AdminJobsApiError && error.outcomeUnknown) {
+        setNotice(
+          "The decision outcome could not be confirmed. The request was not retried; reload the queue to inspect the current server status.",
+        );
+        refreshContext.current = "unknown";
+        setSelectedJob(null);
+        setActiveAction(null);
+        setRequestNumber((number) => number + 1);
+        setLoading(true);
+      } else {
+        setActionError(getActionErrorMessage(error));
+      }
     } finally {
-      setPendingAction(false);
+      mutationPending.current = false;
+      if (mounted.current) setPendingAction(false);
     }
   }
 
@@ -430,6 +468,20 @@ function getLoadErrorMessage(error: unknown) {
   return error.status === 0
     ? error.message
     : "The job moderation service could not return the list. Retry the request.";
+}
+
+function getRefreshErrorMessage(
+  error: unknown,
+  context: "saved" | "unknown" | null,
+) {
+  const prefix =
+    context === "saved"
+      ? "The decision was saved, but the queue could not refresh."
+      : context === "unknown"
+        ? "The decision outcome is unknown and the queue could not refresh."
+        : "";
+  const detail = getLoadErrorMessage(error);
+  return prefix ? `${prefix} ${detail}` : detail;
 }
 
 function getActionErrorMessage(error: unknown) {
