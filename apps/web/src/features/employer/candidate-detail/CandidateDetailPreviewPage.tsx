@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, RotateCw } from "lucide-react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { Button } from "../../../components/ui/Button";
@@ -10,6 +10,7 @@ import {
   UnavailableShortlistMutation,
 } from "./candidateDetailDataSource";
 import { CandidateDetailDialog } from "./CandidateDetailDialog";
+import { RequestSequence } from "./requestSequence";
 import type { CandidateDetailRecord, CandidateDetailState } from "./types";
 
 const candidateSourcePromise = import.meta.env.DEV
@@ -25,17 +26,21 @@ const shortlistMutationPromise = import.meta.env.DEV
   : Promise.resolve(new UnavailableShortlistMutation());
 
 function CandidateDetailPreviewPage() {
+  const requestSequence = useRef(new RequestSequence());
   const [state, setState] = useState<CandidateDetailState>({
     status: "loading",
   });
   const [isOpen, setIsOpen] = useState(true);
 
-  const load = useCallback(async (): Promise<CandidateDetailState> => {
+  const load = useCallback(async (): Promise<CandidateDetailState | null> => {
+    const requestId = requestSequence.current.begin();
     try {
       const source = await candidateSourcePromise;
       const data = await source.get("dev-application-detail-001");
+      if (!requestSequence.current.isCurrent(requestId)) return null;
       return data ? { status: "success", data } : { status: "empty" };
     } catch (error) {
+      if (!requestSequence.current.isCurrent(requestId)) return null;
       return {
         status: "error",
         message:
@@ -47,12 +52,12 @@ function CandidateDetailPreviewPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
+    const sequence = requestSequence.current;
     void load().then((next) => {
-      if (active) setState(next);
+      if (next) setState(next);
     });
     return () => {
-      active = false;
+      sequence.invalidate();
     };
   }, [load]);
 
@@ -75,7 +80,9 @@ function CandidateDetailPreviewPage() {
           <Button
             onClick={() => {
               setState({ status: "loading" });
-              void load().then(setState);
+              void load().then((next) => {
+                if (next) setState(next);
+              });
             }}
             variant="secondary"
             icon={<RotateCw size={16} />}

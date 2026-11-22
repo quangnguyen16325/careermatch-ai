@@ -10,6 +10,7 @@ import {
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Modal } from "../../../components/ui/Modal";
+import { ApplicationHistoryTimeline } from "./ApplicationHistoryTimeline";
 import { getAuthorizedCvHref } from "./candidateDetailView";
 import { MatchExplanationCard } from "./MatchExplanationCard";
 import { ShortlistActionGate } from "./shortlistActionGate";
@@ -107,6 +108,7 @@ function CandidateDetailDialog({
       <div className="grid gap-4 p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-4">
           <MatchExplanationCard match={candidate.match} />
+          <ApplicationHistoryTimeline entries={candidate.history} />
           <Card>
             <h3 className="font-semibold">Career profile</h3>
             <p className="mt-3 text-sm leading-6 text-slate-700">
