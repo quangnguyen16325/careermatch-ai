@@ -121,7 +121,9 @@ describe('InterviewsService', () => {
     });
 
     it('throws NotFoundException if application not found', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
       mockDb.client.application.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -134,7 +136,9 @@ describe('InterviewsService', () => {
     });
 
     it('throws ForbiddenException if application belongs to another company', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
       mockDb.client.application.findUnique.mockResolvedValue({
         ...mockShortlistedApplication,
         job: { ...mockShortlistedApplication.job, companyId: 'other-company' },
@@ -150,7 +154,9 @@ describe('InterviewsService', () => {
     });
 
     it('throws BadRequestException if application is not SHORTLISTED or INTERVIEW', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
       mockDb.client.application.findUnique.mockResolvedValue({
         ...mockShortlistedApplication,
         status: ApplicationStatus.SUBMITTED,
@@ -166,8 +172,12 @@ describe('InterviewsService', () => {
     });
 
     it('throws BadRequestException if scheduledAt is less than 1 hour in future', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
-      mockDb.client.application.findUnique.mockResolvedValue(mockShortlistedApplication);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
+      mockDb.client.application.findUnique.mockResolvedValue(
+        mockShortlistedApplication,
+      );
 
       // 10 minutes in future (less than 1 hour)
       const nearFuture = new Date(Date.now() + 10 * 60 * 1000).toISOString();
@@ -182,10 +192,16 @@ describe('InterviewsService', () => {
     });
 
     it('throws BadRequestException if durationMin is invalid (< 15 or > 180)', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
-      mockDb.client.application.findUnique.mockResolvedValue(mockShortlistedApplication);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
+      mockDb.client.application.findUnique.mockResolvedValue(
+        mockShortlistedApplication,
+      );
 
-      const validFuture = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+      const validFuture = new Date(
+        Date.now() + 2 * 60 * 60 * 1000,
+      ).toISOString();
 
       await expect(
         service.scheduleInterview(mockEmployerUser.id, 'app-1', {
@@ -205,10 +221,16 @@ describe('InterviewsService', () => {
     });
 
     it('throws BadRequestException if neither meetingUrl nor location is provided', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
-      mockDb.client.application.findUnique.mockResolvedValue(mockShortlistedApplication);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
+      mockDb.client.application.findUnique.mockResolvedValue(
+        mockShortlistedApplication,
+      );
 
-      const validFuture = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+      const validFuture = new Date(
+        Date.now() + 2 * 60 * 60 * 1000,
+      ).toISOString();
 
       await expect(
         service.scheduleInterview(mockEmployerUser.id, 'app-1', {
@@ -219,8 +241,12 @@ describe('InterviewsService', () => {
     });
 
     it('successfully schedules interview, transitions SHORTLISTED to INTERVIEW, notifies student, and logs audit', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
-      mockDb.client.application.findUnique.mockResolvedValue(mockShortlistedApplication);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
+      mockDb.client.application.findUnique.mockResolvedValue(
+        mockShortlistedApplication,
+      );
 
       const validFutureDate = new Date(Date.now() + 3 * 60 * 60 * 1000);
       const mockCreatedInterview = {
@@ -238,7 +264,13 @@ describe('InterviewsService', () => {
           create: vi.fn().mockResolvedValue(mockCreatedInterview),
         },
         application: {
-          update: vi.fn().mockResolvedValue({ id: 'app-1', status: ApplicationStatus.INTERVIEW }),
+          update: vi
+            .fn()
+            .mockResolvedValue({
+              id: 'app-1',
+              status: ApplicationStatus.INTERVIEW,
+            }),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         },
         applicationStatusHistory: {
           create: vi.fn().mockResolvedValue({ id: 'hist-1' }),
@@ -255,12 +287,16 @@ describe('InterviewsService', () => {
         return callback(mockTx);
       });
 
-      const result = await service.scheduleInterview(mockEmployerUser.id, 'app-1', {
-        scheduledAt: validFutureDate.toISOString(),
-        durationMin: 45,
-        meetingUrl: 'https://meet.google.com/xyz',
-        notes: 'Technical round 1',
-      });
+      const result = await service.scheduleInterview(
+        mockEmployerUser.id,
+        'app-1',
+        {
+          scheduledAt: validFutureDate.toISOString(),
+          durationMin: 45,
+          meetingUrl: 'https://meet.google.com/xyz',
+          notes: 'Technical round 1',
+        },
+      );
 
       expect(mockTx.interview.create).toHaveBeenCalledWith({
         data: {
@@ -274,11 +310,10 @@ describe('InterviewsService', () => {
         },
       });
 
-      expect(mockTx.application.update).toHaveBeenCalledWith({
-        where: { id: 'app-1' },
+      expect(mockTx.application.updateMany).toHaveBeenCalledWith({
+        where: { id: 'app-1', status: ApplicationStatus.SHORTLISTED },
         data: {
           status: ApplicationStatus.INTERVIEW,
-          updatedAt: expect.any(Date),
         },
       });
 
@@ -327,7 +362,9 @@ describe('InterviewsService', () => {
     });
 
     it('schedules second interview on application already in INTERVIEW without changing application status', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
       mockDb.client.application.findUnique.mockResolvedValue({
         ...mockShortlistedApplication,
         status: ApplicationStatus.INTERVIEW,
@@ -349,6 +386,7 @@ describe('InterviewsService', () => {
         },
         application: {
           update: vi.fn(),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         },
         applicationStatusHistory: {
           create: vi.fn(),
@@ -365,11 +403,15 @@ describe('InterviewsService', () => {
         return callback(mockTx);
       });
 
-      const result = await service.scheduleInterview(mockEmployerUser.id, 'app-1', {
-        scheduledAt: validFutureDate.toISOString(),
-        durationMin: 60,
-        location: 'Office Floor 4',
-      });
+      const result = await service.scheduleInterview(
+        mockEmployerUser.id,
+        'app-1',
+        {
+          scheduledAt: validFutureDate.toISOString(),
+          durationMin: 60,
+          location: 'Office Floor 4',
+        },
+      );
 
       expect(mockTx.application.update).not.toHaveBeenCalled();
       expect(mockTx.applicationStatusHistory.create).not.toHaveBeenCalled();
@@ -400,7 +442,9 @@ describe('InterviewsService', () => {
     });
 
     it('throws ForbiddenException if user is not the candidate', async () => {
-      mockDb.client.interview.findUnique.mockResolvedValue(mockProposedInterview);
+      mockDb.client.interview.findUnique.mockResolvedValue(
+        mockProposedInterview,
+      );
 
       await expect(
         service.acceptInterview('other-student-id', 'int-1'),
@@ -419,7 +463,9 @@ describe('InterviewsService', () => {
     });
 
     it('throws BadRequestException if conditional update returns count 0', async () => {
-      mockDb.client.interview.findUnique.mockResolvedValue(mockProposedInterview);
+      mockDb.client.interview.findUnique.mockResolvedValue(
+        mockProposedInterview,
+      );
 
       const mockTx = {
         interview: {
@@ -436,7 +482,9 @@ describe('InterviewsService', () => {
     });
 
     it('successfully accepts interview, notifies employers, and logs audit', async () => {
-      mockDb.client.interview.findUnique.mockResolvedValue(mockProposedInterview);
+      mockDb.client.interview.findUnique.mockResolvedValue(
+        mockProposedInterview,
+      );
 
       const acceptedInterview = {
         ...mockProposedInterview,
@@ -528,7 +576,9 @@ describe('InterviewsService', () => {
     });
 
     it('throws ForbiddenException if user is not the candidate', async () => {
-      mockDb.client.interview.findUnique.mockResolvedValue(mockProposedInterview);
+      mockDb.client.interview.findUnique.mockResolvedValue(
+        mockProposedInterview,
+      );
 
       await expect(
         service.declineInterview('other-student-id', 'int-1'),
@@ -547,7 +597,9 @@ describe('InterviewsService', () => {
     });
 
     it('successfully declines interview with reason and notifies employers', async () => {
-      mockDb.client.interview.findUnique.mockResolvedValue(mockProposedInterview);
+      mockDb.client.interview.findUnique.mockResolvedValue(
+        mockProposedInterview,
+      );
 
       const declinedInterview = {
         ...mockProposedInterview,
@@ -571,9 +623,13 @@ describe('InterviewsService', () => {
         return callback(mockTx);
       });
 
-      const result = await service.declineInterview(mockStudentUser.id, 'int-1', {
-        reason: 'Conflict with university classes',
-      });
+      const result = await service.declineInterview(
+        mockStudentUser.id,
+        'int-1',
+        {
+          reason: 'Conflict with university classes',
+        },
+      );
 
       expect(mockTx.interview.updateMany).toHaveBeenCalledWith({
         where: {
@@ -582,7 +638,8 @@ describe('InterviewsService', () => {
         },
         data: {
           status: InterviewStatus.DECLINED,
-          notes: 'Initial notes\n[Declined by candidate]: Conflict with university classes',
+          notes:
+            'Initial notes\n[Declined by candidate]: Conflict with university classes',
           updatedAt: expect.any(Date),
         },
       });
@@ -631,7 +688,9 @@ describe('InterviewsService', () => {
     };
 
     it('throws NotFoundException if interview not found', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
       mockDb.client.interview.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -640,10 +699,15 @@ describe('InterviewsService', () => {
     });
 
     it('throws ForbiddenException if employer from another company', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
       mockDb.client.interview.findUnique.mockResolvedValue({
         ...mockInterview,
-        application: { ...mockInterview.application, job: { companyId: 'other-comp' } },
+        application: {
+          ...mockInterview.application,
+          job: { companyId: 'other-comp' },
+        },
       });
 
       await expect(
@@ -652,7 +716,9 @@ describe('InterviewsService', () => {
     });
 
     it('throws BadRequestException if interview is already in COMPLETED or DECLINED status', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
       mockDb.client.interview.findUnique.mockResolvedValue({
         ...mockInterview,
         status: InterviewStatus.COMPLETED,
@@ -664,7 +730,9 @@ describe('InterviewsService', () => {
     });
 
     it('successfully cancels interview and logs audit', async () => {
-      mockDb.client.employerProfile.findUnique.mockResolvedValue(mockEmployerProfile);
+      mockDb.client.employerProfile.findUnique.mockResolvedValue(
+        mockEmployerProfile,
+      );
       mockDb.client.interview.findUnique.mockResolvedValue(mockInterview);
 
       const cancelledInterview = {
@@ -686,9 +754,13 @@ describe('InterviewsService', () => {
         return callback(mockTx);
       });
 
-      const result = await service.cancelInterview(mockEmployerUser.id, 'int-1', {
-        reason: 'Interviewer emergency',
-      });
+      const result = await service.cancelInterview(
+        mockEmployerUser.id,
+        'int-1',
+        {
+          reason: 'Interviewer emergency',
+        },
+      );
 
       expect(mockTx.interview.updateMany).toHaveBeenCalledWith({
         where: {
@@ -711,7 +783,11 @@ describe('InterviewsService', () => {
       mockDb.client.application.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.getInterviewsByApplication(mockStudentUser.id, 'app-999', UserRole.STUDENT),
+        service.getInterviewsByApplication(
+          mockStudentUser.id,
+          'app-999',
+          UserRole.STUDENT,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -740,7 +816,11 @@ describe('InterviewsService', () => {
       });
 
       await expect(
-        service.getInterviewsByApplication(mockStudentUser.id, 'app-1', UserRole.STUDENT),
+        service.getInterviewsByApplication(
+          mockStudentUser.id,
+          'app-1',
+          UserRole.STUDENT,
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -750,7 +830,11 @@ describe('InterviewsService', () => {
       mockDb.client.interview.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.getInterviewById(mockStudentUser.id, 'int-999', UserRole.STUDENT),
+        service.getInterviewById(
+          mockStudentUser.id,
+          'int-999',
+          UserRole.STUDENT,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 

@@ -414,10 +414,6 @@ export class ApplicationsService {
               select: { id: true, email: true },
             },
             skills: { include: { skill: true } },
-            cvs: {
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
           },
         },
         job: {
@@ -503,7 +499,8 @@ export class ApplicationsService {
         if (job.companyId !== employer.companyId) {
           throw new ForbiddenException({
             code: 'FORBIDDEN',
-            message: 'You do not have permission to view applicants for this job',
+            message:
+              'You do not have permission to view applicants for this job',
           });
         }
 
@@ -541,10 +538,6 @@ export class ApplicationsService {
                 select: { id: true, email: true },
               },
               skills: { include: { skill: true } },
-              cvs: {
-                orderBy: { createdAt: 'desc' },
-                take: 1,
-              },
             },
           },
           job: {
@@ -680,7 +673,8 @@ export class ApplicationsService {
         });
       }
 
-      const reason = dto?.note ?? 'Employer started reviewing candidate profile.';
+      const reason =
+        dto?.note ?? 'Employer started reviewing candidate profile.';
       await tx.applicationStatusHistory.create({
         data: {
           applicationId,
@@ -913,7 +907,8 @@ export class ApplicationsService {
     ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
-        message: 'You do not have permission to make hiring decisions for this application',
+        message:
+          'You do not have permission to make hiring decisions for this application',
       });
     }
 
@@ -1082,7 +1077,8 @@ export class ApplicationsService {
     ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
-        message: 'You do not have permission to make hiring decisions for this application',
+        message:
+          'You do not have permission to make hiring decisions for this application',
       });
     }
 

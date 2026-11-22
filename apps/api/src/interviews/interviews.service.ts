@@ -11,9 +11,7 @@ import {
   NotificationType,
   UserRole,
 } from '../generated/prisma/enums.js';
-import {
-  canTransitionInterview,
-} from '../recruitment/recruitment-transitions.js';
+import { canTransitionInterview } from '../recruitment/recruitment-transitions.js';
 import { ScheduleInterviewDto } from './dto/schedule-interview.dto.js';
 import { DeclineInterviewDto } from './dto/decline-interview.dto.js';
 import { CancelInterviewDto } from './dto/cancel-interview.dto.js';
@@ -90,7 +88,8 @@ export class InterviewsService {
     ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
-        message: 'You do not have permission to schedule interviews for this application',
+        message:
+          'You do not have permission to schedule interviews for this application',
       });
     }
 
@@ -140,6 +139,18 @@ export class InterviewsService {
     }
 
     return this.db.client.$transaction(async (tx) => {
+      // Claim the application row before inserting an invitation. Final hiring
+      // decisions update the same row, so neither can resurrect terminal state.
+      const claimed = await tx.application.updateMany({
+        where: { id: applicationId, status: application.status },
+        data: { status: ApplicationStatus.INTERVIEW },
+      });
+      if (claimed.count !== 1)
+        throw new BadRequestException({
+          code: 'INVALID_STATE_TRANSITION',
+          message:
+            'Application changed before the interview could be scheduled',
+        });
       const interview = await tx.interview.create({
         data: {
           applicationId,
@@ -154,14 +165,6 @@ export class InterviewsService {
 
       // Automatically transition SHORTLISTED -> INTERVIEW
       if (application.status === ApplicationStatus.SHORTLISTED) {
-        await tx.application.update({
-          where: { id: applicationId },
-          data: {
-            status: ApplicationStatus.INTERVIEW,
-            updatedAt: new Date(),
-          },
-        });
-
         await tx.applicationStatusHistory.create({
           data: {
             applicationId,
@@ -241,7 +244,8 @@ export class InterviewsService {
     if (interview.application.student.userId !== studentUserId) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
-        message: 'You do not have permission to respond to this interview invitation',
+        message:
+          'You do not have permission to respond to this interview invitation',
       });
     }
 
@@ -358,7 +362,8 @@ export class InterviewsService {
     if (interview.application.student.userId !== studentUserId) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
-        message: 'You do not have permission to respond to this interview invitation',
+        message:
+          'You do not have permission to respond to this interview invitation',
       });
     }
 
@@ -597,7 +602,8 @@ export class InterviewsService {
       if (application.student.userId !== userId) {
         throw new ForbiddenException({
           code: 'FORBIDDEN',
-          message: 'You do not have permission to view interviews for this application',
+          message:
+            'You do not have permission to view interviews for this application',
         });
       }
     } else if (userRole === UserRole.EMPLOYER) {
@@ -607,7 +613,8 @@ export class InterviewsService {
       if (!isOwnerEmployer) {
         throw new ForbiddenException({
           code: 'FORBIDDEN',
-          message: 'You do not have permission to view interviews for this application',
+          message:
+            'You do not have permission to view interviews for this application',
         });
       }
     }
