@@ -69,6 +69,89 @@ describe("getAdminJobs", () => {
     });
   });
 
+  it.each([
+    [400, "INVALID_STATE_TRANSITION"],
+    [401, "AUTHENTICATION_REQUIRED"],
+    [403, "FORBIDDEN"],
+    [404, "JOB_NOT_FOUND"],
+  ])(
+    "preserves the backend moderation error for HTTP %i",
+    async (status, code) => {
+      getWorkspaceAccessToken.mockResolvedValue("session-token");
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ code, message: "Request rejected" }), {
+          status,
+        }),
+      );
+
+      await expect(getAdminJobs({ page: 1 })).rejects.toMatchObject({
+        status,
+        code,
+      });
+    },
+  );
+
+  it("surfaces a server error without requiring an undocumented error code", async () => {
+    getWorkspaceAccessToken.mockResolvedValue("session-token");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ message: "Service unavailable" }), {
+        status: 500,
+      }),
+    );
+
+    await expect(getAdminJobs({ page: 1 })).rejects.toMatchObject({
+      status: 500,
+    });
+  });
+
+  it("rejects malformed list responses rather than treating them as an empty queue", async () => {
+    getWorkspaceAccessToken.mockResolvedValue("session-token");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ data: [] }), { status: 200 }),
+    );
+
+    await expect(getAdminJobs({ page: 1 })).rejects.toMatchObject({
+      status: 200,
+      message: "The job list response was invalid.",
+    });
+  });
+
+  it("omits optional rejection reason for approve/close decisions", async () => {
+    getWorkspaceAccessToken.mockResolvedValue("session-token");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "job-1", status: "PUBLISHED" }), {
+        status: 200,
+      }),
+    );
+
+    await moderateAdminJob("job-1", "PUBLISHED");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        body: JSON.stringify({ status: "PUBLISHED" }),
+      }),
+    );
+  });
+
+  it("surfaces a stale-state moderation response without returning success", async () => {
+    getWorkspaceAccessToken.mockResolvedValue("session-token");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: "INVALID_STATE_TRANSITION",
+          message: "Job status has changed since the moderation decision",
+        }),
+        { status: 400 },
+      ),
+    );
+
+    await expect(moderateAdminJob("job-1", "PUBLISHED")).rejects.toMatchObject({
+      status: 400,
+      code: "INVALID_STATE_TRANSITION",
+    });
+  });
+
   it("sends a rejection with the normalized reason and returns the server record", async () => {
     getWorkspaceAccessToken.mockResolvedValue("session-token");
     const updated = { id: "job-1", status: "REJECTED" };

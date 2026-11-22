@@ -87,7 +87,6 @@ function AdminJobDecisionDialog({
             className={`mt-1.5 min-h-28 w-full resize-y rounded-xl border px-3 py-2 text-sm outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/10 ${validationError ? "border-rose-500" : "border-slate-200 focus-visible:border-emerald-600"}`}
             disabled={pending}
             id="admin-job-rejection-reason"
-            maxLength={1000}
             onChange={(event) => {
               setReason(event.target.value);
               setValidationError(null);
