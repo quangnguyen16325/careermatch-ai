@@ -51,3 +51,17 @@ On Windows, use `pnpm.cmd` as the command prefix. Tests use Vitest. There is cur
 ## Data and integration status
 
 Employer, candidate, and admin business screens use local mock data and frontend state. Their business actions are not persisted to backend APIs. The protected workspace shell does call the authentication API endpoints described above. There is no login UI or browser end-to-end coverage yet. The workspace session request verifies identity for presentation; server-side authorization remains mandatory for protected data and actions.
+
+## CM-075 candidate detail preview
+
+The standalone `/candidate-detail-preview.html` entry is a development preview for the candidate detail and shortlist experience while CM-074 and the required backend contracts are pending. It is separate from the candidate list and does not copy or depend on CM-074 implementation code.
+
+- The preview fixture contains synthetic profile, CV metadata, match explanation, and status-history values. It is loaded only in Vite development mode. Production uses an unavailable data source and does not substitute fixture records.
+- A CV link is rendered only when the data source provides an authorized HTTPS or same-origin URL. The current fixture provides no URL, and no CV file is bundled.
+- Match score and evidence are display-only values supplied by the data source. The frontend does not calculate scores or ranking evidence.
+- Shortlist add/remove is available only in development preview. It requires confirmation, updates in-memory preview state, and is not persisted. Production has no shortlist mutation API and exposes no working shortlist action.
+- The status timeline displays only entries supplied by the data source; it does not create status history.
+
+The required integration contracts are not present in the current backend: Employer-readable application/candidate detail, authorized CV access, match explanation/evidence, shortlist mutation, and application status-history APIs. Until those contracts exist, this preview does not complete CM-075 acceptance criteria and must not be treated as real applicant data or a production workflow.
+
+For manual development preview, start Vite with `pnpm --filter web dev` and open `http://localhost:5173/candidate-detail-preview.html`. Browser interaction and responsive behavior have not been verified by an automated browser runner in this task.
