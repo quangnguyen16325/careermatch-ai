@@ -56,4 +56,4 @@ Primary experience: Mobile-first
 
 ## 7. Design Reference
 
-Figma: [Insert Figma URL]
+[Interactive wireframes and all screen IDs](wireframes/index.html). See [desktop/mobile screenshots and QA](wireframes/README.md). ST-14 includes Saved jobs, ST-16 includes Apply confirmation, and ST-18 includes Withdraw confirmation as view/dialog variants.

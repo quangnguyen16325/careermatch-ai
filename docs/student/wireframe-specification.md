@@ -40,7 +40,7 @@ The Student module covers the following functional areas:
 | Desktop support | Responsive layout |
 | Typography | Roboto |
 | Wireframe fidelity | Low-Fidelity |
-| Design tool | Figma |
+| Design tool | Repository-owned HTML wireframe prototype |
 
 ---
 
@@ -720,18 +720,21 @@ Error messages should be clear and provide actionable guidance where possible.
 
 The following deliverables are expected:
 
-1. Student Low-Fidelity Wireframes in Figma.
+1. Student low-fidelity wireframes in [wireframes/index.html](wireframes/index.html).
 2. Shared UI component specifications.
 3. Student Navigation Flow.
-4. Interactive Figma Prototype.
+4. Interactive navigation and confirmation prototype in the same HTML artifact.
 5. Responsive layout specifications.
 6. UI state specifications.
 
-### Figma References
+### Delivered design references
 
-- Wireframes: [Insert Figma URL]
-- Navigation Flow: [Insert Figma URL]
-- Interactive Prototype: [Insert Figma URL]
+- [Actual interactive wireframes](wireframes/index.html)
+- [Navigation flow](navigation-flow.md)
+- [Prototype instructions and verified screenshots](wireframes/README.md)
+- [Design decisions](design-decisions.md)
+
+The HTML prototype replaces the empty external design references. These are design deliverables; they do not claim production Student frontend/API completion.
 
 ---
 

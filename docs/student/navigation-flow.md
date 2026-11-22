@@ -50,3 +50,8 @@ Notification Inbox -> Notification Detail
 - Students can access the main modules through navigation.
 - Match Score is informational and does not make
   automatic hiring decisions.
+
+
+## 8. Executable prototype
+
+Open [wireframes/index.html](wireframes/index.html) and use the screen index or primary actions. ST-14 Saved jobs is a view variant; ST-16 Apply opens a native confirmation dialog and confirms to ST-18; ST-18 Withdraw opens its confirmation; ST-19 responses confirm before returning to tracking. ST-20 opens the related application or invitation. The prototype performs no real server mutations. See [verified desktop/mobile evidence](wireframes/README.md).
