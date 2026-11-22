@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { StatusBadge } from "../../../components/ui/StatusBadge";
 import type { AdminSection } from "../types";
 
 const navigation: { label: AdminSection; icon: typeof LayoutDashboard }[] = [
@@ -46,7 +45,6 @@ function AdminSectionNavigation({ activeSection, onNavigate, variant }: AdminSec
           >
             <Icon aria-hidden="true" className={isActive && isSidebar ? "text-emerald-700" : isSidebar ? "text-slate-400" : undefined} size={isSidebar ? 18 : 16} />
             {label}
-            {isSidebar && label === "Job moderation" ? <StatusBadge className="ml-auto" tone="warning">3</StatusBadge> : null}
           </button>
         );
       })}
