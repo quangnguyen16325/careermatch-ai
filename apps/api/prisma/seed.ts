@@ -1,4 +1,5 @@
 import { config } from 'dotenv';
+import { PasswordService } from '../src/auth/password.service.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import {
@@ -25,12 +26,9 @@ const connectionString =
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
-// Standard scrypt hash matching PasswordService for password "Password123!"
-const DEFAULT_PASSWORD_HASH =
-  'scrypt$131072$8$1$8b4e6ce665b649173e65940066cda9ac$2c58ea5491e691aca8a1d6867c74d3427519f4145d515822643ab56d2f5a4e33022af90d5be3628a91208a3a678f7959753ca07e00147106996af3a915c6f94d';
-
 async function main() {
   console.log('🌱 Starting CareerMatch AI database seeding...');
+  const DEFAULT_PASSWORD_HASH = await new PasswordService().hash('Password123!');
 
   const isResetRequested =
     process.env.SEED_RESET === '1' || process.env.SEED_DISPOSABLE === '1';

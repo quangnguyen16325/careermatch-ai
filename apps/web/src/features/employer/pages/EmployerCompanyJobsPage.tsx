@@ -4,8 +4,8 @@ import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { CompanyProfileSection } from "../components/CompanyProfileSection";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
 import { JobManagementSection } from "../components/JobManagementSection";
-import { mockCompanyProfile } from "../data/mockEmployerData";
-import type { CompanyProfile, JobPosting } from "../types";
+import { useCompanyProfile } from "../useCompanyProfile";
+import type { JobPosting } from "../types";
 import {
   createJobDraft,
   getEmployerJob,
@@ -17,9 +17,7 @@ import type { CreateJobDraftInput, UpdateJobInput } from "../job-editor/types";
 import { createRequestVersion } from "../job-editor/requestVersion";
 
 function EmployerCompanyJobsPage() {
-  const [company, setCompany] = useState<CompanyProfile | null>(
-    mockCompanyProfile,
-  );
+  const { company, sectionProps } = useCompanyProfile();
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -141,7 +139,7 @@ function EmployerCompanyJobsPage() {
       }
     >
       <div className="grid gap-10 sm:gap-12">
-        <CompanyProfileSection initialProfile={company} onSave={setCompany} />
+        <CompanyProfileSection {...sectionProps} />
         <div className="border-t border-slate-200 pt-8 sm:pt-10">
           <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-slate-500">
             <BriefcaseBusiness size={16} />
