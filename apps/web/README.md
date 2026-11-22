@@ -84,3 +84,13 @@ Manual browser checklist (not covered by the current automated test setup):
 - **All sizes:** verify empty data, no matching filters, and workspace loading/error presentations when those states are supplied.
 
 The repository has Vitest unit tests but no configured browser E2E or React DOM component-test environment. Responsive layout, focus behavior, and dialog cancellation therefore require manual browser verification. Once backend report and analytics APIs are available, replace the local preview source with the agreed API contract, handle server authorization/errors, and add integration coverage; do not treat the current frontend preview actions as persisted moderation.
+
+## Admin account management
+
+Open `/admin.html` and select **Users** to view the mock account list. Search matches account names and email addresses without case sensitivity. Role and account-status filters can be combined with the search, and **Reset filters** clears all criteria.
+
+Active accounts offer **Lock** and suspended accounts offer **Unlock**. Pending accounts cannot use either action. Both actions require a reason; whitespace is trimmed and an empty reason is rejected. The dialog identifies the account and shows validation or operation errors beside the reason field. Successful actions display a status announcement and add an item to the local admin activity list.
+
+These actions only update in-memory demo state. The success message explicitly says that no real account was changed, and a page reload restores the mock data. There is currently no account lock/unlock API endpoint or agreed API contract. The frontend can map operation errors such as `401` (session expired), `403` (insufficient permission), validation errors, and service failures if a future caller supplies them, but the demo action does not make an account API request; real authorization and these server responses are not verified here.
+
+Unit tests cover account search and filters, action-reason validation, permitted account states, demo success messages, operation error mapping, and leaving the account list unchanged for a failed result. Browser-based responsive, keyboard, and screen-reader behavior has not been verified because this frontend does not currently include a browser E2E or DOM component-test runner.
