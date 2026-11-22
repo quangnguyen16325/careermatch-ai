@@ -17,6 +17,7 @@ export type HumanHiringOutcome = {
 };
 
 export type InterviewInvitation = {
+  applicationStatus?: string;
   id: string;
   applicationId: string;
   candidateName: string;
@@ -50,7 +51,7 @@ export type InterviewDataState =
   | { status: "error"; message: string };
 
 export type PreviewMutationResult<T> =
-  { ok: true; value: T; persisted: false } | { ok: false; message: string };
+  { ok: true; value: T; persisted: boolean } | { ok: false; message: string };
 
 export interface InterviewDataSource {
   list(): Promise<InterviewInvitation[]>;

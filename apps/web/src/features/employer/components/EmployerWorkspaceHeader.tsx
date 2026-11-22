@@ -1,9 +1,9 @@
 import {
   BriefcaseBusiness,
   Building2,
-  CalendarClock,
   Sparkles,
   UsersRound,
+  TrendingUp,
 } from "lucide-react";
 import { getActiveNavigationItem } from "../../navigation/navigationUtils";
 import type { WorkspaceNavigationItem } from "../../navigation/types";
@@ -11,6 +11,7 @@ import type { WorkspaceNavigationItem } from "../../navigation/types";
 const employerNavigation: readonly WorkspaceNavigationItem[] = [
   { id: "company", label: "Company & jobs", href: "/employer.html" },
   { id: "candidates", label: "Candidates", href: "/candidates.html" },
+  { id: "applicants", label: "Applicant ranking", href: "/applicants.html" },
   { id: "interviews", label: "Interviews", href: "/interviews.html" },
 ];
 
@@ -19,7 +20,7 @@ type EmployerWorkspaceHeaderProps = {
 };
 
 function EmployerWorkspaceHeader({
-  companyName = "Northstar Labs",
+  companyName = "Your company",
 }: EmployerWorkspaceHeaderProps) {
   const activeItem = getActiveNavigationItem(
     window.location.pathname,
@@ -58,8 +59,8 @@ function EmployerWorkspaceHeader({
           const Icon =
             item.id === "candidates"
               ? UsersRound
-              : item.id === "interviews"
-                ? CalendarClock
+              : item.id === "applicants"
+                ? TrendingUp
                 : BriefcaseBusiness;
 
           return (

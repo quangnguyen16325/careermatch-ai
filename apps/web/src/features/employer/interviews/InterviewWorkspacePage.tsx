@@ -13,18 +13,11 @@ import { Modal } from "../../../components/ui/Modal";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
-import {
-  UnavailableInterviewDataSource,
-  UnavailableHiringOutcomeMutation,
-  UnavailableInterviewInvitationMutation,
-} from "./interviewDataSource";
+import { BackendInterviewWorkspace } from "./interviewDataSource";
 import type {
   CreateInterviewInvitationInput,
   InterviewDataState,
   InterviewInvitation,
-  InterviewInvitationMutation,
-  InterviewDataSource,
-  HiringOutcomeMutation,
   HumanHiringOutcome,
   PreviewMutationResult,
 } from "./types";
@@ -36,46 +29,15 @@ import { validateOutcomeDraft } from "./outcomeValidation";
 import { InterviewRequestSequence } from "./requestSequence";
 import { formatInterviewSchedule, toScheduleIsoValue } from "./interviewView";
 
-type InterviewWorkspace = {
-  source: InterviewDataSource;
-  mutation: InterviewInvitationMutation;
-  outcomeMutation: HiringOutcomeMutation;
-};
-
-const workspacePromise: Promise<InterviewWorkspace> = import.meta.env.DEV
-  ? Promise.all([
-      import("./developmentInterviewFixtures"),
-      import("./interviewDataSource"),
-    ]).then(([fixtureModule, sourceModule]) => {
-      const source = new sourceModule.DevelopmentInterviewDataSource(
-        fixtureModule.developmentInterviewFixtures,
-      );
-      const mutations = new sourceModule.DevelopmentInterviewMutations(source);
-      return {
-        source,
-        mutation: mutations,
-        outcomeMutation: mutations,
-      };
-    })
-  : Promise.resolve({
-      source: new UnavailableInterviewDataSource(),
-      mutation: new UnavailableInterviewInvitationMutation(),
-      outcomeMutation: new UnavailableHiringOutcomeMutation(),
-    });
+const backendWorkspace = new BackendInterviewWorkspace();
+const workspacePromise = Promise.resolve({source:backendWorkspace,mutation:backendWorkspace,outcomeMutation:backendWorkspace});
 
 function InterviewWorkspacePage() {
   const submitGate = useRef(new SubmissionGate());
   const requestSequence = useRef(new InterviewRequestSequence());
   const mounted = useRef(false);
-  const [state, setState] = useState<InterviewDataState>(
-    import.meta.env.DEV
-      ? { status: "loading" }
-      : {
-          status: "unavailable",
-          message:
-            "Interview scheduling APIs are not connected in this environment.",
-        },
-  );
+  const [state, setState] = useState<InterviewDataState>({status:"loading"});
+  const [applicationOptions,setApplicationOptions]=useState<Pick<InterviewInvitation,"applicationId"|"candidateName"|"jobTitle">[]>([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -84,29 +46,21 @@ function InterviewWorkspacePage() {
     state: InterviewDataState;
   }> => {
     const requestId = requestSequence.current.begin();
-    if (!import.meta.env.DEV) {
-      return {
-        requestId,
-        state: {
-          status: "unavailable",
-          message:
-            "Interview scheduling APIs are not connected in this environment.",
-        },
-      };
-    }
     try {
       const workspace = await workspacePromise;
       const data = await workspace.source.list();
+      if (requestSequence.current.isCurrent(requestId)) setApplicationOptions(backendWorkspace.applications.filter(app=>["SHORTLISTED","INTERVIEW"].includes(app.status)).map(app=>({applicationId:app.id,candidateName:app.student.fullName,jobTitle:app.job.title})));
+
       return {
         requestId,
         state: data.length ? { status: "success", data } : { status: "empty" },
       };
-    } catch {
+    } catch(error) {
       return {
         requestId,
         state: {
           status: "error",
-          message: "Interview preview data could not be loaded.",
+          message: error instanceof Error ? error.message : "Interview data could not be loaded.",
         },
       };
     }
@@ -145,13 +99,13 @@ function InterviewWorkspacePage() {
             ],
           }));
           setMessage(
-            "Development preview updated in memory only; no invitation was sent.",
+            "Interview invitation saved. The candidate can respond through their account.",
           );
         }
         return true;
       } catch {
         if (mounted.current)
-          setMessage("The preview could not be updated. Please retry.");
+          setMessage("The invitation outcome could not be confirmed. Reload before retrying.");
         return false;
       } finally {
         if (mounted.current) setSaving(false);
@@ -180,7 +134,7 @@ function InterviewWorkspacePage() {
                     ? {
                         ...item,
                         outcome: result.value,
-                        source: "development-preview",
+                        source: "backend",
                       }
                     : item,
                 ),
@@ -188,11 +142,12 @@ function InterviewWorkspacePage() {
             : current,
         );
       }
+      if(result.ok){const refreshed=await load();if(requestSequence.current.isCurrent(refreshed.requestId))setState(refreshed.state);}
       return result;
     } catch {
       return {
         ok: false,
-        message: "The preview outcome could not be updated.",
+        message: "The outcome could not be confirmed. Reload before retrying.",
       };
     }
   };
@@ -200,16 +155,10 @@ function InterviewWorkspacePage() {
   return (
     <WorkspaceLayout className="space-y-6" header={<EmployerWorkspaceHeader />}>
       <PageHeader
-        eyebrow="Employer workspace / Development preview"
+        eyebrow="Employer workspace / Hiring"
         title="Interview scheduling"
-        description="Review interview invitations and create a development-only scheduling preview."
+        description="Schedule interviews, inspect candidate responses and record a human hiring decision."
       />
-      {!import.meta.env.DEV ? (
-        <Card className="border border-amber-300 bg-amber-50" role="status">
-          Interview APIs are unavailable. No sample records or scheduling
-          actions are loaded in production.
-        </Card>
-      ) : null}
       {state.status === "loading" ? (
         <Card role="status">Loading interview invitations…</Card>
       ) : null}
@@ -257,13 +206,9 @@ function InterviewWorkspacePage() {
               </div>
             ))}
           </section>
-          <InterviewInvitationForm
-            invitations={state.data}
-            onSubmit={createInvitation}
-            saving={saving}
-          />
         </>
       ) : null}
+      {state.status === "success" || state.status === "empty" ? <InterviewInvitationForm invitations={applicationOptions} onSubmit={createInvitation} saving={saving} /> : null}
       {message ? (
         <p aria-live="polite" className="text-sm text-slate-700" role="status">
           {message}
@@ -383,7 +328,7 @@ function HiringOutcomePanel({
         setConfirming(false);
         setEditing(false);
         setError(
-          "Development preview updated in memory only; outcome was not saved to a server.",
+          response.persisted ? "Hiring outcome saved." : "Preview only; not saved.",
         );
         return true;
       } catch {
@@ -402,9 +347,9 @@ function HiringOutcomePanel({
     <Card className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-semibold">Human-entered hiring outcome</h3>
-        {import.meta.env.DEV && !editing ? (
+        {!item.outcome && ["SHORTLISTED","INTERVIEW"].includes(item.applicationStatus || "") && !editing ? (
           <Button onClick={() => setEditing(true)} variant="secondary">
-            {item.outcome ? "Edit preview outcome" : "Record preview outcome"}
+            {item.outcome ? "Edit outcome" : "Record hiring outcome"}
           </Button>
         ) : null}
       </div>
@@ -434,7 +379,7 @@ function HiringOutcomePanel({
         <div className="grid gap-3">
           <label className="space-y-1 text-sm font-medium">
             Outcome (entered by Employer)
-            <input
+            <select
               aria-describedby={
                 errors.label ? `outcome-error-${item.id}` : undefined
               }
@@ -445,7 +390,7 @@ function HiringOutcomePanel({
                 setErrors((current) => ({ ...current, label: undefined }));
               }}
               value={label}
-            />
+            ><option value="">Choose a decision</option><option value="ACCEPTED">Accept candidate</option><option value="REJECTED">Reject candidate</option></select>
             {errors.label ? (
               <span
                 className="block text-sm text-rose-700"
@@ -465,7 +410,7 @@ function HiringOutcomePanel({
           </label>
           <div className="flex flex-wrap gap-2">
             <Button disabled={saving} onClick={() => setConfirming(true)}>
-              Review and save preview
+              Review hiring decision
             </Button>
             <Button
               disabled={saving}
@@ -495,11 +440,10 @@ function HiringOutcomePanel({
               className="text-lg font-semibold"
               id={`outcome-confirm-title-${item.id}`}
             >
-              Confirm preview outcome
+              Confirm hiring outcome
             </h2>
             <p className="mt-2 text-sm text-slate-600">
-              This records a human-entered value in development memory only. It
-              does not persist to a backend.
+              This saves a final human hiring decision and notifies the candidate. Review the candidate and notes before confirming.
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button
@@ -510,7 +454,7 @@ function HiringOutcomePanel({
                 Cancel
               </Button>
               <Button disabled={saving} onClick={() => void save()}>
-                {saving ? "Saving preview…" : "Confirm"}
+                {saving ? "Saving…" : "Confirm"}
               </Button>
             </div>
           </div>
@@ -525,7 +469,7 @@ function InterviewInvitationForm({
   onSubmit,
   saving,
 }: {
-  invitations: InterviewInvitation[];
+  invitations: Pick<InterviewInvitation,"applicationId"|"candidateName"|"jobTitle">[];
   onSubmit: (input: CreateInterviewInvitationInput) => Promise<boolean>;
   saving: boolean;
 }) {
@@ -570,11 +514,10 @@ function InterviewInvitationForm({
   return (
     <Card>
       <h2 className="text-lg font-semibold">
-        Create interview invitation preview
+        Create interview invitation
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        Schedule is interpreted in your browser time zone. The development
-        action is not sent to an applicant.
+        Schedule is interpreted in your browser time zone and must start at least one hour from now. Invitations are saved and candidates are notified in the application.
       </p>
       <form
         className="mt-5 grid gap-4 sm:grid-cols-2"
@@ -701,7 +644,7 @@ function InterviewInvitationForm({
         </label>
         <div className="sm:col-span-2">
           <Button disabled={saving || applications.length === 0} type="submit">
-            {saving ? "Saving preview…" : "Create preview invitation"}
+            {saving ? "Saving…" : "Send invitation"}
           </Button>
         </div>
       </form>
