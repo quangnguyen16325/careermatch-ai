@@ -6,16 +6,24 @@ import {
   type StatusTone,
 } from "../../../components/ui/StatusBadge";
 import type {
+  AdminJobAction,
   AdminJobStatus,
   AdminModerationJob,
 } from "../job-moderation/types";
+import { getAdminJobActions } from "../job-moderation/moderationRules";
 
 type AdminJobDetailsDialogProps = {
   job: AdminModerationJob;
   onClose: () => void;
+  onAction: (action: AdminJobAction) => void;
 };
 
-function AdminJobDetailsDialog({ job, onClose }: AdminJobDetailsDialogProps) {
+function AdminJobDetailsDialog({
+  job,
+  onClose,
+  onAction,
+}: AdminJobDetailsDialogProps) {
+  const actions = getAdminJobActions(job.status);
   return (
     <Modal
       aria-labelledby="admin-job-details-title"
@@ -97,9 +105,26 @@ function AdminJobDetailsDialog({ job, onClose }: AdminJobDetailsDialogProps) {
         )}
       </section>
       <div className="mt-7 flex justify-end border-t border-slate-100 pt-4">
-        <Button onClick={onClose} variant="secondary">
-          Close details
-        </Button>
+        <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button onClick={onClose} variant="secondary">
+            Close details
+          </Button>
+          {actions.includes("close") ? (
+            <Button onClick={() => onAction("close")} variant="secondary">
+              Close listing
+            </Button>
+          ) : null}
+          {actions.includes("reject") ? (
+            <Button onClick={() => onAction("reject")} variant="danger">
+              Reject
+            </Button>
+          ) : null}
+          {actions.includes("approve") ? (
+            <Button onClick={() => onAction("approve")}>
+              Approve and publish
+            </Button>
+          ) : null}
+        </div>
       </div>
     </Modal>
   );

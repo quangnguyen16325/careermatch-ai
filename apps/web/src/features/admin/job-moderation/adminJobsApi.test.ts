@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getAdminJobs } from "./adminJobsApi";
+import { getAdminJobs, moderateAdminJob } from "./adminJobsApi";
 
 const getWorkspaceAccessToken = vi.hoisted(() => vi.fn());
 vi.mock("../../auth/workspaceSession", () => ({ getWorkspaceAccessToken }));
@@ -67,5 +67,46 @@ describe("getAdminJobs", () => {
       status: 403,
       code: "FORBIDDEN",
     });
+  });
+
+  it("sends a rejection with the normalized reason and returns the server record", async () => {
+    getWorkspaceAccessToken.mockResolvedValue("session-token");
+    const updated = { id: "job-1", status: "REJECTED" };
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response(JSON.stringify(updated), { status: 200 }),
+      );
+
+    await expect(
+      moderateAdminJob("job-1", "REJECTED", "  Missing salary range  "),
+    ).resolves.toMatchObject(updated);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/admin\/jobs\/job-1\/moderate$/),
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({
+          Authorization: "Bearer session-token",
+          "Content-Type": "application/json",
+        }),
+        body: JSON.stringify({
+          status: "REJECTED",
+          reason: "Missing salary range",
+        }),
+      }),
+    );
+  });
+
+  it("does not send a rejected decision when the reason is invalid", async () => {
+    getWorkspaceAccessToken.mockResolvedValue("session-token");
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+
+    await expect(
+      moderateAdminJob("job-1", "REJECTED", "short"),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "REJECTION_REASON_REQUIRED",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -22,7 +22,7 @@ export type AdminModerationJob = {
   title: string;
   description: string;
   location: string | null;
-  workMode: "ONSITE" | "HYBRID" | "REMOTE" | null;
+  workMode: string | null;
   status: AdminJobStatus;
   createdAt: string;
   updatedAt: string;

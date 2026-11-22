@@ -14,11 +14,18 @@ import {
   type StatusTone,
 } from "../../../components/ui/StatusBadge";
 import { AdminJobDetailsDialog } from "../components/AdminJobDetailsDialog";
+import { AdminJobDecisionDialog } from "../components/AdminJobDecisionDialog";
 import {
   AdminJobsApiError,
   getAdminJobs,
+  moderateAdminJob,
 } from "../job-moderation/adminJobsApi";
+import {
+  getAdminJobDecisionStatus,
+  isAdminJobActionAllowed,
+} from "../job-moderation/moderationRules";
 import type {
+  AdminJobAction,
   AdminJobModerationPage,
   AdminJobStatus,
   AdminModerationJob,
@@ -35,6 +42,10 @@ function JobModerationPage() {
   const [selectedJob, setSelectedJob] = useState<AdminModerationJob | null>(
     null,
   );
+  const [activeAction, setActiveAction] = useState<AdminJobAction | null>(null);
+  const [pendingAction, setPendingAction] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -93,6 +104,39 @@ function JobModerationPage() {
     setRequestNumber((number) => number + 1);
   }
 
+  async function confirmAction(reason?: string) {
+    if (!selectedJob || !activeAction || pendingAction) return;
+    if (!isAdminJobActionAllowed(selectedJob.status, activeAction)) {
+      setActionError(
+        "This decision is no longer available for the current job status. Reload the list and review it again.",
+      );
+      return;
+    }
+
+    setPendingAction(true);
+    setActionError(null);
+    try {
+      const updated = await moderateAdminJob(
+        selectedJob.id,
+        getAdminJobDecisionStatus(activeAction),
+        reason,
+      );
+      setSelectedJob((current) =>
+        current?.id === updated.id ? { ...current, ...updated } : current,
+      );
+      setNotice(
+        `Job ${activeAction === "approve" ? "approved" : activeAction === "reject" ? "rejected" : "closed"} successfully.`,
+      );
+      setActiveAction(null);
+      setRequestNumber((number) => number + 1);
+      setLoading(true);
+    } catch (error) {
+      setActionError(getActionErrorMessage(error));
+    } finally {
+      setPendingAction(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -100,6 +144,14 @@ function JobModerationPage() {
         eyebrow="Trust and safety"
         title="Job moderation"
       />
+      {notice ? (
+        <p
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"
+          role="status"
+        >
+          {notice} The API confirmed this decision.
+        </p>
+      ) : null}
       <Card
         as="div"
         padding="sm"
@@ -259,6 +311,25 @@ function JobModerationPage() {
         <AdminJobDetailsDialog
           job={selectedJob}
           onClose={() => setSelectedJob(null)}
+          onAction={(action) => {
+            setActionError(null);
+            setActiveAction(action);
+          }}
+        />
+      ) : null}
+      {selectedJob && activeAction ? (
+        <AdminJobDecisionDialog
+          action={activeAction}
+          error={actionError}
+          job={selectedJob}
+          onClose={() => {
+            if (!pendingAction) {
+              setActiveAction(null);
+              setActionError(null);
+            }
+          }}
+          onConfirm={confirmAction}
+          pending={pendingAction}
         />
       ) : null}
     </div>
@@ -359,6 +430,24 @@ function getLoadErrorMessage(error: unknown) {
   return error.status === 0
     ? error.message
     : "The job moderation service could not return the list. Retry the request.";
+}
+
+function getActionErrorMessage(error: unknown) {
+  if (!(error instanceof AdminJobsApiError))
+    return "The decision could not be completed. Retry after reviewing the current job status.";
+  if (error.status === 401)
+    return "Your Admin session expired. Sign in again before making this decision.";
+  if (error.status === 403)
+    return "Your account does not have permission to moderate jobs.";
+  if (error.status === 404)
+    return "This job no longer exists. Reload the queue to see current records.";
+  if (error.code === "INVALID_STATE_TRANSITION")
+    return "The job status changed or this decision is not allowed. Reload the queue before trying again.";
+  if (error.code === "REJECTION_REASON_REQUIRED")
+    return "Enter a valid rejection reason before submitting.";
+  return error.status === 0
+    ? error.message
+    : "The server could not complete this decision. Review the current status and retry if appropriate.";
 }
 
 export { JobModerationPage };

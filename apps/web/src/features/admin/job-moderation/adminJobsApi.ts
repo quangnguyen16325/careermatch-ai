@@ -1,5 +1,11 @@
 import { getWorkspaceAccessToken } from "../../auth/workspaceSession";
-import type { AdminJobModerationPage, AdminJobModerationQuery } from "./types";
+import type {
+  AdminJobDecisionStatus,
+  AdminJobModerationPage,
+  AdminJobModerationQuery,
+  AdminModerationJob,
+} from "./types";
+import { validateAdminJobRejectionReason } from "./moderationRules";
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(
   /\/+$/,
@@ -94,4 +100,75 @@ export async function getAdminJobs(
   if (!isAdminJobsPage(body))
     throw new AdminJobsApiError("The job list response was invalid.", 200);
   return body;
+}
+
+export async function moderateAdminJob(
+  jobId: string,
+  status: AdminJobDecisionStatus,
+  reason?: string,
+): Promise<Omit<AdminModerationJob, "_count">> {
+  const id = jobId.trim();
+  if (!id) throw new AdminJobsApiError("A job ID is required.", 0);
+  let normalizedReason = reason;
+  if (status === "REJECTED") {
+    const validation = validateAdminJobRejectionReason(reason ?? "");
+    if (!validation.valid)
+      throw new AdminJobsApiError(
+        validation.message,
+        400,
+        "REJECTION_REASON_REQUIRED",
+      );
+    normalizedReason = validation.value;
+  }
+
+  const token = await getWorkspaceAccessToken();
+  if (!token) {
+    throw new AdminJobsApiError(
+      "Your Admin session could not be verified. Sign in again and retry.",
+      401,
+      "AUTHENTICATION_REQUIRED",
+    );
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${apiBaseUrl}/admin/jobs/${encodeURIComponent(id)}/moderate`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          status,
+          ...(normalizedReason ? { reason: normalizedReason } : {}),
+        }),
+      },
+    );
+  } catch {
+    throw new AdminJobsApiError(
+      "The moderation request could not reach the server. Check the current job status before retrying.",
+      0,
+    );
+  }
+
+  if (!response.ok) {
+    const details = await getErrorDetails(response);
+    throw new AdminJobsApiError(
+      details.message || "The moderation decision was not accepted.",
+      response.status,
+      details.code,
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new AdminJobsApiError("The moderation response was invalid.", 200);
+  }
+  if (!isRecord(body) || body.id !== id || body.status !== status)
+    throw new AdminJobsApiError("The moderation response was invalid.", 200);
+  return body as Omit<AdminModerationJob, "_count">;
 }
