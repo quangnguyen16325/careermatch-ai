@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { AlertTriangle, CalendarClock, RotateCw } from "lucide-react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { Button } from "../../../components/ui/Button";
@@ -18,6 +24,9 @@ import type {
   InterviewDataSource,
   PreviewMutationResult,
 } from "./types";
+import { SubmissionGate } from "./submissionGate";
+import { validateInterviewInvitation } from "./validation";
+import type { InvitationErrors } from "./validation";
 
 type InterviewWorkspace = {
   source: InterviewDataSource;
@@ -43,6 +52,7 @@ const workspacePromise: Promise<InterviewWorkspace> = import.meta.env.DEV
     });
 
 function InterviewWorkspacePage() {
+  const submitGate = useRef(new SubmissionGate());
   const [state, setState] = useState<InterviewDataState>(
     import.meta.env.DEV
       ? { status: "loading" }
@@ -80,32 +90,36 @@ function InterviewWorkspacePage() {
   }, [load]);
 
   const createInvitation = async (input: CreateInterviewInvitationInput) => {
-    if (saving) return;
-    setSaving(true);
-    setMessage("");
-    try {
-      const workspace = await workspacePromise;
-      const result: PreviewMutationResult<InterviewInvitation> =
-        await workspace.mutation.create(input);
-      if (!result.ok) {
-        setMessage(result.message);
-        return;
+    const result = await submitGate.current.run(async () => {
+      setSaving(true);
+      setMessage("");
+      try {
+        const workspace = await workspacePromise;
+        const mutation: PreviewMutationResult<InterviewInvitation> =
+          await workspace.mutation.create(input);
+        if (!mutation.ok) {
+          setMessage(mutation.message);
+          return false;
+        }
+        setState((current) => ({
+          status: "success",
+          data: [
+            mutation.value,
+            ...(current.status === "success" ? current.data : []),
+          ],
+        }));
+        setMessage(
+          "Development preview updated in memory only; no invitation was sent.",
+        );
+        return true;
+      } catch {
+        setMessage("The preview could not be updated. Please retry.");
+        return false;
+      } finally {
+        setSaving(false);
       }
-      setState((current) => ({
-        status: "success",
-        data: [
-          result.value,
-          ...(current.status === "success" ? current.data : []),
-        ],
-      }));
-      setMessage(
-        "Development preview updated in memory only; no invitation was sent.",
-      );
-    } catch {
-      setMessage("The preview could not be updated. Please retry.");
-    } finally {
-      setSaving(false);
-    }
+    });
+    return result === true;
   };
 
   return (
@@ -217,7 +231,7 @@ function InterviewInvitationForm({
   saving,
 }: {
   invitations: InterviewInvitation[];
-  onSubmit: (input: CreateInterviewInvitationInput) => Promise<void>;
+  onSubmit: (input: CreateInterviewInvitationInput) => Promise<boolean>;
   saving: boolean;
 }) {
   const [applicationId, setApplicationId] = useState("");
@@ -226,23 +240,36 @@ function InterviewInvitationForm({
   const [meetingUrl, setMeetingUrl] = useState("");
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
+  const [errors, setErrors] = useState<InvitationErrors>({});
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const date = new Date(scheduledAt);
-    await onSubmit({
+    const date = scheduledAt ? new Date(scheduledAt) : null;
+    const input: CreateInterviewInvitationInput = {
       applicationId,
-      scheduledAt: date.toISOString(),
+      scheduledAt:
+        date && !Number.isNaN(date.getTime())
+          ? date.toISOString()
+          : scheduledAt,
       durationMin: Number(durationMin),
       meetingUrl: meetingUrl.trim() || null,
       location: location.trim() || null,
       notes: notes.trim() || null,
-    });
+    };
+    const nextErrors = validateInterviewInvitation(
+      input,
+      applications.map((application) => application.applicationId),
+    );
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    const succeeded = await onSubmit(input);
+    if (!succeeded) return;
     setApplicationId("");
     setScheduledAt("");
     setMeetingUrl("");
     setLocation("");
     setNotes("");
+    setErrors({});
   };
 
   const applications = Array.from(
@@ -264,9 +291,18 @@ function InterviewInvitationForm({
         <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
           Application
           <select
+            aria-describedby={
+              errors.applicationId ? "invitation-application-error" : undefined
+            }
+            aria-invalid={Boolean(errors.applicationId)}
             className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
-            onChange={(event) => setApplicationId(event.target.value)}
-            required
+            onChange={(event) => {
+              setApplicationId(event.target.value);
+              setErrors((current) => ({
+                ...current,
+                applicationId: undefined,
+              }));
+            }}
             value={applicationId}
           >
             <option value="">Select an application</option>
@@ -276,36 +312,84 @@ function InterviewInvitationForm({
               </option>
             ))}
           </select>
+          {errors.applicationId ? (
+            <p
+              className="text-sm text-rose-700"
+              id="invitation-application-error"
+            >
+              {errors.applicationId}
+            </p>
+          ) : null}
         </label>
         <label className="space-y-1.5 text-sm font-medium">
           Date and time (local)
           <input
+            aria-describedby={
+              errors.scheduledAt ? "invitation-scheduled-error" : undefined
+            }
+            aria-invalid={Boolean(errors.scheduledAt)}
             className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
-            onChange={(event) => setScheduledAt(event.target.value)}
-            required
+            onChange={(event) => {
+              setScheduledAt(event.target.value);
+              setErrors((current) => ({ ...current, scheduledAt: undefined }));
+            }}
             type="datetime-local"
             value={scheduledAt}
           />
+          {errors.scheduledAt ? (
+            <p
+              className="text-sm text-rose-700"
+              id="invitation-scheduled-error"
+            >
+              {errors.scheduledAt}
+            </p>
+          ) : null}
         </label>
         <label className="space-y-1.5 text-sm font-medium">
           Duration (minutes)
           <input
+            aria-describedby={
+              errors.durationMin ? "invitation-duration-error" : undefined
+            }
+            aria-invalid={Boolean(errors.durationMin)}
             className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
             min="1"
-            onChange={(event) => setDurationMin(event.target.value)}
-            required
+            onChange={(event) => {
+              setDurationMin(event.target.value);
+              setErrors((current) => ({ ...current, durationMin: undefined }));
+            }}
             type="number"
             value={durationMin}
           />
+          {errors.durationMin ? (
+            <p className="text-sm text-rose-700" id="invitation-duration-error">
+              {errors.durationMin}
+            </p>
+          ) : null}
         </label>
         <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
           Meeting URL (optional)
           <input
+            aria-describedby={
+              errors.meetingUrl ? "invitation-meeting-url-error" : undefined
+            }
+            aria-invalid={Boolean(errors.meetingUrl)}
             className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
-            onChange={(event) => setMeetingUrl(event.target.value)}
+            onChange={(event) => {
+              setMeetingUrl(event.target.value);
+              setErrors((current) => ({ ...current, meetingUrl: undefined }));
+            }}
             type="url"
             value={meetingUrl}
           />
+          {errors.meetingUrl ? (
+            <p
+              className="text-sm text-rose-700"
+              id="invitation-meeting-url-error"
+            >
+              {errors.meetingUrl}
+            </p>
+          ) : null}
         </label>
         <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
           Location (optional)
