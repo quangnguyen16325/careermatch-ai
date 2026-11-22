@@ -274,7 +274,7 @@ describe("performEmployerJobAction", () => {
         performEmployerJobAction("job-1", action),
       ).resolves.toMatchObject({ status });
       expect(fetchMock).toHaveBeenNthCalledWith(
-        2,
+        3,
         expect.stringMatching(new RegExp(`${endpoint}$`)),
         expect.objectContaining({ method: "POST" }),
       );
