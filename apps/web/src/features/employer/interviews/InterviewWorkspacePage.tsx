@@ -33,6 +33,8 @@ import { validateInterviewInvitation } from "./validation";
 import type { InvitationErrors } from "./validation";
 import { getCandidateResponseView } from "./responseView";
 import { validateOutcomeDraft } from "./outcomeValidation";
+import { InterviewRequestSequence } from "./requestSequence";
+import { formatInterviewSchedule, toScheduleIsoValue } from "./interviewView";
 
 type InterviewWorkspace = {
   source: InterviewDataSource;
@@ -63,6 +65,8 @@ const workspacePromise: Promise<InterviewWorkspace> = import.meta.env.DEV
 
 function InterviewWorkspacePage() {
   const submitGate = useRef(new SubmissionGate());
+  const requestSequence = useRef(new InterviewRequestSequence());
+  const mounted = useRef(false);
   const [state, setState] = useState<InterviewDataState>(
     import.meta.env.DEV
       ? { status: "loading" }
@@ -75,28 +79,49 @@ function InterviewWorkspacePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
-  const load = useCallback(async (): Promise<InterviewDataState> => {
+  const load = useCallback(async (): Promise<{
+    requestId: number;
+    state: InterviewDataState;
+  }> => {
+    const requestId = requestSequence.current.begin();
     if (!import.meta.env.DEV) {
       return {
-        status: "unavailable",
-        message:
-          "Interview scheduling APIs are not connected in this environment.",
+        requestId,
+        state: {
+          status: "unavailable",
+          message:
+            "Interview scheduling APIs are not connected in this environment.",
+        },
       };
     }
     try {
       const workspace = await workspacePromise;
       const data = await workspace.source.list();
-      return data.length ? { status: "success", data } : { status: "empty" };
+      return {
+        requestId,
+        state: data.length ? { status: "success", data } : { status: "empty" },
+      };
     } catch {
       return {
-        status: "error",
-        message: "Interview preview data could not be loaded.",
+        requestId,
+        state: {
+          status: "error",
+          message: "Interview preview data could not be loaded.",
+        },
       };
     }
   }, []);
 
   useEffect(() => {
-    void load().then(setState);
+    const sequence = requestSequence.current;
+    mounted.current = true;
+    void load().then((result) => {
+      if (sequence.isCurrent(result.requestId)) setState(result.state);
+    });
+    return () => {
+      mounted.current = false;
+      sequence.invalidate();
+    };
   }, [load]);
 
   const createInvitation = async (input: CreateInterviewInvitationInput) => {
@@ -108,25 +133,28 @@ function InterviewWorkspacePage() {
         const mutation: PreviewMutationResult<InterviewInvitation> =
           await workspace.mutation.create(input);
         if (!mutation.ok) {
-          setMessage(mutation.message);
+          if (mounted.current) setMessage(mutation.message);
           return false;
         }
-        setState((current) => ({
-          status: "success",
-          data: [
-            mutation.value,
-            ...(current.status === "success" ? current.data : []),
-          ],
-        }));
-        setMessage(
-          "Development preview updated in memory only; no invitation was sent.",
-        );
+        if (mounted.current) {
+          setState((current) => ({
+            status: "success",
+            data: [
+              mutation.value,
+              ...(current.status === "success" ? current.data : []),
+            ],
+          }));
+          setMessage(
+            "Development preview updated in memory only; no invitation was sent.",
+          );
+        }
         return true;
       } catch {
-        setMessage("The preview could not be updated. Please retry.");
+        if (mounted.current)
+          setMessage("The preview could not be updated. Please retry.");
         return false;
       } finally {
-        setSaving(false);
+        if (mounted.current) setSaving(false);
       }
     });
     return result === true;
@@ -142,7 +170,7 @@ function InterviewWorkspacePage() {
         interviewId,
         outcome,
       );
-      if (result.ok) {
+      if (result.ok && mounted.current) {
         setState((current) =>
           current.status === "success"
             ? {
@@ -197,7 +225,11 @@ function InterviewWorkspacePage() {
           <Button
             onClick={() => {
               setState({ status: "loading" });
-              void load().then(setState);
+              void load().then((result) => {
+                if (requestSequence.current.isCurrent(result.requestId)) {
+                  setState(result.state);
+                }
+              });
             }}
             variant="secondary"
             icon={<RotateCw aria-hidden="true" size={16} />}
@@ -264,8 +296,7 @@ function InterviewInvitationCard({ item }: { item: InterviewInvitation }) {
       </div>
       <p className="flex items-center gap-2 text-sm text-slate-700">
         <CalendarClock aria-hidden="true" size={16} />
-        {new Date(item.scheduledAt).toLocaleString()} · {item.durationMin}{" "}
-        minutes
+        {formatInterviewSchedule(item.scheduledAt)} · {item.durationMin} minutes
       </p>
       <div className="border-t border-slate-100 pt-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -508,13 +539,10 @@ function InterviewInvitationForm({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const date = scheduledAt ? new Date(scheduledAt) : null;
+    const scheduleIso = toScheduleIsoValue(scheduledAt);
     const input: CreateInterviewInvitationInput = {
       applicationId,
-      scheduledAt:
-        date && !Number.isNaN(date.getTime())
-          ? date.toISOString()
-          : scheduledAt,
+      scheduledAt: scheduleIso ?? scheduledAt,
       durationMin: Number(durationMin),
       meetingUrl: meetingUrl.trim() || null,
       location: location.trim() || null,

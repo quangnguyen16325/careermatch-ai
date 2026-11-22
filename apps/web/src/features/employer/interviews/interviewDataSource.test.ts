@@ -5,6 +5,7 @@ import {
   DevelopmentInterviewMutations,
   UnavailableInterviewDataSource,
   UnavailableInterviewInvitationMutation,
+  UnavailableHiringOutcomeMutation,
 } from "./interviewDataSource";
 
 describe("interview data contracts and development sources", () => {
@@ -50,5 +51,36 @@ describe("interview data contracts and development sources", () => {
     });
     expect(result).toMatchObject({ ok: true, persisted: false });
     expect((await source.list())[0].status).toBe("PROPOSED");
+  });
+
+  it("records a human-entered preview outcome without claiming persistence", async () => {
+    const source = new DevelopmentInterviewDataSource(
+      developmentInterviewFixtures,
+    );
+    const mutations = new DevelopmentInterviewMutations(source);
+    const outcome = {
+      label: "Invite for another conversation",
+      notes: "Human-entered preview note.",
+      recordedAt: "2026-11-22T10:00:00.000Z",
+      recordedBy: null,
+    };
+    await expect(
+      mutations.record("dev-interview-001", outcome),
+    ).resolves.toMatchObject({ ok: true, value: outcome, persisted: false });
+    expect((await source.list())[0].outcome).toEqual(outcome);
+  });
+
+  it("keeps unavailable outcome operations explicit in production", async () => {
+    await expect(
+      new UnavailableHiringOutcomeMutation().record("interview-1", {
+        label: "Human decision",
+        notes: "",
+        recordedAt: null,
+        recordedBy: null,
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      message: expect.stringContaining("unavailable"),
+    });
   });
 });
