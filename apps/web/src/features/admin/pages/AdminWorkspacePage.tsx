@@ -7,7 +7,7 @@ import { EmployerManagementPage } from "./EmployerManagementPage";
 import { JobModerationPage } from "./JobModerationPage";
 import { ReportManagementPage } from "./ReportManagementPage";
 import { UserManagementPage } from "./UserManagementPage";
-import type { AccountStatus, AdminActivity, AdminEmployer, AdminReport, AdminSection, AdminUser, ModerationJob, ModerationStatus, ReportStatus, VerificationStatus } from "../types";
+import type { AccountStatus, AdminActivity, AdminEmployer, AdminReport, AdminSection, AdminUser, ModerationJob, ReportStatus, VerificationStatus } from "../types";
 
 type AdminWorkspacePageProps = {
   loading?: boolean;
@@ -18,7 +18,7 @@ function AdminWorkspacePage({ loadError, loading = false }: AdminWorkspacePagePr
   const [activeSection, setActiveSection] = useState<AdminSection>("Dashboard");
   const [users, setUsers] = useState<AdminUser[]>(mockAdminUsers);
   const [employers, setEmployers] = useState<AdminEmployer[]>(mockAdminEmployers);
-  const [jobs, setJobs] = useState<ModerationJob[]>(mockModerationJobs);
+  const [jobs] = useState<ModerationJob[]>(mockModerationJobs);
   const [reports, setReports] = useState<AdminReport[]>(mockAdminReports);
   const [activities, setActivities] = useState<AdminActivity[]>(mockAdminActivities);
   const [notice, setNotice] = useState("");
@@ -40,12 +40,6 @@ function AdminWorkspacePage({ loadError, loading = false }: AdminWorkspacePagePr
     addActivity(`Employer ${status.toLowerCase()}`, employer.company, status === "Verified" ? "emerald" : "amber");
   }
 
-  function updateJobStatus(job: ModerationJob, status: ModerationStatus, reason = "") {
-    setJobs((current) => current.map((item) => item.id === job.id ? { ...item, status, moderationReason: reason || item.moderationReason } : item));
-    setNotice(`${job.title} is now ${status.toLowerCase()}.`);
-    addActivity(`Job ${status.toLowerCase()}`, `${job.title} - ${job.company}`, status === "Approved" ? "emerald" : status === "Pending" ? "amber" : "rose");
-  }
-
   function updateReportStatus(report: AdminReport, status: ReportStatus, note: string) {
     setReports((current) => current.map((item) => item.id === report.id ? {
       ...item,
@@ -65,7 +59,7 @@ function AdminWorkspacePage({ loadError, loading = false }: AdminWorkspacePagePr
       section = <EmployerManagementPage employers={employers} onStatusChange={updateEmployerStatus} />;
       break;
     case "Job moderation":
-      section = <JobModerationPage jobs={jobs} onStatusChange={updateJobStatus} />;
+      section = <JobModerationPage />;
       break;
     case "Reports":
       section = <ReportManagementPage onStatusChange={updateReportStatus} reports={reports} />;

@@ -1,121 +1,323 @@
-import { Modal } from "../../../components/ui/Modal";
-import { useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, ClipboardCheck, MapPin, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
-import { StatusBadge, type StatusTone } from "../../../components/ui/StatusBadge";
-import { AdminActionDialog } from "../components/AdminActionDialog";
-import type { ModerationJob, ModerationStatus } from "../types";
+import {
+  StatusBadge,
+  type StatusTone,
+} from "../../../components/ui/StatusBadge";
+import {
+  AdminJobsApiError,
+  getAdminJobs,
+} from "../job-moderation/adminJobsApi";
+import type {
+  AdminJobModerationPage,
+  AdminJobStatus,
+  AdminModerationJob,
+} from "../job-moderation/types";
 
-type JobModerationPageProps = {
-  jobs: ModerationJob[];
-  onStatusChange: (job: ModerationJob, status: ModerationStatus, reason?: string) => void;
-};
+const PAGE_SIZE = 20;
 
-type ActionKind = "approve" | "reject" | "flag";
+function JobModerationPage() {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<AdminJobStatus | "">("PENDING_APPROVAL");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [requestNumber, setRequestNumber] = useState(0);
+  const [data, setData] = useState<AdminJobModerationPage | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-function JobModerationPage({ jobs, onStatusChange }: JobModerationPageProps) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<ModerationStatus | "All statuses">("All statuses");
-  const [selected, setSelected] = useState<ModerationJob | null>(null);
-  const [action, setAction] = useState<{ job: ModerationJob; kind: ActionKind } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void getAdminJobs(
+      {
+        page: pageNumber,
+        pageSize: PAGE_SIZE,
+        search: search.trim() || undefined,
+        status: status || undefined,
+      },
+      controller.signal,
+    )
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setData(result);
+          setLoading(false);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(getLoadErrorMessage(reason));
+        setLoading(false);
+      });
+    return () => controller.abort();
+  }, [pageNumber, requestNumber, search, status]);
 
-  const filtered = useMemo(() => jobs.filter((job) =>
-    `${job.title} ${job.company}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()) &&
-    (status === "All statuses" || job.status === status),
-  ), [jobs, query, status]);
+  const isLoading = loading;
+  const items = data?.data ?? [];
+  const totalPages = data?.meta.totalPages ?? 0;
 
-  function changeStatus(job: ModerationJob, kind: ActionKind, reason = "") {
-    const nextStatus: ModerationStatus = kind === "approve" ? "Approved" : kind === "reject" ? "Rejected" : "Flagged";
-    onStatusChange(job, nextStatus, reason);
-    setAction(null);
-    setSelected(null);
+  function updateSearch(value: string) {
+    setLoading(true);
+    setError(null);
+    setSearch(value);
+    setPageNumber(1);
+  }
+
+  function updateStatus(value: AdminJobStatus | "") {
+    setLoading(true);
+    setError(null);
+    setStatus(value);
+    setPageNumber(1);
+  }
+
+  function updatePage(value: number) {
+    setLoading(true);
+    setError(null);
+    setPageNumber(value);
+  }
+
+  function retry() {
+    setLoading(true);
+    setError(null);
+    setRequestNumber((number) => number + 1);
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Check job content, confirm it meets platform standards, and handle flagged listings consistently." eyebrow="Trust and safety" title="Job moderation" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <MiniStat label="Pending review" value={jobs.filter((job) => job.status === "Pending").length} tone="warning" />
-        <MiniStat label="Flagged" value={jobs.filter((job) => job.status === "Flagged").length} tone="danger" />
-        <MiniStat label="Approved" value={jobs.filter((job) => job.status === "Approved").length} tone="success" />
-        <MiniStat label="Rejected" value={jobs.filter((job) => job.status === "Rejected").length} tone="neutral" />
-      </div>
-      <Card as="div" padding="sm" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
-        <label className="relative block min-w-0"><span className="sr-only">Search job or company</span><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" /><input className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => setQuery(event.target.value)} placeholder="Search job or company" type="search" value={query} /></label>
-        <label className="block"><span className="sr-only">Filter moderation status</span><select className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => setStatus(event.target.value as ModerationStatus | "All statuses")} value={status}>{(["All statuses", "Pending", "Approved", "Rejected", "Flagged"] as const).map((item) => <option key={item}>{item}</option>)}</select></label>
+      <PageHeader
+        description="Review job listings submitted by companies and take actions supported by the moderation workflow."
+        eyebrow="Trust and safety"
+        title="Job moderation"
+      />
+      <Card
+        as="div"
+        padding="sm"
+        className="grid gap-3 md:grid-cols-[minmax(0,1fr)_16rem]"
+      >
+        <label className="relative block min-w-0">
+          <span className="sr-only">Search job title or company</span>
+          <Search
+            aria-hidden="true"
+            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus-visible:border-emerald-600 focus-visible:ring-4 focus-visible:ring-emerald-500/10"
+            onChange={(event) => updateSearch(event.target.value)}
+            placeholder="Search job or company"
+            type="search"
+            value={search}
+          />
+        </label>
+        <label className="block">
+          <span className="sr-only">Filter by job status</span>
+          <select
+            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus-visible:border-emerald-600 focus-visible:ring-4 focus-visible:ring-emerald-500/10"
+            onChange={(event) =>
+              updateStatus(event.target.value as AdminJobStatus | "")
+            }
+            value={status}
+          >
+            <option value="PENDING_APPROVAL">Pending approval</option>
+            <option value="">All statuses</option>
+            <option value="DRAFT">Draft</option>
+            <option value="PUBLISHED">Published</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+        </label>
       </Card>
-      <div><h2 className="font-semibold text-slate-950">Job listings</h2><p className="mt-1 text-sm text-slate-500">{filtered.length} of {jobs.length} listings</p></div>
-      {filtered.length ? <div className="grid gap-3">{filtered.map((job) => <ModerationJobRow job={job} key={job.id} onReview={() => setSelected(job)} />)}</div> : <Card className="py-12 text-center"><ClipboardCheck className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No job listings found</h3><p className="mt-2 text-sm text-slate-600">Try changing the search or moderation status filter.</p></Card>}
 
-      {selected ? <JobReviewDialog job={selected} onClose={() => setSelected(null)} onAction={(kind) => { setSelected(null); setAction({ job: selected, kind }); }} /> : null}
-      {action ? (
-        <AdminActionDialog
-          confirmLabel={action.kind === "approve" ? "Approve job" : action.kind === "reject" ? "Reject job" : "Flag listing"}
-          description={action.kind === "approve" ? `Approve ${action.job.title} at ${action.job.company} for publication.` : action.kind === "reject" ? `Reject ${action.job.title}. Provide a clear reason for the employer.` : `Flag ${action.job.title} for follow-up. Record the concern for the moderation history.`}
-          onCancel={() => setAction(null)}
-          onConfirm={(reason) => changeStatus(action.job, action.kind, reason)}
-          reasonLabel={action.kind === "reject" ? "Rejection reason" : "Flag reason"}
-          reasonPlaceholder={action.kind === "reject" ? "Explain which listing requirement was not met..." : "Describe the content that needs further review..."}
-          requireReason={action.kind !== "approve"}
-          title={action.kind === "approve" ? "Approve this listing?" : action.kind === "reject" ? "Reject this listing?" : "Flag this listing?"}
-          tone={action.kind === "approve" ? "primary" : "danger"}
-        />
-      ) : null}
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-semibold text-slate-950">Job listings</h2>
+          <p aria-live="polite" className="mt-1 text-sm text-slate-500">
+            {data
+              ? `${data.meta.total} matching listings`
+              : "Admin job records"}
+          </p>
+        </div>
+        <p className="text-xs text-slate-500">
+          Live data from the Admin jobs API
+        </p>
+      </div>
+
+      {isLoading ? (
+        <Card className="py-12 text-center" role="status">
+          <RefreshCw
+            aria-hidden="true"
+            className="mx-auto size-6 animate-spin text-emerald-700"
+          />
+          <p className="mt-3 text-sm text-slate-600">Loading job listings…</p>
+        </Card>
+      ) : error ? (
+        <Card className="py-10 text-center" role="alert">
+          <AlertCircle
+            aria-hidden="true"
+            className="mx-auto size-8 text-rose-700"
+          />
+          <h3 className="mt-3 font-semibold text-slate-950">
+            Could not load job listings
+          </h3>
+          <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
+            {error}
+          </p>
+          <Button
+            className="mt-4"
+            icon={<RefreshCw aria-hidden="true" size={16} />}
+            onClick={retry}
+            variant="secondary"
+          >
+            Retry
+          </Button>
+        </Card>
+      ) : items.length === 0 ? (
+        <Card className="py-12 text-center">
+          <h3 className="text-lg font-semibold text-slate-950">
+            No matching job listings
+          </h3>
+          <p className="mt-2 text-sm text-slate-600">
+            Try a different search or status filter.
+          </p>
+        </Card>
+      ) : (
+        <>
+          <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <caption className="sr-only">Job listings for moderation</caption>
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Job</th>
+                  <th className="px-4 py-3">Company</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Created</th>
+                  <th className="px-4 py-3">Applications</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((job) => (
+                  <JobTableRow job={job} key={job.id} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="grid gap-3 md:hidden">
+            {items.map((job) => (
+              <JobCard key={job.id} job={job} />
+            ))}
+          </div>
+          <nav
+            aria-label="Job moderation pages"
+            className="flex items-center justify-between gap-3"
+          >
+            <p className="text-sm text-slate-600">
+              Page {data?.meta.page ?? pageNumber} of {Math.max(totalPages, 1)}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                disabled={pageNumber <= 1}
+                icon={<ChevronLeft aria-hidden="true" size={16} />}
+                onClick={() => updatePage(Math.max(1, pageNumber - 1))}
+                variant="secondary"
+              >
+                Previous
+              </Button>
+              <Button
+                disabled={totalPages === 0 || pageNumber >= totalPages}
+                icon={<ChevronRight aria-hidden="true" size={16} />}
+                onClick={() => updatePage(pageNumber + 1)}
+                variant="secondary"
+              >
+                Next
+              </Button>
+            </div>
+          </nav>
+        </>
+      )}
     </div>
   );
 }
 
-function ModerationJobRow({ job, onReview }: { job: ModerationJob; onReview: () => void }) {
+function JobTableRow({ job }: { job: AdminModerationJob }) {
   return (
-    <Card as="article" padding="md" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-slate-950">{job.title}</h3><JobStatusBadge status={job.status} /></div>
-        <p className="mt-1 text-sm text-slate-600">{job.company} <span aria-hidden="true">·</span> {job.employmentType} <span aria-hidden="true">·</span> {job.salary}</p>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1"><MapPin size={13} />{job.location}</span>
-          <span className="inline-flex items-center gap-1"><CalendarDays size={13} />Submitted {formatDate(job.submittedAt)}</span>
-          <span>Posted by {job.employer}</span>
-        </div>
-        {job.moderationReason ? <p className="mt-2 flex items-start gap-1.5 text-xs text-rose-700"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{job.moderationReason}</p> : null}
+    <tr className="text-slate-700">
+      <td className="max-w-64 px-4 py-4 font-medium text-slate-950">
+        {job.title}
+      </td>
+      <td className="px-4 py-4">{job.company.name}</td>
+      <td className="px-4 py-4">
+        <JobStatusBadge status={job.status} />
+      </td>
+      <td className="px-4 py-4">{formatDate(job.createdAt)}</td>
+      <td className="px-4 py-4 tabular-nums">{job._count.applications}</td>
+    </tr>
+  );
+}
+
+function JobCard({ job }: { job: AdminModerationJob }) {
+  return (
+    <Card as="article" padding="md" className="space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 flex-1 font-semibold text-slate-950">
+          {job.title}
+        </h3>
+        <JobStatusBadge status={job.status} />
       </div>
-      <Button className="w-full shrink-0 sm:w-auto" onClick={onReview} size="sm" variant="secondary">Review listing</Button>
+      <p className="text-sm text-slate-600">{job.company.name}</p>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+        <span>{job.location || "Location not specified"}</span>
+        <span>{formatDate(job.createdAt)}</span>
+        <span>{job._count.applications} applications</span>
+      </div>
     </Card>
   );
 }
 
-function JobReviewDialog({ job, onAction, onClose }: { job: ModerationJob; onAction: (kind: ActionKind) => void; onClose: () => void }) {
-  const canModerate = job.status === "Pending" || job.status === "Flagged";
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-4" onClick={onClose}>
-      <Modal onClose={onClose} aria-labelledby="job-review-title" aria-modal="true" className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7" onClick={(event) => event.stopPropagation()} role="dialog">
-        <div className="flex flex-wrap items-center gap-2"><JobStatusBadge status={job.status} /><span className="text-xs text-slate-500">Submitted {formatDate(job.submittedAt)}</span></div>
-        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950" id="job-review-title">{job.title}</h2>
-        <p className="mt-1 text-sm text-slate-600">{job.company} <span aria-hidden="true">·</span> Posted by {job.employer}</p>
-        <div className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
-          <Detail label="Location" value={job.location} /><Detail label="Employment type" value={job.employmentType} /><Detail label="Salary" value={job.salary} /><Detail label="Application deadline" value={formatDate(job.deadline)} />
-        </div>
-        <ContentBlock title="Job description" text={job.description} />
-        <ContentBlock title="Requirements" text={job.requirements} />
-        {job.moderationReason ? <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">Previous moderation note: {job.moderationReason}</p> : null}
-        <div className="mt-7 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-          <Button onClick={onClose} variant="secondary">Close</Button>
-          {canModerate ? <>
-            <Button onClick={() => onAction("flag")} variant="ghost">Flag listing</Button>
-            <Button onClick={() => onAction("reject")} variant="danger">Reject</Button>
-            <Button onClick={() => onAction("approve")}>Approve</Button>
-          </> : null}
-        </div>
-      </Modal>
-    </div>
-  );
+function JobStatusBadge({ status }: { status: AdminJobStatus }) {
+  const tone: StatusTone =
+    status === "PUBLISHED"
+      ? "success"
+      : status === "PENDING_APPROVAL"
+        ? "warning"
+        : status === "REJECTED"
+          ? "danger"
+          : "neutral";
+  const label: Record<AdminJobStatus, string> = {
+    DRAFT: "Draft",
+    PENDING_APPROVAL: "Pending approval",
+    PUBLISHED: "Published",
+    REJECTED: "Rejected",
+    CLOSED: "Closed",
+  };
+  return <StatusBadge tone={tone}>{label[status]}</StatusBadge>;
 }
 
-function ContentBlock({ title, text }: { title: string; text: string }) { return <div className="mt-5"><h3 className="text-sm font-semibold text-slate-900">{title}</h3><p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">{text}</p></div>; }
-function Detail({ label, value }: { label: string; value: string }) { return <div><p className="text-xs text-slate-500">{label}</p><p className="mt-1 font-medium text-slate-800">{value}</p></div>; }
-function MiniStat({ label, value, tone }: { label: string; value: number; tone: "warning" | "danger" | "success" | "neutral" }) { return <Card padding="sm"><StatusBadge tone={tone}>{label}</StatusBadge><p className="mt-3 text-2xl font-semibold tabular-nums text-slate-950">{value}</p></Card>; }
-function JobStatusBadge({ status }: { status: ModerationStatus }) { const tone: StatusTone = status === "Approved" ? "success" : status === "Pending" ? "warning" : status === "Rejected" ? "neutral" : "danger"; return <StatusBadge tone={tone}>{status}</StatusBadge>; }
-function formatDate(value: string) { return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)); }
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat("en", {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(date);
+}
+
+function getLoadErrorMessage(error: unknown) {
+  if (!(error instanceof AdminJobsApiError))
+    return "An unexpected error occurred. Retry the request.";
+  if (error.status === 401)
+    return "Your session has expired. Sign in again, then retry.";
+  if (error.status === 403)
+    return "Your account does not have permission to review jobs.";
+  return error.status === 0
+    ? error.message
+    : "The job moderation service could not return the list. Retry the request.";
+}
 
 export { JobModerationPage };

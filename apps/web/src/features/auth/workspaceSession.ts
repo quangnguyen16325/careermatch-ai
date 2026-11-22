@@ -6,8 +6,12 @@ type WorkspaceSessionResult =
 
 type JsonObject = Record<string, unknown>;
 
-const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
+const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(
+  /\/+$/,
+  "",
+);
 let pendingSession: Promise<WorkspaceSessionResult> | null = null;
+let workspaceAccessToken: string | null = null;
 
 function isJsonObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -22,6 +26,7 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 async function resolveWorkspaceSession(): Promise<WorkspaceSessionResult> {
+  workspaceAccessToken = null;
   try {
     const refreshResponse = await fetch(`${apiBaseUrl}/auth/refresh`, {
       cache: "no-store",
@@ -33,7 +38,11 @@ async function resolveWorkspaceSession(): Promise<WorkspaceSessionResult> {
     if (!refreshResponse.ok) return { status: "unavailable" };
 
     const refreshPayload = await readJson(refreshResponse);
-    if (!isJsonObject(refreshPayload) || typeof refreshPayload.accessToken !== "string" || refreshPayload.tokenType !== "Bearer") {
+    if (
+      !isJsonObject(refreshPayload) ||
+      typeof refreshPayload.accessToken !== "string" ||
+      refreshPayload.tokenType !== "Bearer"
+    ) {
       return { status: "unavailable" };
     }
 
@@ -47,10 +56,15 @@ async function resolveWorkspaceSession(): Promise<WorkspaceSessionResult> {
     if (!userResponse.ok) return { status: "unavailable" };
 
     const userPayload = await readJson(userResponse);
-    if (!isJsonObject(userPayload) || typeof userPayload.role !== "string" || !userPayload.role.trim()) {
+    if (
+      !isJsonObject(userPayload) ||
+      typeof userPayload.role !== "string" ||
+      !userPayload.role.trim()
+    ) {
       return { status: "unavailable" };
     }
 
+    workspaceAccessToken = refreshPayload.accessToken;
     return { status: "authenticated", role: userPayload.role };
   } catch {
     return { status: "unavailable" };
@@ -70,4 +84,8 @@ function getWorkspaceSession() {
 }
 
 export { getWorkspaceSession, resolveWorkspaceSession };
+export async function getWorkspaceAccessToken(): Promise<string | null> {
+  const session = await getWorkspaceSession();
+  return session.status === "authenticated" ? workspaceAccessToken : null;
+}
 export type { WorkspaceSessionResult };
