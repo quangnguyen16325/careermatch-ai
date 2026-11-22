@@ -27,7 +27,6 @@ import type {
   AdminSection,
   AdminUser,
   ModerationJob,
-  ModerationStatus,
   ReportStatus,
   VerificationStatus,
 } from "../types";
@@ -45,7 +44,7 @@ function AdminWorkspacePage({
   const [users, setUsers] = useState<AdminUser[]>(mockAdminUsers);
   const [employers, setEmployers] =
     useState<AdminEmployer[]>(mockAdminEmployers);
-  const [jobs, setJobs] = useState<ModerationJob[]>(mockModerationJobs);
+  const [jobs] = useState<ModerationJob[]>(mockModerationJobs);
   const [reports, setReports] = useState<AdminReport[]>(mockAdminReports);
   const [activities, setActivities] =
     useState<AdminActivity[]>(mockAdminActivities);
@@ -107,34 +106,6 @@ function AdminWorkspacePage({
     );
   }
 
-  function updateJobStatus(
-    job: ModerationJob,
-    status: ModerationStatus,
-    reason = "",
-  ) {
-    setJobs((current) =>
-      current.map((item) =>
-        item.id === job.id
-          ? {
-              ...item,
-              status,
-              moderationReason: reason || item.moderationReason,
-            }
-          : item,
-      ),
-    );
-    setNotice(`${job.title} is now ${status.toLowerCase()}.`);
-    addActivity(
-      `Job ${status.toLowerCase()}`,
-      `${job.title} - ${job.company}`,
-      status === "Approved"
-        ? "emerald"
-        : status === "Pending"
-          ? "amber"
-          : "rose",
-    );
-  }
-
   function updateReportStatus(
     report: AdminReport,
     status: ReportStatus,
@@ -179,7 +150,7 @@ function AdminWorkspacePage({
       break;
     case "Job moderation":
       section = (
-        <JobModerationPage jobs={jobs} onStatusChange={updateJobStatus} />
+        <JobModerationPage />
       );
       break;
     case "Reports":

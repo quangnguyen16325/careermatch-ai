@@ -78,6 +78,54 @@ These are manual steps, not browser E2E results. The current test setup uses Vit
 - `src/features/auth/` — session refresh and current-user lookup used by protected workspaces.
 - `src/features/navigation/` — workspace role checks, active-link matching, and protected layout.
 - `src/features/employer/` — company profile, jobs, candidates, and mock data.
+- `src/features/admin/` — Admin dashboard and account, employer, and report screens; Job moderation uses the live Admin jobs API.
+
+## Admin job moderation
+
+The Job moderation section in `/admin.html` loads live records from the Admin jobs API. It is protected by the existing Admin workspace session check and the API independently requires the `ADMIN` role.
+
+### Queue and details
+
+- `GET /api/v1/admin/jobs` returns `{ data, meta }` with `total`, `page`, `pageSize`, and `totalPages`.
+- Supported query parameters are `page` (minimum 1), `pageSize` (1–100), `status`, `companyId`, and `search`. Search matches the job title or company name. The UI requests 20 records per page and defaults to `PENDING_APPROVAL`.
+- The detail dialog uses fields included in the queue response. There is no separate Admin job detail endpoint in the current API contract, and no moderation history or previous rejection reason is shown because the list contract does not provide it.
+- Loading, empty, network/API error, retry, and pagination states are handled in the frontend. Search and status filters remain in place when a list request is retried.
+
+### Decisions and transitions
+
+The UI offers only the transitions supported by the backend workflow:
+
+| Current job status            | Admin action         | Result      |
+| ----------------------------- | -------------------- | ----------- |
+| `PENDING_APPROVAL`            | Approve              | `PUBLISHED` |
+| `PENDING_APPROVAL`            | Reject with reason   | `REJECTED`  |
+| `PUBLISHED`                   | Close                | `CLOSED`    |
+| `PUBLISHED`                   | Reject with reason   | `REJECTED`  |
+| `DRAFT`, `REJECTED`, `CLOSED` | No moderation action | —           |
+
+Decisions use `PATCH /api/v1/admin/jobs/:id/moderate` with `{ status, reason? }`. Reject reasons are trimmed and must contain 10–1000 characters. Approve and close do not require a reason. The UI checks the current state and the API enforces state transitions; a stale-state response is shown as an error and is not presented as success.
+
+A successful PATCH is confirmed by the API before the UI shows success and refreshes the current queue query. If the PATCH response is lost or malformed, the outcome is treated as unknown: the UI does not automatically resubmit and reloads the queue for review. If PATCH succeeds but GET refresh fails, the UI distinguishes the saved decision from the failed refresh.
+
+### Verification
+
+Run these commands from the repository root:
+
+```sh
+pnpm --filter web test
+pnpm --filter web typecheck
+pnpm --filter web lint
+pnpm --filter web build
+```
+
+The unit tests cover API query construction, bearer authentication, response validation, backend error propagation, moderation payloads, rejection reason boundaries, and the status/action matrix. The frontend package does not currently include a React DOM or browser E2E test harness. Before release, manually verify the Admin queue at mobile, tablet, and desktop widths; keyboard opening/closing of details and decision dialogs; rejection validation; and loading, API failure, retry, stale-status, and refresh-failure behavior against an Admin-enabled backend session.
+
+The queue and decision API are live integrations; other Admin dashboard, user, employer, and report screens still use mock data/frontend state. Browser E2E and a live API session were not verified by the unit/build checks above.
+
+## Data and integration status
+
+Employer, candidate, Admin account, employer, report, and dashboard screens use local mock data and frontend state; those business actions are not persisted to backend APIs. Admin Job moderation is the exception and uses the live list and moderation endpoints documented above. The protected workspace shell also calls the authentication API endpoints described above. There is no login UI or browser end-to-end coverage yet. The workspace session request verifies identity for presentation; server-side authorization remains mandatory for protected data and actions.
+
 - `src/features/employer/job-management/` — Employer job-list API, response validation, status/action rules, and pagination helpers.
 - `src/features/admin/` — admin dashboard and moderation pages with mock data.
 
