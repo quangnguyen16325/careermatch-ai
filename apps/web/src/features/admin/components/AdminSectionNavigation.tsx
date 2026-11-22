@@ -1,4 +1,11 @@
-import { Building2, ClipboardCheck, Flag, LayoutDashboard, Users } from "lucide-react";
+import {
+  Building2,
+  ClipboardCheck,
+  Flag,
+  LayoutDashboard,
+  Tags,
+  Users,
+} from "lucide-react";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import type { AdminSection } from "../types";
 
@@ -8,6 +15,7 @@ const navigation: { label: AdminSection; icon: typeof LayoutDashboard }[] = [
   { label: "Employers", icon: Building2 },
   { label: "Job moderation", icon: ClipboardCheck },
   { label: "Reports", icon: Flag },
+  { label: "Skills", icon: Tags },
 ];
 
 type AdminSectionNavigationProps = {
@@ -16,9 +24,15 @@ type AdminSectionNavigationProps = {
   variant: "sidebar" | "mobile";
 };
 
-function AdminSectionNavigation({ activeSection, onNavigate, variant }: AdminSectionNavigationProps) {
+function AdminSectionNavigation({
+  activeSection,
+  onNavigate,
+  variant,
+}: AdminSectionNavigationProps) {
   const isSidebar = variant === "sidebar";
-  const listClassName = isSidebar ? "mt-3 space-y-1" : "grid grid-cols-2 gap-2 border-t border-slate-100 p-3 sm:grid-cols-3 lg:hidden";
+  const listClassName = isSidebar
+    ? "mt-3 space-y-1"
+    : "grid grid-cols-2 gap-2 border-t border-slate-100 p-3 sm:grid-cols-3 lg:hidden";
 
   return (
     <div aria-label="Admin sections" className={listClassName} role="group">
@@ -36,9 +50,23 @@ function AdminSectionNavigation({ activeSection, onNavigate, variant }: AdminSec
             onClick={() => onNavigate(label)}
             type="button"
           >
-            <Icon aria-hidden="true" className={isActive && isSidebar ? "text-emerald-700" : isSidebar ? "text-slate-400" : undefined} size={isSidebar ? 18 : 16} />
+            <Icon
+              aria-hidden="true"
+              className={
+                isActive && isSidebar
+                  ? "text-emerald-700"
+                  : isSidebar
+                    ? "text-slate-400"
+                    : undefined
+              }
+              size={isSidebar ? 18 : 16}
+            />
             {label}
-            {isSidebar && label === "Job moderation" ? <StatusBadge className="ml-auto" tone="warning">3</StatusBadge> : null}
+            {isSidebar && label === "Job moderation" ? (
+              <StatusBadge className="ml-auto" tone="warning">
+                3
+              </StatusBadge>
+            ) : null}
           </button>
         );
       })}
