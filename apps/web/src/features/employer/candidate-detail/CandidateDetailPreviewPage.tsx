@@ -5,7 +5,10 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
-import { UnavailableCandidateDetailDataSource } from "./candidateDetailDataSource";
+import {
+  UnavailableCandidateDetailDataSource,
+  UnavailableShortlistMutation,
+} from "./candidateDetailDataSource";
 import { CandidateDetailDialog } from "./CandidateDetailDialog";
 import type { CandidateDetailRecord, CandidateDetailState } from "./types";
 
@@ -14,6 +17,12 @@ const candidateSourcePromise = import.meta.env.DEV
       (module) => module.developmentCandidateDetailDataSource,
     )
   : Promise.resolve(new UnavailableCandidateDetailDataSource());
+
+const shortlistMutationPromise = import.meta.env.DEV
+  ? import("./developmentShortlistMutation").then(
+      (module) => module.developmentShortlistMutation,
+    )
+  : Promise.resolve(new UnavailableShortlistMutation());
 
 function CandidateDetailPreviewPage() {
   const [state, setState] = useState<CandidateDetailState>({
@@ -94,7 +103,12 @@ function CandidateDetailPreviewPage() {
           {isOpen ? (
             <CandidateDetailDialog
               candidate={state.data as CandidateDetailRecord}
+              onShortlistChange={async (applicationId, shortlisted) => {
+                const mutation = await shortlistMutationPromise;
+                return mutation.setShortlisted(applicationId, shortlisted);
+              }}
               onClose={() => setIsOpen(false)}
+              shortlistEnabled={import.meta.env.DEV}
             />
           ) : null}
         </>

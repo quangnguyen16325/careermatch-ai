@@ -1,5 +1,7 @@
+import { useRef, useState } from "react";
 import {
   BriefcaseBusiness,
+  BookmarkPlus,
   FileText,
   GraduationCap,
   MapPin,
@@ -10,21 +12,66 @@ import { Card } from "../../../components/ui/Card";
 import { Modal } from "../../../components/ui/Modal";
 import { getAuthorizedCvHref } from "./candidateDetailView";
 import { MatchExplanationCard } from "./MatchExplanationCard";
-import type { CandidateDetailRecord } from "./types";
+import { ShortlistActionGate } from "./shortlistActionGate";
+import type { CandidateDetailRecord, ShortlistMutationResult } from "./types";
 
 type CandidateDetailDialogProps = {
   candidate: CandidateDetailRecord;
   onClose: () => void;
+  shortlistEnabled?: boolean;
+  onShortlistChange?: (
+    applicationId: string,
+    shortlisted: boolean,
+  ) => Promise<ShortlistMutationResult>;
 };
 
 function CandidateDetailDialog({
   candidate,
   onClose,
+  shortlistEnabled = false,
+  onShortlistChange,
 }: CandidateDetailDialogProps) {
+  const [shortlisted, setShortlisted] = useState(
+    candidate.shortlist.shortlisted,
+  );
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [shortlistMessage, setShortlistMessage] = useState("");
+  const gate = useRef(new ShortlistActionGate());
   const cvHref = getAuthorizedCvHref(
     candidate.cv?.authorizedUrl ?? null,
     window.location.origin,
   );
+
+  const confirmShortlistChange = async () => {
+    if (!onShortlistChange || saving) return;
+    setSaving(true);
+    setShortlistMessage("");
+    try {
+      const nextValue = !shortlisted;
+      const result = await gate.current.run(candidate.applicationId, () =>
+        onShortlistChange(candidate.applicationId, nextValue),
+      );
+      if (!result) return;
+      if (!result.ok) {
+        setShortlistMessage(result.message);
+        return;
+      }
+      setShortlisted(result.shortlisted);
+      setConfirming(false);
+      setShortlistMessage(
+        result.persisted
+          ? "Shortlist updated."
+          : "Preview updated in memory only; this change is not saved to the server.",
+      );
+    } catch {
+      setShortlistMessage(
+        "The shortlist preview could not be updated. Please retry.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Modal
@@ -85,6 +132,68 @@ function CandidateDetailDialog({
                 {candidate.profile.location}
               </p>
             ) : null}
+          </Card>
+          <Card>
+            <h3 className="font-semibold">Shortlist</h3>
+            {shortlistEnabled && onShortlistChange ? (
+              <div className="mt-3 space-y-3">
+                <p className="text-sm text-slate-700">
+                  Current preview status:{" "}
+                  {shortlisted ? "Shortlisted" : "Not shortlisted"}
+                </p>
+                {confirming ? (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
+                    <p className="text-sm text-amber-950">
+                      {shortlisted
+                        ? "Remove this application from the preview shortlist?"
+                        : "Add this application to the preview shortlist?"}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button
+                        disabled={saving}
+                        onClick={() => void confirmShortlistChange()}
+                      >
+                        {saving ? "Updating…" : "Confirm"}
+                      </Button>
+                      <Button
+                        disabled={saving}
+                        onClick={() => setConfirming(false)}
+                        variant="secondary"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    aria-label={
+                      shortlisted
+                        ? "Remove from shortlist preview"
+                        : "Add to shortlist preview"
+                    }
+                    disabled={saving}
+                    onClick={() => setConfirming(true)}
+                    variant={shortlisted ? "secondary" : "primary"}
+                    icon={<BookmarkPlus aria-hidden="true" size={17} />}
+                  >
+                    {shortlisted ? "Remove from shortlist" : "Add to shortlist"}
+                  </Button>
+                )}
+                <p
+                  aria-live="polite"
+                  className="text-xs leading-5 text-slate-600"
+                  role="status"
+                >
+                  {shortlistMessage ||
+                    "Development preview only. Shortlist changes are kept in memory and are not persisted."}
+                </p>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-slate-600">
+                Shortlist actions are unavailable until a backend mutation API
+                exists.
+              </p>
+            )}
           </Card>
           <Card>
             <h3 className="flex items-center gap-2 font-semibold">
