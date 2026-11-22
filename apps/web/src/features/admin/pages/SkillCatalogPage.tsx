@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
-import { RefreshCw, Search, Tags } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Plus, RefreshCw, Search, Tags } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
+import { Modal } from "../../../components/ui/Modal";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { AdminNotice } from "../components/AdminNotice";
-import { catalogApi } from "../catalog/catalogApi";
+import { catalogApi, CatalogRequestError } from "../catalog/catalogApi";
 import type { CatalogSkill } from "../catalog/types";
+import { validateSkillInput } from "../catalog/validation";
 
 type LoadState = "loading" | "success" | "empty" | "error";
 
@@ -15,6 +17,12 @@ function SkillCatalogPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [createError, setCreateError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState("");
 
   function search(value: string) {
     setQuery(value);
@@ -26,6 +34,35 @@ function SkillCatalogPage() {
     setLoadState("loading");
     setError("");
     setRetryKey((value) => value + 1);
+  }
+
+  async function createSkill(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (creating) return;
+    const validation = validateSkillInput({ name: newName });
+    if (validation.name) {
+      setNameError(validation.name);
+      return;
+    }
+    setNameError("");
+    setCreateError("");
+    setCreating(true);
+    try {
+      const created = await catalogApi.createSkill({ name: newName.trim() });
+      setCreateOpen(false);
+      setNewName("");
+      setNotice(`Skill “${created.name}” created.`);
+      setLoadState("loading");
+      setRetryKey((value) => value + 1);
+    } catch (cause) {
+      setCreateError(
+        cause instanceof CatalogRequestError
+          ? cause.message
+          : "Could not create the skill. Try again.",
+      );
+    } finally {
+      setCreating(false);
+    }
   }
 
   useEffect(() => {
@@ -65,7 +102,20 @@ function SkillCatalogPage() {
         description="Search the standardized skill catalog. Skills can be added by an administrator; editing and deletion are not available through the current API."
         eyebrow="Catalog administration"
         title="Skills"
+        actions={
+          <Button
+            icon={<Plus aria-hidden="true" size={16} />}
+            onClick={() => {
+              setCreateOpen(true);
+              setCreateError("");
+              setNameError("");
+            }}
+          >
+            Add skill
+          </Button>
+        }
       />
+      {notice ? <AdminNotice tone="success">{notice}</AdminNotice> : null}
       <Card as="div" padding="sm">
         <label className="relative block min-w-0">
           <span className="sr-only">Search skills</span>
@@ -137,6 +187,76 @@ function SkillCatalogPage() {
           </ul>
         </Card>
       )}
+      {createOpen ? (
+        <Modal
+          aria-labelledby="create-skill-title"
+          onClose={() => {
+            if (!creating) setCreateOpen(false);
+          }}
+          className="max-h-[92vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
+          role="dialog"
+        >
+          <h2
+            className="text-lg font-semibold text-slate-950"
+            id="create-skill-title"
+          >
+            Add a skill
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Skill names must be unique in the catalog.
+          </p>
+          <form className="mt-5 space-y-4" onSubmit={createSkill}>
+            <div>
+              <label
+                className="text-sm font-medium text-slate-800"
+                htmlFor="catalog-skill-name"
+              >
+                Skill name
+              </label>
+              <input
+                aria-describedby={
+                  nameError ? "catalog-skill-name-error" : undefined
+                }
+                aria-invalid={Boolean(nameError)}
+                autoFocus
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                id="catalog-skill-name"
+                maxLength={100}
+                onChange={(event) => {
+                  setNewName(event.target.value);
+                  setNameError("");
+                  setCreateError("");
+                }}
+                value={newName}
+              />
+              {nameError ? (
+                <p
+                  className="mt-1 text-sm text-rose-700"
+                  id="catalog-skill-name-error"
+                  role="alert"
+                >
+                  {nameError}
+                </p>
+              ) : null}
+            </div>
+            {createError ? (
+              <AdminNotice tone="error">{createError}</AdminNotice>
+            ) : null}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                disabled={creating}
+                onClick={() => setCreateOpen(false)}
+                variant="secondary"
+              >
+                Cancel
+              </Button>
+              <Button disabled={creating} type="submit">
+                {creating ? "Creating…" : "Create skill"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
     </div>
   );
 }
