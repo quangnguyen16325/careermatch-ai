@@ -1,11 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, RotateCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  RotateCw,
+  Search,
+} from "lucide-react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
 import { createApplicantDataSource } from "./applicantDataSource";
+import {
+  filterApplicants,
+  paginateApplicants,
+  type ApplicantListFilters,
+} from "./applicantListUtils";
 import type {
   Applicant,
   ApplicantDataState,
@@ -13,11 +24,29 @@ import type {
 } from "./types";
 
 const applicantSource = createApplicantDataSource(import.meta.env.DEV);
+const pageSize = 8;
+const statuses = [
+  "all",
+  "SUBMITTED",
+  "REVIEWING",
+  "SHORTLISTED",
+  "INTERVIEW",
+  "ACCEPTED",
+  "REJECTED",
+  "WITHDRAWN",
+] as const;
 
 function ApplicantRankingPage() {
   const [state, setState] = useState<ApplicantDataState<ApplicantListResult>>({
     status: "loading",
   });
+  const [filters, setFilters] = useState<ApplicantListFilters>({
+    query: "",
+    status: "all",
+    scoreBand: "all",
+    sort: "newest",
+  });
+  const [page, setPage] = useState(1);
 
   const fetchApplicants = useCallback(async (): Promise<
     ApplicantDataState<ApplicantListResult>
@@ -45,6 +74,20 @@ function ApplicantRankingPage() {
     setState({ status: "loading" });
     setState(await fetchApplicants());
   }, [fetchApplicants]);
+
+  const filteredApplicants = useMemo(
+    () =>
+      state.status === "success"
+        ? filterApplicants(state.data.applicants, filters)
+        : [],
+    [filters, state],
+  );
+  const pageResult = paginateApplicants(filteredApplicants, page, pageSize);
+
+  function updateFilters(patch: Partial<ApplicantListFilters>) {
+    setFilters((current) => ({ ...current, ...patch }));
+    setPage(1);
+  }
 
   useEffect(() => {
     let active = true;
@@ -116,18 +159,158 @@ function ApplicantRankingPage() {
                 Applicant list
               </h2>
               <p className="text-sm text-slate-600">
-                {state.data.applicants.length} development sample records
+                {filteredApplicants.length} development sample records match
+                filters
               </p>
             </div>
           </div>
-          <div className="space-y-3">
-            {state.data.applicants.map((applicant) => (
-              <ApplicantRow
-                applicant={applicant}
-                key={applicant.applicationId}
+          <Card
+            padding="sm"
+            className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            <label className="relative block min-w-0">
+              <span className="sr-only">
+                Search applicants by name or email
+              </span>
+              <Search
+                aria-hidden="true"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={16}
               />
-            ))}
-          </div>
+              <input
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
+                onChange={(event) =>
+                  updateFilters({ query: event.target.value })
+                }
+                placeholder="Search applicants"
+                type="search"
+                value={filters.query}
+              />
+            </label>
+            <label className="block min-w-0">
+              <span className="sr-only">Filter by application status</span>
+              <select
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
+                onChange={(event) =>
+                  updateFilters({
+                    status: event.target
+                      .value as ApplicantListFilters["status"],
+                  })
+                }
+                value={filters.status}
+              >
+                {statuses.map((status) => (
+                  <option key={status} value={status}>
+                    {status === "all"
+                      ? "All statuses"
+                      : status.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block min-w-0">
+              <span className="sr-only">Filter by provided match score</span>
+              <select
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
+                onChange={(event) =>
+                  updateFilters({
+                    scoreBand: event.target
+                      .value as ApplicantListFilters["scoreBand"],
+                  })
+                }
+                value={filters.scoreBand}
+              >
+                <option value="all">Any score</option>
+                <option value="high">80% and above</option>
+                <option value="mid">60–79%</option>
+                <option value="low">Below 60%</option>
+                <option value="unavailable">Score unavailable</option>
+              </select>
+            </label>
+            <label className="block min-w-0">
+              <span className="sr-only">Sort applicants</span>
+              <select
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
+                onChange={(event) =>
+                  updateFilters({
+                    sort: event.target.value as ApplicantListFilters["sort"],
+                  })
+                }
+                value={filters.sort}
+              >
+                <option value="newest">Newest applications</option>
+                <option value="score-desc">
+                  Provided score: highest first
+                </option>
+              </select>
+            </label>
+          </Card>
+          {pageResult.items.length ? (
+            <div className="space-y-3">
+              {pageResult.items.map((applicant) => (
+                <ApplicantRow
+                  applicant={applicant}
+                  key={applicant.applicationId}
+                />
+              ))}
+            </div>
+          ) : (
+            <Card className="py-10 text-center">
+              <h3 className="font-semibold">
+                No applicants match these filters
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Change or clear filters to see more results.
+              </p>
+              <Button
+                className="mt-3"
+                onClick={() =>
+                  updateFilters({
+                    query: "",
+                    status: "all",
+                    scoreBand: "all",
+                    sort: "newest",
+                  })
+                }
+                variant="secondary"
+              >
+                Clear filters
+              </Button>
+            </Card>
+          )}
+          {pageResult.total > pageSize ? (
+            <nav
+              aria-label="Applicant pages"
+              className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4"
+            >
+              <span className="text-sm text-slate-600">
+                Page {pageResult.page} of {pageResult.pageCount} ·{" "}
+                {pageResult.total} applicants
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  aria-label="Previous applicant page"
+                  disabled={pageResult.page === 1}
+                  onClick={() => setPage(pageResult.page - 1)}
+                  size="sm"
+                  variant="secondary"
+                  icon={<ChevronLeft size={16} />}
+                >
+                  Previous
+                </Button>
+                <Button
+                  aria-label="Next applicant page"
+                  disabled={pageResult.page === pageResult.pageCount}
+                  onClick={() => setPage(pageResult.page + 1)}
+                  size="sm"
+                  variant="secondary"
+                  icon={<ChevronRight size={16} />}
+                >
+                  Next
+                </Button>
+              </div>
+            </nav>
+          ) : null}
         </section>
       ) : null}
     </WorkspaceLayout>
