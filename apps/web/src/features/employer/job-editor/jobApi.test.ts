@@ -32,6 +32,7 @@ function stubAuthenticatedResponses(finalResponse: Response) {
         { status: 200 },
       ),
     )
+    .mockResolvedValueOnce(new Response(JSON.stringify({ role: "EMPLOYER" })))
     .mockResolvedValueOnce(finalResponse);
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -58,7 +59,7 @@ describe("job API client", () => {
       expect.objectContaining({ method: "POST", credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       expect.stringMatching(/\/jobs\/my\?page=1&pageSize=100$/),
       expect.objectContaining({
         headers: expect.objectContaining({
@@ -86,6 +87,7 @@ describe("job API client", () => {
           { status: 200 },
         ),
       )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ role: "EMPLOYER" })))
       .mockResolvedValueOnce(page([job], 1))
       .mockResolvedValueOnce(
         new Response(
@@ -93,6 +95,7 @@ describe("job API client", () => {
           { status: 200 },
         ),
       )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ role: "EMPLOYER" })))
       .mockResolvedValueOnce(page([secondJob], 2));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -100,12 +103,12 @@ describe("job API client", () => {
       data: [job, secondJob],
     });
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       expect.stringMatching(/\/jobs\/my\?page=1&pageSize=100$/),
       expect.any(Object),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
-      4,
+      6,
       expect.stringMatching(/\/jobs\/my\?page=2&pageSize=100$/),
       expect.any(Object),
     );
@@ -145,7 +148,7 @@ describe("job API client", () => {
       id: job.id,
     });
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       expect.stringMatching(/\/jobs$/),
       expect.objectContaining({
         method: "POST",
@@ -206,7 +209,7 @@ describe("job API client", () => {
       title: "Updated title",
     });
     expect(patchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       expect.stringMatching(new RegExp(`/jobs/${job.id}$`)),
       expect.objectContaining({
         method: "PATCH",
@@ -300,6 +303,7 @@ describe("job API client", () => {
           { status: 200 },
         ),
       )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ role: "EMPLOYER" })))
       .mockRejectedValueOnce(new Error("network internals"));
     vi.stubGlobal("fetch", fetchMock);
 

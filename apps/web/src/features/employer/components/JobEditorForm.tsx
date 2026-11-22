@@ -39,6 +39,19 @@ function JobEditorForm({
   onCancel,
   onSubmitDraft,
 }: JobEditorFormProps) {
+  const [catalogCategories, setCatalogCategories] = useState(categories);
+  const [categoryError, setCategoryError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    const base = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
+    void fetch(`${base}/categories`, { signal: controller.signal }).then(async response => {
+      if (!response.ok) throw new Error("Career categories could not be loaded.");
+      const data: unknown = await response.json();
+      if (!Array.isArray(data) || !data.every(item => typeof item.id === "string" && typeof item.name === "string")) throw new Error("Invalid category response.");
+      if (!controller.signal.aborted) setCatalogCategories(data);
+    }).catch(() => { if (!controller.signal.aborted) setCategoryError("Career categories could not be loaded. Reopen this editor to retry."); });
+    return () => controller.abort();
+  }, []);
   const [form, setForm] = useState<CreateJobDraftInput>(() => ({
     title: job?.title ?? "",
     description: job?.description ?? "",
@@ -234,19 +247,19 @@ function JobEditorForm({
               value={form.categoryId ?? ""}
             >
               <option value="">No category selected</option>
-              {categories.map((category) => (
+              {catalogCategories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
                 </option>
               ))}
             </select>
             {renderError("categoryId")}
-            {categories.length === 0 ? (
+            {catalogCategories.length === 0 ? (
               <span
                 className="mt-1 block text-xs font-normal text-slate-500"
                 id="category-help"
               >
-                Category choices will appear when the catalog is connected.
+                {categoryError || "No career categories are available."}
               </span>
             ) : null}
           </label>

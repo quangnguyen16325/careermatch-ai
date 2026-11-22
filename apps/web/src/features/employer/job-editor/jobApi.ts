@@ -144,7 +144,7 @@ async function requestJobApi<T>(
     token = await getWorkspaceAccessToken();
   } catch (error) {
     if (error instanceof WorkspaceSessionError) {
-      throw new JobApiError(error.message, { status: error.status });
+      throw new JobApiError(error.status === 401 ? "Your session has expired. Sign in again." : error.message, { status: error.status ?? undefined });
     }
     throw new JobApiError("Could not verify your session. Try again.");
   }
