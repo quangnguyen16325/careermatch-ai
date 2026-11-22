@@ -11,7 +11,7 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
-import { createApplicantDataSource } from "./applicantDataSource";
+import { UnavailableApplicantDataSource } from "./applicantDataSource";
 import {
   filterApplicants,
   paginateApplicants,
@@ -24,7 +24,11 @@ import type {
   ApplicantListResult,
 } from "./types";
 
-const applicantSource = createApplicantDataSource(import.meta.env.DEV);
+const applicantSourcePromise = import.meta.env.DEV
+  ? import("./developmentApplicantDataSource").then(
+      (module) => module.developmentApplicantDataSource,
+    )
+  : Promise.resolve(new UnavailableApplicantDataSource());
 const pageSize = 8;
 const statuses = [
   "all",
@@ -54,6 +58,7 @@ function ApplicantRankingPage() {
     ApplicantDataState<ApplicantListResult>
   > => {
     try {
+      const applicantSource = await applicantSourcePromise;
       const result = await applicantSource.listForJob("dev-job-backend");
       if (!result || result.applicants.length === 0) {
         return { status: "empty", source: "development-fixture" };
