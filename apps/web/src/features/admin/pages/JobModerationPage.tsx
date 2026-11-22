@@ -13,6 +13,7 @@ import {
   StatusBadge,
   type StatusTone,
 } from "../../../components/ui/StatusBadge";
+import { AdminJobDetailsDialog } from "../components/AdminJobDetailsDialog";
 import {
   AdminJobsApiError,
   getAdminJobs,
@@ -31,6 +32,9 @@ function JobModerationPage() {
   const [pageNumber, setPageNumber] = useState(1);
   const [requestNumber, setRequestNumber] = useState(0);
   const [data, setData] = useState<AdminJobModerationPage | null>(null);
+  const [selectedJob, setSelectedJob] = useState<AdminModerationJob | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -189,7 +193,7 @@ function JobModerationPage() {
       ) : (
         <>
           <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[850px] text-left text-sm">
               <caption className="sr-only">Job listings for moderation</caption>
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -198,18 +202,29 @@ function JobModerationPage() {
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Created</th>
                   <th className="px-4 py-3">Applications</th>
+                  <th className="px-4 py-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {items.map((job) => (
-                  <JobTableRow job={job} key={job.id} />
+                  <JobTableRow
+                    job={job}
+                    key={job.id}
+                    onSelect={() => setSelectedJob(job)}
+                  />
                 ))}
               </tbody>
             </table>
           </div>
           <div className="grid gap-3 md:hidden">
             {items.map((job) => (
-              <JobCard key={job.id} job={job} />
+              <JobCard
+                key={job.id}
+                job={job}
+                onSelect={() => setSelectedJob(job)}
+              />
             ))}
           </div>
           <nav
@@ -240,11 +255,23 @@ function JobModerationPage() {
           </nav>
         </>
       )}
+      {selectedJob ? (
+        <AdminJobDetailsDialog
+          job={selectedJob}
+          onClose={() => setSelectedJob(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function JobTableRow({ job }: { job: AdminModerationJob }) {
+function JobTableRow({
+  job,
+  onSelect,
+}: {
+  job: AdminModerationJob;
+  onSelect: () => void;
+}) {
   return (
     <tr className="text-slate-700">
       <td className="max-w-64 px-4 py-4 font-medium text-slate-950">
@@ -256,11 +283,22 @@ function JobTableRow({ job }: { job: AdminModerationJob }) {
       </td>
       <td className="px-4 py-4">{formatDate(job.createdAt)}</td>
       <td className="px-4 py-4 tabular-nums">{job._count.applications}</td>
+      <td className="px-4 py-4">
+        <Button onClick={onSelect} size="sm" variant="secondary">
+          View details
+        </Button>
+      </td>
     </tr>
   );
 }
 
-function JobCard({ job }: { job: AdminModerationJob }) {
+function JobCard({
+  job,
+  onSelect,
+}: {
+  job: AdminModerationJob;
+  onSelect: () => void;
+}) {
   return (
     <Card as="article" padding="md" className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -275,6 +313,9 @@ function JobCard({ job }: { job: AdminModerationJob }) {
         <span>{formatDate(job.createdAt)}</span>
         <span>{job._count.applications} applications</span>
       </div>
+      <Button className="w-full" onClick={onSelect} variant="secondary">
+        View details
+      </Button>
     </Card>
   );
 }
