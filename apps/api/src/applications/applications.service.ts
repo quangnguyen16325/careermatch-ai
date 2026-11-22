@@ -414,6 +414,7 @@ export class ApplicationsService {
               select: { id: true, email: true },
             },
             skills: { include: { skill: true } },
+            matches: { where: { job: { applications: { some: { id: applicationId } } } }, orderBy: { createdAt: 'desc' }, take: 1 },
           },
         },
         job: {
@@ -425,6 +426,7 @@ export class ApplicationsService {
             },
             category: true,
             skills: { include: { skill: true } },
+            matches: { where: { job: { applications: { some: { id: applicationId } } } }, orderBy: { createdAt: 'desc' }, take: 1 },
           },
         },
         history: {
@@ -538,6 +540,7 @@ export class ApplicationsService {
                 select: { id: true, email: true },
               },
               skills: { include: { skill: true } },
+              ...(query.jobId ? {matches: {where:{jobId:query.jobId}, orderBy:{createdAt:'desc' as const},take:1}} : {}),
             },
           },
           job: {
