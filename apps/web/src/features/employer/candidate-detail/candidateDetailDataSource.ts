@@ -1,3 +1,4 @@
+import { recruitmentRequest, skillNames, type ApplicationRecord } from "../recruitmentApi";
 import type {
   CandidateDetailDataSource,
   CandidateDetailRecord,
@@ -35,5 +36,29 @@ export class UnavailableShortlistMutation implements ShortlistMutation {
       ok: false,
       message: "Shortlist changes are not connected to a backend API.",
     };
+  }
+}
+
+export class BackendCandidateDetailDataSource implements CandidateDetailDataSource {
+  async get(applicationId: string): Promise<CandidateDetailRecord> {
+    if (!applicationId) throw new Error("Select an application from the applicant list first.");
+    const record=await recruitmentRequest<ApplicationRecord>(`/applications/${encodeURIComponent(applicationId)}`);
+    const match=record.student.matches?.[0];
+    return {applicationId:record.id,jobId:record.jobId,applicationStatus:record.status,
+      profile:{displayName:record.student.fullName,email:record.student.user.email,location:record.student.location,summary:record.student.biography || record.student.headline,skills:record.student.skills.map(item=>item.skill.name),education:[],experience:[]},
+      cv:null,
+      match:match?{score:match.score,matchedSkills:skillNames(match.matchedSkills),missingSkills:skillNames(match.missingSkills),explanation:match.explanation,engineVersion:match.engineVersion,calculatedAt:match.createdAt}:null,
+      shortlist:{shortlisted:["SHORTLISTED","INTERVIEW","ACCEPTED"].includes(record.status)},
+      history:record.history.map(item=>({id:item.id,status:item.toStatus,changedAt:item.createdAt,actorLabel:null,reason:item.reason || null})),source:"backend"};
+  }
+}
+export class BackendShortlistMutation implements ShortlistMutation {
+  async setShortlisted(applicationId:string,shortlisted:boolean):Promise<ShortlistMutationResult> {
+    if(!shortlisted)return {ok:false,message:"Removing from the shortlist is not supported by the recruitment workflow."};
+    try{
+      const record=await recruitmentRequest<{status:string}>(`/applications/${encodeURIComponent(applicationId)}/shortlist`,{method:"POST",body:JSON.stringify({note:"Candidate shortlisted after human review."})});
+      if(record.status!=="SHORTLISTED")return {ok:false,message:"The service did not confirm shortlisting. Reload before retrying."};
+      return {ok:true,shortlisted:true,persisted:true};
+    }catch(error){return {ok:false,message:error instanceof Error?error.message:"Shortlisting failed. Reload before retrying."};}
   }
 }

@@ -46,6 +46,7 @@ export type CandidateApplicationHistoryEntry = {
 };
 
 export type CandidateDetailRecord = {
+  applicationStatus?: string;
   applicationId: string;
   jobId: string;
   profile: CandidateProfile;
@@ -65,7 +66,7 @@ export type CandidateDetailState =
   | { status: "error"; message: string };
 
 export type ShortlistMutationResult =
-  | { ok: true; shortlisted: boolean; persisted: false }
+  | { ok: true; shortlisted: boolean; persisted: boolean }
   | { ok: false; message: string };
 
 export interface CandidateDetailDataSource {

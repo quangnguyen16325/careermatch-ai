@@ -67,7 +67,7 @@ function CandidateDetailDialog({
       );
     } catch {
       setShortlistMessage(
-        "The shortlist preview could not be updated. Please retry.",
+        "The shortlist outcome could not be confirmed. Reload before retrying.",
       );
     } finally {
       setSaving(false);
@@ -140,15 +140,15 @@ function CandidateDetailDialog({
             {shortlistEnabled && onShortlistChange ? (
               <div className="mt-3 space-y-3">
                 <p className="text-sm text-slate-700">
-                  Current preview status:{" "}
+                  Current shortlist status:{" "}
                   {shortlisted ? "Shortlisted" : "Not shortlisted"}
                 </p>
                 {confirming ? (
                   <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
                     <p className="text-sm text-amber-950">
                       {shortlisted
-                        ? "Remove this application from the preview shortlist?"
-                        : "Add this application to the preview shortlist?"}
+                        ? "Remove this application from the shortlist?"
+                        : "Shortlist this candidate after reviewing the profile and match evidence?"}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
@@ -170,8 +170,8 @@ function CandidateDetailDialog({
                   <Button
                     aria-label={
                       shortlisted
-                        ? "Remove from shortlist preview"
-                        : "Add to shortlist preview"
+                        ? "Remove from shortlist"
+                        : "Add to shortlist"
                     }
                     disabled={saving}
                     onClick={() => setConfirming(true)}
@@ -187,13 +187,12 @@ function CandidateDetailDialog({
                   role="status"
                 >
                   {shortlistMessage ||
-                    "Development preview only. Shortlist changes are kept in memory and are not persisted."}
+                    "This action saves a human shortlist decision to the server."}
                 </p>
               </div>
             ) : (
               <p className="mt-3 text-sm text-slate-600">
-                Shortlist actions are unavailable until a backend mutation API
-                exists.
+                This application cannot be shortlisted in its current state. Submitted and Reviewing applications are eligible.
               </p>
             )}
           </Card>
