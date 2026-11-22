@@ -17,6 +17,15 @@ jobs:
       LLM_PROVIDER: mock
     steps:
       - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web exec playwright install --with-deps chromium
       - run: docker compose config --quiet
       - run: docker compose up -d --build --wait --wait-timeout 180
       - run: python3 scripts/smoke-stack.py
@@ -34,6 +43,17 @@ jobs:
         run: docker compose exec -T -e LIFECYCLE_TEST_DISPOSABLE=1 api node test/lifecycle.database.mjs
       - name: Verify catalog CRUD against PostgreSQL
         run: docker compose exec -T -e CATALOG_TEST_DISPOSABLE=1 api node test/catalog.database.mjs
+      - name: Seed disposable browser fixtures
+        run: docker compose exec -T -e NODE_ENV=development -e APP_ENV=development api pnpm exec tsx prisma/seed.ts
+      - name: Verify integrated production frontend in Chromium
+        run: E2E_DISPOSABLE=1 pnpm --filter web test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-failures
+          path: |
+            apps/web/test-results
+            apps/web/playwright-report
       - name: Verify database extensions and migration
         run: |
           docker compose exec -T postgres psql -U careermatch -d careermatch -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname IN ('vector','pgcrypto');"

@@ -1,0 +1,91 @@
+import {test,expect,type Page} from "@playwright/test";
+const accounts={employer:"recruiter.techcorp@careermatch.local",student:"student.alex@careermatch.local",admin:"admin@careermatch.local"};
+async function login(page:Page,role:keyof typeof accounts){
+ await page.goto("/");
+ const result=await page.evaluate(async(email)=>{
+  const response=await fetch("/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:"Password123!"})});
+  if(!response.ok)throw new Error(`Login failed: ${response.status}`);return response.json() as Promise<{accessToken:string}>;
+ },accounts[role]);return result.accessToken;
+}
+async function api(page:Page,token:string,path:string,method="GET",body?:object){
+ return page.evaluate(async({token,path,method,body})=>{
+  const response=await fetch(`/api/v1${path}`,{method,headers:{Authorization:`Bearer ${token}`,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  return {status:response.status,body:await response.json().catch(()=>null)};
+ },{token,path,method,body});
+}
+async function adminSection(page:Page,name:string){await page.goto("/admin.html");await page.getByRole("group",{name:"Admin sections"}).getByRole("button",{name,exact:true}).click();}
+async function noOverflow(page:Page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);}
+
+test("workspace guards reject anonymous and wrong-role users",async({page})=>{
+ await page.goto("/admin.html");await expect(page.getByRole("heading",{name:"Sign in required"})).toBeVisible();
+ await login(page,"employer");await page.goto("/admin.html");await expect(page.getByRole("heading",{name:"Access not permitted"})).toBeVisible();
+});
+
+test("company verification persists and survives concurrent StrictMode reads",async({page})=>{
+ const failures:number[]=[];page.on("response",r=>{if(r.url().endsWith("/auth/refresh")&&r.status()!==200)failures.push(r.status());});
+ await login(page,"admin");await adminSection(page,"Company verification");
+ await page.getByLabel("Filter company verification status").selectOption("PENDING");
+ const approve=page.getByRole("button",{name:"Approve",exact:true});
+ await expect(page.getByText(/\d+ compan(?:y|ies) found/)).toBeVisible();
+ if(await approve.count()){
+  await approve.first().click();await page.getByRole("alertdialog").getByRole("button",{name:"Confirm Approve",exact:true}).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+ }
+ await adminSection(page,"Company verification");await page.getByLabel("Filter company verification status").selectOption("VERIFIED");
+ await expect(page.getByText("InnovateAI Labs",{exact:true})).toBeVisible();expect(failures).toEqual([]);
+});
+
+test("catalog CRUD handles duplicate names and protects linked skills",async({page})=>{
+ await login(page,"admin");await adminSection(page,"Skills");const name=`E2E skill ${Date.now()}`;
+ await page.getByRole("button",{name:"Add skill",exact:true}).click();await page.getByLabel("Skill name",{exact:true}).fill("React");
+ await page.getByRole("button",{name:"Create skill",exact:true}).click();await expect(page.getByText("A skill with this name already exists.",{exact:true})).toBeVisible();
+ await page.getByLabel("Skill name",{exact:true}).fill(name);await page.getByRole("button",{name:"Create skill",exact:true}).click();
+ await page.getByRole("button",{name:`Edit ${name}`,exact:true}).click();await page.getByLabel("Skill name",{exact:true}).fill(name+" renamed");await page.getByRole("button",{name:"Save skill",exact:true}).click();
+ await expect(page.getByText(`Skill “${name} renamed” updated.`,{exact:true})).toBeVisible();
+ await adminSection(page,"Skills");await page.getByRole("button",{name:`Delete ${name} renamed`,exact:true}).click();await page.getByRole("button",{name:"Confirm delete",exact:true}).click();
+ await expect(page.getByText(`Skill “${name} renamed” deleted.`,{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Delete React",exact:true}).click();await page.getByRole("button",{name:"Confirm delete",exact:true}).click();await expect(page.getByRole("alertdialog").getByText(/linked to a job/)).toBeVisible();
+ await page.getByRole("alertdialog").getByRole("button",{name:"Cancel",exact:true}).click();await page.setViewportSize({width:390,height:844});await noOverflow(page);
+});
+
+test("persisted jobs, moderation, apply, shortlist, interview response and human outcome",async({page})=>{
+ await login(page,"employer");await page.goto("/employer.html");const title=`E2E engineer ${Date.now()}`;
+ await page.getByRole("button",{name:"Create job",exact:true}).click();await page.getByRole("textbox",{name:/^Job title/}).fill(title);
+ await page.getByLabel("Job description").fill("A synthetic test job for an authorized end to end hiring workflow.");
+ await page.getByLabel("Career category").selectOption({label:"Software Development"});await page.getByLabel("Work mode").selectOption("HYBRID");
+ await page.getByLabel("Search skill catalog").fill("React");await page.getByRole("button",{name:"Add React",exact:true}).click();
+ const createdPromise=page.waitForResponse(r=>r.url().endsWith("/jobs")&&r.request().method()==="POST");
+ await page.getByRole("button",{name:"Save draft",exact:true}).click();const created=await createdPromise;expect(created.status()).toBe(201);const job=await created.json() as {id:string};
+ await page.reload();await page.getByRole("button",{name:`Edit ${title}`,exact:true}).click();await page.getByRole("textbox",{name:/^Job title/}).fill(title+" updated");await page.getByRole("button",{name:"Save draft",exact:true}).click();
+ await page.getByRole("button",{name:`Submit ${title} updated for approval`,exact:true}).click();await page.getByRole("dialog").getByRole("button",{name:"Confirm",exact:true}).click();
+ await page.getByRole("button",{name:`Withdraw ${title} updated to draft`,exact:true}).waitFor();
+ await login(page,"admin");await adminSection(page,"Job moderation");
+ await page.getByRole("row").filter({hasText:title+" updated"}).getByRole("button").click();await page.getByRole("button",{name:"Approve and publish",exact:true}).click();
+ await page.getByRole("alertdialog").getByRole("button",{name:"Approve and publish",exact:true}).click();await expect(page.getByText("Job approved successfully.",{exact:true})).toBeVisible();
+ // A lost response must not become a false confirmed success or an automatic retry.
+ await page.getByRole("button",{name:"Close job details",exact:true}).click();await page.locator("select").selectOption("PUBLISHED");
+ await page.getByRole("row").filter({hasText:title+" updated"}).getByRole("button").click();
+ let attempts=0;await page.route("**/admin/jobs/*/moderate",route=>{attempts++;return route.abort();});
+ await page.getByRole("button",{name:"Close listing",exact:true}).click();await page.getByRole("alertdialog").getByRole("button",{name:"Close listing",exact:true}).click();
+ await expect(page.getByText(/The decision outcome could not be confirmed/)).toBeVisible();expect(attempts).toBe(1);await expect(page.getByText(/The API confirmed this decision/)).toHaveCount(0);await page.unroute("**/admin/jobs/*/moderate");
+ const studentToken=await login(page,"student");const application=await api(page,studentToken,"/applications","POST",{jobId:job.id,coverLetter:"Synthetic application created by the disposable browser regression."});expect(application.status).toBe(201);const appId=application.body.id as string;
+ await login(page,"employer");await page.goto(`/applicants.html?jobId=${job.id}`);await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel("Match score unavailable",{exact:true})).toBeVisible();
+ await page.getByRole("link",{name:"View candidate",exact:true}).click();await page.getByRole("button",{name:"Add to shortlist",exact:true}).click();await page.getByRole("button",{name:"Confirm",exact:true}).click();await expect(page.getByText("SHORTLISTED",{exact:true})).toBeVisible();
+ await page.reload();await expect(page.getByRole("dialog").getByText("SHORTLISTED",{exact:true})).toBeVisible();
+ await page.goto("/interviews.html");await page.getByRole("combobox").first().selectOption(appId);
+ const date=new Date(Date.now()+2*86400000);const local=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ await page.getByLabel("Date and time (local)",{exact:true}).fill(local);await page.getByLabel("Duration (minutes)",{exact:true}).fill("45");await page.getByLabel("Location (optional)",{exact:true}).fill("Synthetic test meeting room");
+ const invitationPromise=page.waitForResponse(r=>r.url().endsWith(`/applications/${appId}/interviews`)&&r.request().method()==="POST");await page.getByRole("button",{name:"Send invitation",exact:true}).click();const invitation=await invitationPromise;expect(invitation.status()).toBe(201);const interview=await invitation.json() as {id:string};
+ const student=await login(page,"student");expect((await api(page,student,`/interviews/${interview.id}/accept`,"POST")).status).toBe(200);
+ await login(page,"employer");await page.goto("/interviews.html");
+ const row=page.locator('section[aria-labelledby="interview-list-heading"] > div').filter({hasText:title+" updated"});await expect(row.getByText("Accepted by candidate",{exact:true})).toBeVisible();
+ await row.getByRole("button",{name:"Record hiring outcome",exact:true}).click();await row.getByLabel("Outcome (entered by Employer)").selectOption("ACCEPTED");await row.getByLabel("Notes (optional)",{exact:true}).fill("Human decision entered after reviewing the candidate and interview evidence.");await row.getByRole("button",{name:"Review hiring decision",exact:true}).click();await page.getByRole("dialog",{name:"Confirm hiring outcome"}).getByRole("button",{name:"Confirm",exact:true}).click();
+ await expect(row.getByText(/Outcome:\s*ACCEPTED/)).toBeVisible();await page.reload();await expect(row.getByText(/Outcome:\s*ACCEPTED/)).toBeVisible();await expect(row.getByRole("button",{name:"Record hiring outcome",exact:true})).toHaveCount(0);
+ await page.setViewportSize({width:390,height:844});await noOverflow(page);
+});
+
+test("backend match evidence is advisory and filters have real empty states",async({page})=>{
+ await login(page,"employer");await page.goto("/applicants.html");await page.getByLabel("Select job").selectOption({label:"Backend Developer Intern"});
+ await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel("Provided match score 91 percent",{exact:true})).toBeVisible();
+ await page.getByRole("searchbox").fill("missing-candidate");await expect(page.getByRole("heading",{name:"No applicants match these filters"})).toBeVisible();await page.getByRole("button",{name:"Clear filters",exact:true}).click();await page.setViewportSize({width:390,height:844});await noOverflow(page);
+});

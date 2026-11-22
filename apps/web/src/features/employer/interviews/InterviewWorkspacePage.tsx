@@ -49,7 +49,7 @@ function InterviewWorkspacePage() {
     try {
       const workspace = await workspacePromise;
       const data = await workspace.source.list();
-      if (requestSequence.current.isCurrent(requestId)) setApplicationOptions(backendWorkspace.applications.filter(app=>["SHORTLISTED","INTERVIEW"].includes(app.status)).map(app=>({applicationId:app.id,candidateName:app.student.fullName,jobTitle:app.job.title})));
+
 
       return {
         requestId,
@@ -70,7 +70,10 @@ function InterviewWorkspacePage() {
     const sequence = requestSequence.current;
     mounted.current = true;
     void load().then((result) => {
-      if (sequence.isCurrent(result.requestId)) setState(result.state);
+      if (sequence.isCurrent(result.requestId)) {
+        setState(result.state);
+        setApplicationOptions(backendWorkspace.applications.filter(app=>["SHORTLISTED","INTERVIEW"].includes(app.status)).map(app=>({applicationId:app.id,candidateName:app.student.fullName,jobTitle:app.job.title})));
+      }
     });
     return () => {
       mounted.current = false;
@@ -142,7 +145,10 @@ function InterviewWorkspacePage() {
             : current,
         );
       }
-      if(result.ok){const refreshed=await load();if(requestSequence.current.isCurrent(refreshed.requestId))setState(refreshed.state);}
+      if(result.ok){const refreshed=await load();if(requestSequence.current.isCurrent(refreshed.requestId)) {
+        setState(refreshed.state);
+        setApplicationOptions(backendWorkspace.applications.filter(app=>["SHORTLISTED","INTERVIEW"].includes(app.status)).map(app=>({applicationId:app.id,candidateName:app.student.fullName,jobTitle:app.job.title})));
+      }}
       return result;
     } catch {
       return {

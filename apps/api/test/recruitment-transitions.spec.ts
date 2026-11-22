@@ -215,11 +215,7 @@ describe('Recruitment State Transitions (CM-081)', () => {
       ).toBe(false);
 
       expect(
-        canTransitionJob(
-          JobStatus.CLOSED,
-          JobStatus.DRAFT,
-          UserRole.EMPLOYER,
-        ),
+        canTransitionJob(JobStatus.CLOSED, JobStatus.DRAFT, UserRole.EMPLOYER),
       ).toBe(false);
     });
   });
@@ -274,6 +270,54 @@ describe('Recruitment State Transitions (CM-081)', () => {
         canTransitionInterview(
           InterviewStatus.ACCEPTED,
           InterviewStatus.CANCELLED,
+          UserRole.STUDENT,
+        ),
+      ).toBe(false);
+    });
+
+    it('matches the complete role and state matrix for interview decisions', () => {
+      const allowed: Array<[InterviewStatus, InterviewStatus, UserRole]> = [
+        [InterviewStatus.PROPOSED, InterviewStatus.ACCEPTED, UserRole.STUDENT],
+        [InterviewStatus.PROPOSED, InterviewStatus.DECLINED, UserRole.STUDENT],
+        [
+          InterviewStatus.PROPOSED,
+          InterviewStatus.CANCELLED,
+          UserRole.EMPLOYER,
+        ],
+        [InterviewStatus.PROPOSED, InterviewStatus.CANCELLED, UserRole.ADMIN],
+        [
+          InterviewStatus.ACCEPTED,
+          InterviewStatus.COMPLETED,
+          UserRole.EMPLOYER,
+        ],
+        [
+          InterviewStatus.ACCEPTED,
+          InterviewStatus.CANCELLED,
+          UserRole.EMPLOYER,
+        ],
+        [InterviewStatus.ACCEPTED, InterviewStatus.CANCELLED, UserRole.ADMIN],
+      ];
+
+      for (const [from, to, role] of allowed) {
+        expect(canTransitionInterview(from, to, role)).toBe(true);
+      }
+
+      for (const terminal of [
+        InterviewStatus.DECLINED,
+        InterviewStatus.COMPLETED,
+        InterviewStatus.CANCELLED,
+      ]) {
+        for (const target of Object.values(InterviewStatus)) {
+          for (const role of Object.values(UserRole)) {
+            expect(canTransitionInterview(terminal, target, role)).toBe(false);
+          }
+        }
+      }
+
+      expect(
+        canTransitionInterview(
+          InterviewStatus.ACCEPTED,
+          InterviewStatus.COMPLETED,
           UserRole.STUDENT,
         ),
       ).toBe(false);
