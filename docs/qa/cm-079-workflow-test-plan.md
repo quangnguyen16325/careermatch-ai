@@ -1,8 +1,8 @@
 # CM-079 Employer and Admin Workflow Test Plan
 
-Date: 2026-11-22  
-Branch: `tho/feature/cm-079-workflow-tests`  
-Base snapshot: `a5000ffe53e38ccb958fda4a8add4d9a6ea5912b` (`origin/develop` as locally available)  
+Date: 2026-11-22
+Branch: `tho/feature/cm-079-workflow-tests
+Base snapshot: `a5000ffe53e38ccb958fda4a8add4d9a6ea5912b` (`origin/develop` as locally available)
 Issue: [CM-079 #79](https://github.com/quangnguyen16325/careermatch-ai/issues/79), parent #30
 
 ## Purpose and test boundaries
@@ -20,7 +20,7 @@ Test statuses are `PASS`, `FAIL`, `BLOCKED`, and `NOT RUN`. Every status applies
 | CI            | No workflow configuration was found in `.github` in this snapshot                                                                                                                                                                         | No CI result is inferred                                                                                |
 | Workflow data | API contains Company and Job moderation endpoints. Candidate workspace and Admin report workspace use frontend mock/preview data. Recruitment transition helpers exist, but Applicant/Interview controllers are absent from this snapshot | Tests against helpers/services do not prove a complete cross-screen workflow                            |
 
-## Branch and dependency snapshot
+## Branch and dependency snapsho
 
 `origin/develop` could not be refreshed in this environment because Git credentials returned `SEC_E_NO_CREDENTIALS`. The explicitly approved local fallback commit above was verified to exist and was used as the base. Its hash may not represent the latest GitHub `develop`.
 
