@@ -8,7 +8,7 @@ Review/execution date: 2026-11-22. Environment: isolated local Docker stack, bui
 - [Employer manual](employer-user-manual.md) and [Admin manual](admin-user-manual.md).
 - [Synthetic sample data and supported login flow](sample-data.md).
 - [Executable walkthrough](mvp-demo-walkthrough.md).
-- [21 actual screenshots and capture metadata](screenshots/README.md).
+- [23 actual screenshots and capture metadata](screenshots/README.md).
 - [Actual 20-screen Student design prototype](../student/wireframes/README.md).
 - [Integrated execution report](../qa/cm-079-test-execution-report.md).
 
