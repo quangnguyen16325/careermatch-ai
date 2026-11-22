@@ -1,8 +1,8 @@
 # CM-080 User Manual and MVP Demo Plan
 
-Status date: 2026-11-22  
-Branch: `tho/feature/cm-080-user-manual-demo`  
-Base snapshot: `a5000ffe53e38ccb958fda4a8add4d9a6ea5912b` (local `origin/develop`; fetch was unavailable, so this may not be the latest remote state)
+Status date: 2026-11-22
+Branch: `tho/feature/cm-080-user-manual-demo
+Base snapshot: `a5000ffe53e38ccb958fda4a8add4d9a6ea5912b`(local`origin/develop`; fetch was unavailable, so this may not be the latest remote state)
 
 ## Purpose and audience
 
@@ -36,7 +36,7 @@ The browser obtains a session by `POST /api/v1/auth/refresh`, then verifies iden
 
 Relevant APIs found in the repository include `GET /api/v1/admin/companies`, `PATCH /api/v1/admin/companies/:id/verify`, `GET /api/v1/admin/jobs`, `PATCH /api/v1/admin/jobs/:id/moderate`, Employer job routes under `/api/v1/jobs`, and catalog routes under `/api/v1/skills`, `/api/v1/categories`, and `/api/v1/admin/...`. Their existence does not mean the preview screens call them.
 
-## Demo environment
+## Demo environmen
 
 Use the repository's local development stack described in [Docker setup](../docker.md) or [development guide](../development.md). The web dev server is normally `http://localhost:5173`; API base is normally `http://localhost:3000/api/v1`. Configure a demo account/session through the supported authentication flow before opening protected routes. This frontend has no login UI. Use disposable local data only; never demonstrate with production credentials, personal records, or production mutation endpoints.
 
