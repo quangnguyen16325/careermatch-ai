@@ -9,6 +9,7 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Modal } from "../../../components/ui/Modal";
 import { getAuthorizedCvHref } from "./candidateDetailView";
+import { MatchExplanationCard } from "./MatchExplanationCard";
 import type { CandidateDetailRecord } from "./types";
 
 type CandidateDetailDialogProps = {
@@ -58,6 +59,7 @@ function CandidateDetailDialog({
       </header>
       <div className="grid gap-4 p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-4">
+          <MatchExplanationCard match={candidate.match} />
           <Card>
             <h3 className="font-semibold">Career profile</h3>
             <p className="mt-3 text-sm leading-6 text-slate-700">
