@@ -113,4 +113,33 @@ describe("catalogApi", () => {
       message: "A skill with this name already exists.",
     } satisfies Partial<CatalogRequestError>);
   });
+
+  it.each([
+    [
+      400,
+      "CATEGORY_IN_USE",
+      "This category is assigned to existing jobs and cannot be deleted.",
+    ],
+    [
+      404,
+      "CATEGORY_NOT_FOUND",
+      "This category no longer exists. Refresh the list and try again.",
+    ],
+    [409, "CATEGORY_NAME_EXISTS", "A category with this name already exists."],
+  ])("maps category error %s/%s", async (status, code, message) => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ code, message: "internal error detail" }, status),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(catalogApi.deleteCategory("cat-1")).rejects.toMatchObject({
+      status,
+      code,
+      message,
+    } satisfies Partial<CatalogRequestError>);
+  });
 });

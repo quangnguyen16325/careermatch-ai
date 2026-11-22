@@ -29,6 +29,7 @@ describe("catalog validation", () => {
 
   it("allows a partial category update without a name", () => {
     expect(validateCategoryInput({ description: "Updated" }, true)).toEqual({});
+    expect(validateCategoryInput({ description: null }, true)).toEqual({});
     expect(validateCategoryInput({ name: "" }, true)).toHaveProperty("name");
   });
 });

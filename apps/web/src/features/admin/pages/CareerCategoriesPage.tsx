@@ -4,6 +4,7 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { AdminNotice } from "../components/AdminNotice";
+import { CareerCategoryActions } from "../components/CareerCategoryActions";
 import { catalogApi } from "../catalog/catalogApi";
 import { filterCategories } from "../catalog/catalogUtils";
 import type { CareerCategory } from "../catalog/types";
@@ -16,6 +17,7 @@ function CareerCategoriesPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,10 +57,20 @@ function CareerCategoriesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        actions={
+          <CareerCategoryActions
+            onSaved={(saved) => {
+              setCategories((current) => [...current, saved]);
+              setLoadState("success");
+              setNotice(`Category “${saved.name}” created.`);
+            }}
+          />
+        }
         description="Browse and search the career categories available to job listings."
         eyebrow="Catalog administration"
         title="Career categories"
       />
+      {notice ? <AdminNotice tone="success">{notice}</AdminNotice> : null}
       <Card as="div" padding="sm">
         <label className="relative block min-w-0">
           <span className="sr-only">Search career categories</span>
@@ -134,9 +146,28 @@ function CareerCategoriesPage() {
                     {category.description || "No description"}
                   </p>
                 </div>
-                <span className="shrink-0 text-xs text-slate-500">
-                  {category._count?.jobs ?? 0} linked jobs
-                </span>
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  <span className="mr-auto text-xs text-slate-500 sm:mr-2">
+                    {category._count?.jobs ?? 0} linked jobs
+                  </span>
+                  <CareerCategoryActions
+                    category={category}
+                    onDeleted={(deleted) => {
+                      setCategories((current) =>
+                        current.filter((item) => item.id !== deleted.id),
+                      );
+                      setNotice(`Category “${deleted.name}” deleted.`);
+                    }}
+                    onSaved={(saved) => {
+                      setCategories((current) =>
+                        current.map((item) =>
+                          item.id === saved.id ? saved : item,
+                        ),
+                      );
+                      setNotice(`Category “${saved.name}” updated.`);
+                    }}
+                  />
+                </div>
               </li>
             ))}
           </ul>

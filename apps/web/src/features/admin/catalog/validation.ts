@@ -34,6 +34,7 @@ export function validateCategoryInput(
 
   if (
     input.description !== undefined &&
+    input.description !== null &&
     input.description.trim().length > 500
   ) {
     errors.description = "Descriptions can be at most 500 characters.";

@@ -15,7 +15,7 @@ export type CreateSkillInput = { name: string };
 export type CreateCategoryInput = { name: string; description?: string };
 export type UpdateCategoryInput = {
   name?: string;
-  description?: string;
+  description?: string | null;
 };
 
 export type CatalogValidationErrors = Partial<
