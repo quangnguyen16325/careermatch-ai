@@ -22,11 +22,15 @@ export class DevelopmentInterviewDataSource implements InterviewDataSource {
   async create(
     input: CreateInterviewInvitationInput,
   ): Promise<InterviewInvitation> {
+    const application = this.records.find(
+      (record) => record.applicationId === input.applicationId,
+    );
     const invitation: InterviewInvitation = {
       ...input,
       id: `dev-interview-created-${this.records.length + 1}`,
-      candidateName: "Selected development candidate",
-      jobTitle: "Selected development job",
+      candidateName:
+        application?.candidateName ?? "Selected development candidate",
+      jobTitle: application?.jobTitle ?? "Selected development job",
       status: "PROPOSED",
       response: { status: "PENDING", respondedAt: null, declineReason: null },
       outcome: null,
