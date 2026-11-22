@@ -54,8 +54,8 @@ function MatchExplanationCard({
           : " · Calculation time unavailable"}
       </p>
       <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-950">
-        Development preview: any score and evidence shown here are synthetic
-        fixture values, not backend ranking results.
+        Match scores and explanations support human review. They do not
+        automatically decide hiring outcomes.
       </p>
     </Card>
   );
