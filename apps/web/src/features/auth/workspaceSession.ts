@@ -104,8 +104,10 @@ async function resolveWorkspaceAccessToken(): Promise<WorkspaceAccessTokenResult
   return { status: result.status === "unauthenticated" ? "unauthenticated" : "unavailable" };
 }
 class WorkspaceSessionError extends Error {
-  constructor(readonly status: number | null) {
+  readonly status: number | null;
+  constructor(status: number | null) {
     super(status === 401 ? "Sign in to continue." : "Your session could not be verified. Try again.");
+    this.status = status;
     this.name = "WorkspaceSessionError";
   }
 }

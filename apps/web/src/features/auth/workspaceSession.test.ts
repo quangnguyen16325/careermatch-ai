@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getWorkspaceSession, resolveWorkspaceSession } from "./workspaceSession";
+import { getWorkspaceAccess, getWorkspaceAccessToken, resolveWorkspaceAccessToken, getWorkspaceSession, resolveWorkspaceSession } from "./workspaceSession";
 
 const fetchMock = vi.fn();
 
@@ -41,6 +41,20 @@ describe("resolveWorkspaceSession", () => {
       { status: "authenticated", role: "ADMIN" },
       { status: "authenticated", role: "ADMIN" },
     ]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares the rotating refresh between guards, company and job adapters", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ accessToken: "shared-token", tokenType: "Bearer" }))
+      .mockResolvedValueOnce(jsonResponse({ role: "ADMIN" }));
+    const [session, company, job, profile] = await Promise.all([
+      getWorkspaceSession(), resolveWorkspaceAccessToken(), getWorkspaceAccessToken(), getWorkspaceAccess(),
+    ]);
+    expect(session).toEqual({ status: "authenticated", role: "ADMIN" });
+    expect(company).toEqual({ status: "authenticated", accessToken: "shared-token" });
+    expect(job).toBe("shared-token");
+    expect(profile.status).toBe("authenticated");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
