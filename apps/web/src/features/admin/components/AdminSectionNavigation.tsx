@@ -16,6 +16,7 @@ const navigation: { label: AdminSection; icon: typeof LayoutDashboard }[] = [
   { label: "Job moderation", icon: ClipboardCheck },
   { label: "Reports", icon: Flag },
   { label: "Skills", icon: Tags },
+  { label: "Career categories", icon: Tags },
 ];
 
 type AdminSectionNavigationProps = {

@@ -14,6 +14,7 @@ import { JobModerationPage } from "./JobModerationPage";
 import { ReportManagementPage } from "./ReportManagementPage";
 import { UserManagementPage } from "./UserManagementPage";
 import { SkillCatalogPage } from "./SkillCatalogPage";
+import { CareerCategoriesPage } from "./CareerCategoriesPage";
 import type {
   AccountStatus,
   AdminActivity,
@@ -185,6 +186,9 @@ function AdminWorkspacePage({
       break;
     case "Skills":
       section = <SkillCatalogPage />;
+      break;
+    case "Career categories":
+      section = <CareerCategoriesPage />;
       break;
     default:
       section = (
