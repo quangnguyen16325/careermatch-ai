@@ -363,6 +363,7 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
         </p>
       </div>
       <div className="shrink-0 text-left sm:text-right">
+        <a className="mb-3 inline-block rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-emerald-800" href={`/candidate-detail-preview.html?applicationId=${encodeURIComponent(applicant.applicationId)}`}>View candidate</a>
         <p className="text-xs text-slate-500">Provided match score</p>
         <p
           className="text-xl font-semibold tabular-nums"

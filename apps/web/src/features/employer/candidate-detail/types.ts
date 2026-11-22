@@ -1,0 +1,81 @@
+export type CandidateProfile = {
+  displayName: string;
+  email: string;
+  location: string | null;
+  summary: string | null;
+  skills: string[];
+  education: Array<{
+    institution: string;
+    qualification: string;
+    period: string;
+  }>;
+  experience: Array<{
+    employer: string;
+    title: string;
+    period: string;
+    summary: string;
+  }>;
+};
+
+export type CandidateCvMetadata = {
+  fileName: string;
+  contentType: string | null;
+  uploadedAt: string | null;
+  authorizedUrl: string | null;
+};
+
+export type CandidateMatchExplanation = {
+  score: number | null;
+  matchedSkills: string[];
+  missingSkills: string[];
+  explanation: string | null;
+  engineVersion: string | null;
+  calculatedAt: string | null;
+};
+
+export type CandidateShortlistState = {
+  shortlisted: boolean;
+};
+
+export type CandidateApplicationHistoryEntry = {
+  id: string;
+  status: string;
+  changedAt: string | null;
+  actorLabel: string | null;
+  reason: string | null;
+};
+
+export type CandidateDetailRecord = {
+  applicationStatus?: string;
+  applicationId: string;
+  jobId: string;
+  profile: CandidateProfile;
+  cv: CandidateCvMetadata | null;
+  match: CandidateMatchExplanation | null;
+  shortlist: CandidateShortlistState;
+  history: CandidateApplicationHistoryEntry[];
+  source: "development-fixture" | "backend";
+};
+
+export type CandidateDetailState =
+  | { status: "loading" }
+  | { status: "success"; data: CandidateDetailRecord }
+  | { status: "empty" }
+  | { status: "unauthorized"; message: string }
+  | { status: "forbidden"; message: string }
+  | { status: "error"; message: string };
+
+export type ShortlistMutationResult =
+  | { ok: true; shortlisted: boolean; persisted: boolean }
+  | { ok: false; message: string };
+
+export interface CandidateDetailDataSource {
+  get(applicationId: string): Promise<CandidateDetailRecord | null>;
+}
+
+export interface ShortlistMutation {
+  setShortlisted(
+    applicationId: string,
+    shortlisted: boolean,
+  ): Promise<ShortlistMutationResult>;
+}

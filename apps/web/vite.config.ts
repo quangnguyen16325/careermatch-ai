@@ -22,6 +22,7 @@ export default defineConfig({
         employer: "employer.html",
         candidates: "candidates.html",
         applicants: "applicants.html",
+        candidateDetail: "candidate-detail-preview.html",
         admin: "admin.html",
       },
     },
