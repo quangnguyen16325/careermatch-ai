@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Plus, RefreshCw, Search, Tags } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -12,6 +12,9 @@ import { validateSkillInput } from "../catalog/validation";
 type LoadState = "loading" | "success" | "empty" | "error";
 
 function SkillCatalogPage() {
+  const [editing, setEditing] = useState<CatalogSkill | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CatalogSkill | null>(null);
+  const submitting = useRef(false);
   const [skills, setSkills] = useState<CatalogSkill[]>([]);
   const [query, setQuery] = useState("");
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -38,7 +41,7 @@ function SkillCatalogPage() {
 
   async function createSkill(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (creating) return;
+    if (submitting.current) return;
     const validation = validateSkillInput({ name: newName });
     if (validation.name) {
       setNameError(validation.name);
@@ -46,12 +49,14 @@ function SkillCatalogPage() {
     }
     setNameError("");
     setCreateError("");
+    submitting.current = true;
     setCreating(true);
     try {
-      const created = await catalogApi.createSkill({ name: newName.trim() });
+      const created = editing ? await catalogApi.updateSkill(editing.id, {name:newName.trim()}) : await catalogApi.createSkill({ name: newName.trim() });
       setCreateOpen(false);
       setNewName("");
-      setNotice(`Skill “${created.name}” created.`);
+      setNotice(`Skill “${created.name}” ${editing ? "updated" : "created"}.`);
+      setEditing(null);
       setLoadState("loading");
       setRetryKey((value) => value + 1);
     } catch (cause) {
@@ -61,10 +66,21 @@ function SkillCatalogPage() {
           : "Could not create the skill. Try again.",
       );
     } finally {
+      submitting.current = false;
       setCreating(false);
     }
   }
 
+  async function deleteSkill() {
+    if (!deleteTarget || submitting.current) return;
+    submitting.current=true; setCreating(true); setCreateError("");
+    try {
+      const result=await catalogApi.deleteSkill(deleteTarget.id);
+      if (!result.success) throw new Error("The server did not confirm deletion.");
+      setNotice(`Skill “${deleteTarget.name}” deleted.`); setDeleteTarget(null); retry();
+    } catch(error) { setCreateError(error instanceof Error ? error.message : "Could not delete this skill."); }
+    finally {submitting.current=false;setCreating(false);}
+  }
   useEffect(() => {
     const controller = new AbortController();
     let current = true;
@@ -99,13 +115,14 @@ function SkillCatalogPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Search the standardized skill catalog. Skills can be added by an administrator; editing and deletion are not available through the current API."
+        description="Search, create and edit standardized skills. Deletion is allowed only for unused skills."
         eyebrow="Catalog administration"
         title="Skills"
         actions={
           <Button
             icon={<Plus aria-hidden="true" size={16} />}
             onClick={() => {
+              setEditing(null); setNewName("");
               setCreateOpen(true);
               setCreateError("");
               setNameError("");
@@ -180,13 +197,20 @@ function SkillCatalogPage() {
                   {skill.name}
                 </span>
                 <span className="shrink-0 text-xs text-slate-500">
-                  Catalog skill
+                  <Button aria-label={`Edit ${skill.name}`} onClick={() => {setEditing(skill);setNewName(skill.name);setNameError("");setCreateError("");setCreateOpen(true);}} size="sm" variant="secondary">Edit</Button>
+                  <Button aria-label={`Delete ${skill.name}`} onClick={() => {setDeleteTarget(skill);setCreateError("");}} size="sm" variant="secondary">Delete</Button>
                 </span>
               </li>
             ))}
           </ul>
         </Card>
       )}
+      {deleteTarget ? <Modal role="alertdialog" aria-labelledby="delete-skill-title" onClose={() => {if (!creating) setDeleteTarget(null);}} className="w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6">
+        <h2 id="delete-skill-title" className="text-lg font-semibold">Delete {deleteTarget.name}?</h2>
+        <p className="mt-3 text-sm">Only unused skills can be deleted. Linked records will be preserved.</p>
+        {createError ? <AdminNotice tone="error">{createError}</AdminNotice> : null}
+        <div className="mt-5 flex justify-end gap-3"><Button disabled={creating} onClick={() => setDeleteTarget(null)} variant="secondary">Cancel</Button><Button disabled={creating} onClick={() => void deleteSkill()}>Confirm delete</Button></div>
+      </Modal> : null}
       {createOpen ? (
         <Modal
           aria-labelledby="create-skill-title"
@@ -200,7 +224,7 @@ function SkillCatalogPage() {
             className="text-lg font-semibold text-slate-950"
             id="create-skill-title"
           >
-            Add a skill
+            {editing ? "Edit skill" : "Add a skill"}
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             Skill names must be unique in the catalog.
@@ -251,7 +275,7 @@ function SkillCatalogPage() {
                 Cancel
               </Button>
               <Button disabled={creating} type="submit">
-                {creating ? "Creating…" : "Create skill"}
+                {creating ? "Saving…" : editing ? "Save skill" : "Create skill"}
               </Button>
             </div>
           </form>

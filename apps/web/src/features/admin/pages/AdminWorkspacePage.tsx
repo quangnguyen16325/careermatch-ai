@@ -1,3 +1,5 @@
+import { SkillCatalogPage } from "./SkillCatalogPage";
+import { CareerCategoriesPage } from "./CareerCategoriesPage";
 import { useState, type ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AdminNotice } from "../components/AdminNotice";
@@ -9,12 +11,16 @@ import {
   mockModerationJobs,
 } from "../data/mockAdminData";
 import { AdminDashboard } from "./AdminDashboard";
+import { CompanyVerificationQueuePage } from "./CompanyVerificationQueuePage";
 import { EmployerManagementPage } from "./EmployerManagementPage";
 import { JobModerationPage } from "./JobModerationPage";
 import { ReportManagementPage } from "./ReportManagementPage";
 import { UserManagementPage } from "./UserManagementPage";
-import { SkillCatalogPage } from "./SkillCatalogPage";
-import { CareerCategoriesPage } from "./CareerCategoriesPage";
+import { applyReportStatusAction } from "../reports/reportActions";
+import { getReportDataState } from "../reports/reportAnalytics";
+
+import { applyAccountOperationResult } from "../accounts/accountManagement";
+import type { AccountOperationResult } from "../accounts/types";
 import type {
   AccountStatus,
   AdminActivity,
@@ -23,7 +29,6 @@ import type {
   AdminSection,
   AdminUser,
   ModerationJob,
-  ModerationStatus,
   ReportStatus,
   VerificationStatus,
 } from "../types";
@@ -41,7 +46,7 @@ function AdminWorkspacePage({
   const [users, setUsers] = useState<AdminUser[]>(mockAdminUsers);
   const [employers, setEmployers] =
     useState<AdminEmployer[]>(mockAdminEmployers);
-  const [jobs, setJobs] = useState<ModerationJob[]>(mockModerationJobs);
+  const [jobs] = useState<ModerationJob[]>(mockModerationJobs);
   const [reports, setReports] = useState<AdminReport[]>(mockAdminReports);
   const [activities, setActivities] =
     useState<AdminActivity[]>(mockAdminActivities);
@@ -59,16 +64,24 @@ function AdminWorkspacePage({
     ]);
   }
 
-  function updateUserStatus(user: AdminUser, status: AccountStatus) {
-    setUsers((current) =>
-      current.map((item) => (item.id === user.id ? { ...item, status } : item)),
-    );
-    setNotice(`${user.name}'s account is now ${status.toLowerCase()}.`);
+  function updateUserStatus(
+    user: AdminUser,
+    status: AccountStatus,
+    reason: string,
+  ): AccountOperationResult {
+    const result: AccountOperationResult = {
+      success: true,
+      accountId: user.id,
+      status,
+    };
+    setUsers((current) => applyAccountOperationResult(current, result));
+    setNotice("");
     addActivity(
-      `Account ${status.toLowerCase()}`,
-      user.name,
+      `Demo account ${status.toLowerCase()}`,
+      `${user.name} — ${reason}`,
       status === "Suspended" ? "rose" : "emerald",
     );
+    return result;
   }
 
   function updateEmployerStatus(
@@ -95,55 +108,17 @@ function AdminWorkspacePage({
     );
   }
 
-  function updateJobStatus(
-    job: ModerationJob,
-    status: ModerationStatus,
-    reason = "",
-  ) {
-    setJobs((current) =>
-      current.map((item) =>
-        item.id === job.id
-          ? {
-              ...item,
-              status,
-              moderationReason: reason || item.moderationReason,
-            }
-          : item,
-      ),
-    );
-    setNotice(`${job.title} is now ${status.toLowerCase()}.`);
-    addActivity(
-      `Job ${status.toLowerCase()}`,
-      `${job.title} - ${job.company}`,
-      status === "Approved"
-        ? "emerald"
-        : status === "Pending"
-          ? "amber"
-          : "rose",
-    );
-  }
-
   function updateReportStatus(
     report: AdminReport,
     status: ReportStatus,
     note: string,
   ) {
-    setReports((current) =>
-      current.map((item) =>
-        item.id === report.id
-          ? {
-              ...item,
-              status,
-              history: [
-                { status, date: new Date().toISOString().slice(0, 10), note },
-                ...item.history,
-              ],
-            }
-          : item,
-      ),
-    );
+    const result = applyReportStatusAction(reports, report.id, status, note);
+    if (!result.ok) return result;
+
+    setReports(result.reports);
     setNotice(
-      `Report for ${report.targetLabel} marked ${status.toLowerCase()}.`,
+      `Preview only: report ${report.id} marked ${status.toLowerCase()}. This change is not saved to the server.`,
     );
     addActivity(
       `Report ${status.toLowerCase()}`,
@@ -154,6 +129,7 @@ function AdminWorkspacePage({
           ? "rose"
           : "amber",
     );
+    return result;
   }
 
   let section: ReactNode;
@@ -171,9 +147,12 @@ function AdminWorkspacePage({
         />
       );
       break;
+    case "Company verification":
+      section = <CompanyVerificationQueuePage />;
+      break;
     case "Job moderation":
       section = (
-        <JobModerationPage jobs={jobs} onStatusChange={updateJobStatus} />
+        <JobModerationPage />
       );
       break;
     case "Reports":
@@ -184,12 +163,8 @@ function AdminWorkspacePage({
         />
       );
       break;
-    case "Skills":
-      section = <SkillCatalogPage />;
-      break;
-    case "Career categories":
-      section = <CareerCategoriesPage />;
-      break;
+    case "Skills": section = <SkillCatalogPage />; break;
+    case "Career categories": section = <CareerCategoriesPage />; break;
     default:
       section = (
         <AdminDashboard
@@ -197,6 +172,10 @@ function AdminWorkspacePage({
           employers={employers}
           jobs={jobs}
           onNavigate={setActiveSection}
+          reportDataState={getReportDataState(reports, {
+            error: loadError,
+            loading,
+          })}
           reports={reports}
           users={users}
         />

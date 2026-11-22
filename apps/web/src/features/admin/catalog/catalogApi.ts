@@ -1,3 +1,4 @@
+import { getWorkspaceAccessToken, WorkspaceSessionError } from "../../auth/workspaceSession";
 import type {
   CareerCategory,
   CatalogApiError,
@@ -49,6 +50,8 @@ function apiError(response: Response, body: unknown): CatalogRequestError {
       "This category is assigned to existing jobs and cannot be deleted.",
     CATEGORY_NOT_FOUND:
       "This category no longer exists. Refresh the list and try again.",
+    SKILL_IN_USE: "This skill is linked to a job, student profile or CV analysis and cannot be deleted.",
+    SKILL_NOT_FOUND: "This skill no longer exists. Reload the catalog.",
     SKILL_NAME_EXISTS: "A skill with this name already exists.",
     AUTHENTICATION_REQUIRED:
       "Your session has expired. Sign in again to continue.",
@@ -70,30 +73,8 @@ function apiError(response: Response, body: unknown): CatalogRequestError {
 }
 
 async function getAccessToken(): Promise<string> {
-  let response: Response;
-  try {
-    response = await fetch(`${apiBaseUrl}/auth/refresh`, {
-      cache: "no-store",
-      credentials: "include",
-      method: "POST",
-    });
-  } catch {
-    throw new CatalogRequestError(
-      "Could not connect to the authentication service.",
-    );
-  }
-  if (!response.ok) throw apiError(response, await readJson(response));
-  const body = await readJson(response);
-  if (
-    !isRecord(body) ||
-    typeof body.accessToken !== "string" ||
-    body.tokenType !== "Bearer"
-  ) {
-    throw new CatalogRequestError(
-      "The authentication service returned an invalid session.",
-    );
-  }
-  return body.accessToken;
+  try { return await getWorkspaceAccessToken(); }
+  catch(error) { throw new CatalogRequestError("Your session could not be verified. Sign in or try again.", error instanceof WorkspaceSessionError ? error.status ?? undefined : undefined); }
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -134,6 +115,12 @@ export const catalogApi = {
       method: "POST",
       body: JSON.stringify(input),
     });
+  },
+  updateSkill(id: string, input: CreateSkillInput): Promise<CatalogSkill> {
+    return request(`/admin/skills/${encodeURIComponent(id)}`, {method:"PATCH", body:JSON.stringify(input)});
+  },
+  deleteSkill(id: string): Promise<{success:boolean}> {
+    return request(`/admin/skills/${encodeURIComponent(id)}`, {method:"DELETE"});
   },
   listCategories(signal?: AbortSignal): Promise<CareerCategory[]> {
     return request("/categories", { signal });
