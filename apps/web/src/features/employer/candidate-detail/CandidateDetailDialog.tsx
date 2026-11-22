@@ -287,8 +287,7 @@ function CandidateDetailDialog({
             )}
           </Card>
           <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
-            <strong>Development preview.</strong> This profile and CV metadata
-            are synthetic fixtures and do not represent a real applicant.
+            {candidate.source === "backend" ? <>Authorized application data. Match evidence supports human review; no hiring decision is made automatically. A CV is not exposed without a dedicated authorized attachment contract.</> : <><strong>Development preview.</strong> This profile and CV metadata are synthetic fixtures and do not represent a real applicant.</>}
           </p>
         </aside>
       </div>
