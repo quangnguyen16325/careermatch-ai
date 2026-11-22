@@ -336,8 +336,15 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
         </p>
       </div>
       <div className="shrink-0 text-left sm:text-right">
-        <p className="text-xs text-slate-500">Match score</p>
-        <p className="text-xl font-semibold tabular-nums">
+        <p className="text-xs text-slate-500">Provided match score</p>
+        <p
+          className="text-xl font-semibold tabular-nums"
+          aria-label={
+            applicant.matchScore === null
+              ? "Match score unavailable"
+              : `Provided match score ${applicant.matchScore} percent`
+          }
+        >
           {applicant.matchScore === null
             ? "Not available"
             : `${applicant.matchScore}%`}
@@ -348,6 +355,39 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
         >
           {new Date(applicant.submittedAt).toLocaleDateString()}
         </time>
+        {applicant.rankingEvidence ? (
+          <details className="mt-3 max-w-md text-left sm:ml-auto">
+            <summary className="min-h-11 cursor-pointer rounded-lg py-2 text-sm font-medium text-emerald-800 underline decoration-emerald-300 underline-offset-4 focus-visible:outline-2 focus-visible:outline-emerald-700">
+              View ranking evidence (development sample)
+            </summary>
+            <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-sm">
+              <p className="font-medium text-slate-800">Matched skills</p>
+              <p className="mt-1 text-slate-600">
+                {applicant.rankingEvidence.matchedSkills.join(", ") ||
+                  "None supplied"}
+              </p>
+              <p className="mt-3 font-medium text-slate-800">Missing skills</p>
+              <p className="mt-1 text-slate-600">
+                {applicant.rankingEvidence.missingSkills.join(", ") ||
+                  "None supplied"}
+              </p>
+              <p className="mt-3 leading-5 text-slate-600">
+                {applicant.rankingEvidence.explanation}
+              </p>
+              <p className="mt-2 text-xs text-slate-500">
+                Source version: {applicant.rankingEvidence.engineVersion} ·
+                Calculated{" "}
+                {new Date(
+                  applicant.rankingEvidence.calculatedAt,
+                ).toLocaleString()}
+              </p>
+            </div>
+          </details>
+        ) : (
+          <p className="mt-2 text-xs text-slate-500">
+            Ranking evidence not provided
+          </p>
+        )}
       </div>
     </Card>
   );
