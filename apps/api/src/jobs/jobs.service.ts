@@ -426,6 +426,7 @@ export class JobsService {
           category: true,
           skills: { include: { skill: true } },
           company: true,
+          _count: {select:{applications:true}},
         },
       });
 
@@ -531,6 +532,7 @@ export class JobsService {
           category: true,
           skills: { include: { skill: true } },
           company: true,
+          _count: {select:{applications:true}},
         },
       });
 
@@ -616,6 +618,7 @@ export class JobsService {
           category: true,
           skills: { include: { skill: true } },
           company: true,
+          _count: {select:{applications:true}},
         },
       });
 
@@ -831,6 +834,7 @@ export class JobsService {
           category: true,
           skills: { include: { skill: true } },
           company: true,
+          _count: {select:{applications:true}},
         },
       });
 

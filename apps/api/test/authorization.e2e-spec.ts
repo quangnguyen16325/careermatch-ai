@@ -18,6 +18,10 @@ import { Roles } from '../src/common/decorators/roles.decorator.js';
 import { CurrentUser } from '../src/common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../src/common/decorators/current-user.decorator.js';
 import { RegistrationFilter } from '../src/auth/registration.filter.js';
+import { AdminCompaniesController } from '../src/companies/admin-companies.controller.js';
+import { CompaniesService } from '../src/companies/companies.service.js';
+import { AdminJobsController } from '../src/jobs/admin-jobs.controller.js';
+import { JobsService } from '../src/jobs/jobs.service.js';
 
 // Test-only routes: no placeholder authorization endpoints ship in production.
 @Controller('policy-fixture')
@@ -52,6 +56,14 @@ class NoPolicyFixture {
 describe('exported authorization guards across module boundaries', () => {
   let app: INestApplication<App>;
   const me = vi.fn();
+  const companiesService = {
+    adminFindAll: vi.fn().mockResolvedValue({ data: [], meta: { total: 0 } }),
+    adminVerify: vi.fn().mockResolvedValue({ id: 'company-1' }),
+  };
+  const jobsService = {
+    adminFindAll: vi.fn().mockResolvedValue({ data: [], meta: { total: 0 } }),
+    adminModerate: vi.fn().mockResolvedValue({ id: 'job-1' }),
+  };
   beforeEach(async () => {
     me.mockReset().mockImplementation(async (token: string) => {
       if (token === 'Bearer revoked')
@@ -69,7 +81,16 @@ describe('exported authorization guards across module boundaries', () => {
     });
     const module = await Test.createTestingModule({
       imports: [AuthModule],
-      controllers: [PolicyFixture, NoPolicyFixture],
+      controllers: [
+        PolicyFixture,
+        NoPolicyFixture,
+        AdminCompaniesController,
+        AdminJobsController,
+      ],
+      providers: [
+        { provide: CompaniesService, useValue: companiesService },
+        { provide: JobsService, useValue: jobsService },
+      ],
     })
       .overrideProvider(SessionService)
       .useValue({ me })
@@ -123,4 +144,19 @@ describe('exported authorization guards across module boundaries', () => {
       .set('Authorization', 'Bearer ' + token)
       .expect(Number(status));
   });
+
+  it.each(['/admin/companies', '/admin/jobs'])(
+    'enforces ADMIN authorization on the actual route %s',
+    async (path) => {
+      await request(app.getHttpServer()).get(path).expect(401);
+      await request(app.getHttpServer())
+        .get(path)
+        .set('Authorization', 'Bearer EMPLOYER')
+        .expect(403);
+      await request(app.getHttpServer())
+        .get(path)
+        .set('Authorization', 'Bearer ADMIN')
+        .expect(200);
+    },
+  );
 });

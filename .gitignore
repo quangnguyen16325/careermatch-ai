@@ -24,3 +24,6 @@ services/ai/.pytest_cache/
 services/ai/.ruff_cache/
 services/ai/**/__pycache__/
 services/ai/**/*.pyc
+
+apps/web/test-results/
+apps/web/playwright-report/

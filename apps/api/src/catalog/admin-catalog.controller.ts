@@ -93,4 +93,16 @@ export class AdminCatalogController {
   ) {
     return this.catalogService.createSkill(admin.id, dto);
   }
+  @Patch('skills/:id')
+  @ApiOperation({ summary: 'Admin rename a standardized skill' })
+  updateSkill(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string, @Body() dto: CreateSkillDto) {
+    return this.catalogService.updateSkill(admin.id, id, dto);
+  }
+  @Delete('skills/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Admin delete an unused standardized skill' })
+  deleteSkill(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string) {
+    return this.catalogService.deleteSkill(admin.id, id);
+  }
+
 }

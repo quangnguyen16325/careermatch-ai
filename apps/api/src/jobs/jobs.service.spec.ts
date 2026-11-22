@@ -13,6 +13,10 @@ import {
   VerificationStatus,
 } from '../generated/prisma/enums.js';
 
+vi.mock('../database/database.service.js', () => ({
+  DatabaseService: class DatabaseService {},
+}));
+
 describe('JobsService', () => {
   let service: JobsService;
   let mockDb: {
@@ -351,7 +355,9 @@ describe('JobsService', () => {
         where: { jobId: 'job-1' },
       });
       expect(mockDb.client.jobSkill.createMany).toHaveBeenCalledWith({
-        data: [{ jobId: 'job-1', skillId: 'skill-1', required: true, weight: 2 }],
+        data: [
+          { jobId: 'job-1', skillId: 'skill-1', required: true, weight: 2 },
+        ],
       });
       expect(mockDb.client.auditLog.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -605,6 +611,23 @@ describe('JobsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('rejects a whitespace-only rejection reason before starting a transaction', async () => {
+      mockDb.client.job.findUnique.mockResolvedValue({
+        id: 'job-1',
+        status: JobStatus.PENDING_APPROVAL,
+        company: { employers: [{ userId: 'emp-1' }] },
+      });
+
+      await expect(
+        service.adminModerate('admin-1', 'job-1', {
+          status: JobStatus.REJECTED,
+          reason: '          ',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockDb.client.$transaction).not.toHaveBeenCalled();
+    });
+
     it('throws BadRequestException if transition is invalid', async () => {
       mockDb.client.job.findUnique.mockResolvedValue({
         id: 'job-1',
@@ -653,6 +676,45 @@ describe('JobsService', () => {
           type: NotificationType.JOB_APPROVED,
         }),
       });
+    });
+
+    it('allows Admin to close a published job and records the moderation action', async () => {
+      const publishedAt = new Date('2026-01-10T00:00:00.000Z');
+      mockDb.client.job.findUnique.mockResolvedValue({
+        id: 'job-1',
+        title: 'Backend Engineer',
+        status: JobStatus.PUBLISHED,
+        publishedAt,
+        companyId: 'comp-1',
+        company: { employers: [{ userId: 'emp-user-1' }] },
+      });
+      mockDb.client.job.findUniqueOrThrow.mockResolvedValue({
+        id: 'job-1',
+        status: JobStatus.CLOSED,
+        publishedAt,
+      });
+
+      const result = await service.adminModerate('admin-1', 'job-1', {
+        status: JobStatus.CLOSED,
+      });
+
+      expect(result.status).toBe(JobStatus.CLOSED);
+      expect(mockDb.client.job.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'job-1', status: JobStatus.PUBLISHED },
+          data: expect.objectContaining({
+            status: JobStatus.CLOSED,
+            publishedAt,
+          }),
+        }),
+      );
+      expect(mockDb.client.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          actorId: 'admin-1',
+          action: 'JOB_CLOSED',
+        }),
+      });
+      expect(mockDb.client.notification.create).not.toHaveBeenCalled();
     });
 
     it('rejects job with reason and notifies employers', async () => {
@@ -785,7 +847,10 @@ describe('JobsService', () => {
 
     it('throws ConflictException if job is already saved', async () => {
       mockDb.client.studentProfile.findUnique.mockResolvedValue(mockStudent);
-      mockDb.client.job.findFirst.mockResolvedValue({ id: 'job-1', status: JobStatus.PUBLISHED });
+      mockDb.client.job.findFirst.mockResolvedValue({
+        id: 'job-1',
+        status: JobStatus.PUBLISHED,
+      });
       mockDb.client.savedJob.findUnique.mockResolvedValue({
         studentId: 'student-1',
         jobId: 'job-1',
@@ -798,7 +863,10 @@ describe('JobsService', () => {
 
     it('saves a published job successfully', async () => {
       mockDb.client.studentProfile.findUnique.mockResolvedValue(mockStudent);
-      mockDb.client.job.findFirst.mockResolvedValue({ id: 'job-1', status: JobStatus.PUBLISHED });
+      mockDb.client.job.findFirst.mockResolvedValue({
+        id: 'job-1',
+        status: JobStatus.PUBLISHED,
+      });
       mockDb.client.savedJob.findUnique.mockResolvedValue(null);
 
       const result = await service.saveJob('user-student-1', 'job-1');
@@ -836,9 +904,9 @@ describe('JobsService', () => {
       mockDb.client.studentProfile.findUnique.mockResolvedValue(mockStudent);
       mockDb.client.savedJob.findUnique.mockResolvedValue(null);
 
-      await expect(service.unsaveJob('user-student-1', 'job-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.unsaveJob('user-student-1', 'job-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('returns paginated saved jobs for student', async () => {
@@ -863,7 +931,10 @@ describe('JobsService', () => {
 
     it('checks if a job is saved', async () => {
       mockDb.client.studentProfile.findUnique.mockResolvedValue(mockStudent);
-      mockDb.client.savedJob.findUnique.mockResolvedValue({ studentId: 'student-1', jobId: 'job-1' });
+      mockDb.client.savedJob.findUnique.mockResolvedValue({
+        studentId: 'student-1',
+        jobId: 'job-1',
+      });
 
       const result = await service.isJobSaved('user-student-1', 'job-1');
       expect(result.isSaved).toBe(true);
