@@ -38,6 +38,26 @@ describe("catalogApi", () => {
     );
   });
 
+  it("loads categories directly, including linked-job counts", async () => {
+    const response = [
+      {
+        id: "category-1",
+        name: "Engineering",
+        description: null,
+        _count: { jobs: 4 },
+      },
+    ];
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockResolvedValueOnce(jsonResponse(response));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(catalogApi.listCategories()).resolves.toEqual(response);
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/categories$/);
+  });
+
   it("uses only implemented skill creation and category CRUD routes", async () => {
     const fetchMock = vi
       .fn()
@@ -141,5 +161,41 @@ describe("catalogApi", () => {
       code,
       message,
     } satisfies Partial<CatalogRequestError>);
+  });
+
+  it.each([
+    [401, "Your session has expired. Sign in again to continue."],
+    [403, "You do not have permission to manage catalog items."],
+    [500, "The catalog service is unavailable. Try again later."],
+  ])(
+    "returns a safe user-facing message for HTTP %s",
+    async (status, message) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+        )
+        .mockResolvedValueOnce(
+          jsonResponse({ message: "database password leaked?" }, status),
+        );
+      vi.stubGlobal("fetch", fetchMock);
+      await expect(catalogApi.listCategories()).rejects.toMatchObject({
+        status,
+        message,
+      });
+    },
+  );
+
+  it("reports network failure without exposing low-level details", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockRejectedValueOnce(new Error("socket path and host details"));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(catalogApi.listCategories()).rejects.toMatchObject({
+      message: "Could not connect to the catalog service.",
+    });
   });
 });
