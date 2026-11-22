@@ -25,7 +25,7 @@ import type { Request, Response } from 'express';
 import { LoginDto } from './session.dto.js';
 import { SessionService } from './session.service.js';
 import { RegistrationFilter } from './registration.filter.js';
-import { SessionRateGuard } from './registration.guard.js';
+import { RefreshRateGuard, SessionRateGuard } from './registration.guard.js';
 import { AuthGuard } from '../common/guards/auth.guard.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator.js';
@@ -124,7 +124,7 @@ export class SessionController {
   @Post('refresh')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(SessionRateGuard)
+  @UseGuards(RefreshRateGuard)
   @ApiOperation({
     summary: 'Rotate refresh cookie; requires configured Origin and no body',
   })

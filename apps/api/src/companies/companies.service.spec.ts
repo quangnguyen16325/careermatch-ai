@@ -11,6 +11,10 @@ import {
   VerificationStatus,
 } from '../generated/prisma/enums.js';
 
+vi.mock('../database/database.service.js', () => ({
+  DatabaseService: class DatabaseService {},
+}));
+
 describe('CompaniesService', () => {
   let service: CompaniesService;
   let mockDb: {
@@ -346,6 +350,23 @@ describe('CompaniesService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('rejects a whitespace-only rejection reason before starting a transaction', async () => {
+      mockDb.client.company.findUnique.mockResolvedValue({
+        id: 'comp-1',
+        verificationStatus: VerificationStatus.PENDING,
+        employers: [{ userId: 'user-emp-1' }],
+      });
+
+      await expect(
+        service.adminVerify('admin-1', 'comp-1', {
+          status: VerificationStatus.REJECTED,
+          reason: '          ',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockDb.client.$transaction).not.toHaveBeenCalled();
+    });
+
     it('throws BadRequestException on invalid state transition', async () => {
       mockDb.client.company.findUnique.mockResolvedValue({
         id: 'comp-1',
@@ -359,6 +380,24 @@ describe('CompaniesService', () => {
           status: VerificationStatus.VERIFIED,
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects a stale decision when the company status changes concurrently', async () => {
+      mockDb.client.company.findUnique.mockResolvedValue({
+        id: 'comp-1',
+        verificationStatus: VerificationStatus.PENDING,
+        employers: [{ userId: 'user-emp-1' }],
+      });
+      mockDb.client.company.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.adminVerify('admin-1', 'comp-1', {
+          status: VerificationStatus.VERIFIED,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockDb.client.auditLog.create).not.toHaveBeenCalled();
+      expect(mockDb.client.notification.create).not.toHaveBeenCalled();
     });
 
     it('verifies company, sets verifiedAt, logs audit, and creates notification', async () => {

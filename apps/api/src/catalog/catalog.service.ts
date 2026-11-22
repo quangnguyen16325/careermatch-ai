@@ -250,4 +250,34 @@ export class CatalogService {
       return skill;
     });
   }
+  async updateSkill(adminUserId: string, id: string, dto: CreateSkillDto) {
+    try {
+      return await this.db.client.$transaction(async tx => {
+        const skill = await tx.skill.update({where:{id},data:{name:dto.name.trim(),normalizedName:dto.name.trim().toLowerCase()}});
+        await tx.auditLog.create({data:{actorId:adminUserId,action:'SKILL_UPDATED',entity:'Skill',entityId:id,metadata:{name:skill.name}}});
+        return skill;
+      });
+    } catch(error) {
+      const code = (error as {code?:string}).code;
+      if (code === 'P2002') throw new ConflictException({code:'SKILL_NAME_EXISTS'});
+      if (code === 'P2025') throw new NotFoundException({code:'SKILL_NOT_FOUND'});
+      throw error;
+    }
+  }
+  async deleteSkill(adminUserId: string, id: string) {
+    try {
+      return await this.db.client.$transaction(async tx => {
+        // Restrictive foreign keys reject concurrent references and preserve related records.
+        const skill = await tx.skill.delete({where:{id}});
+        await tx.auditLog.create({data:{actorId:adminUserId,action:'SKILL_DELETED',entity:'Skill',entityId:id,metadata:{name:skill.name}}});
+        return {success:true};
+      });
+    } catch(error) {
+      const code = (error as {code?:string}).code;
+      if (code === 'P2003') throw new BadRequestException({code:'SKILL_IN_USE'});
+      if (code === 'P2025') throw new NotFoundException({code:'SKILL_NOT_FOUND'});
+      throw error;
+    }
+  }
+
 }
