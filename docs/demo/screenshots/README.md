@@ -1,36 +1,31 @@
-# CM-080 Screenshot Evidence Manifest
+# CM-080 screenshot evidence
 
-## Capture status
+Captured and reviewed on 2026-11-22 using Chromium against the **built Nginx frontend**, NestJS and an isolated PostgreSQL demo database. These are actual rendered screenshots, not mockups. Exact timestamp, environment and filenames are in [capture-manifest.json](capture-manifest.json).
 
-**No screenshots have been captured or visually verified for this package.** The current execution environment has no browser automation or interactive browser capture tool. Do not treat this manifest, the walkthrough, or source inspection as visual QA evidence.
+Desktop captures use 1440×1000; mobile captures use 390×844. Job-editor captures target the form element so the validation messages and controls remain visible. Candidate detail captures show the visible portion of a scrollable modal. All captured views were checked for JavaScript errors and horizontal document overflow. A contact-sheet review covered all 21 captures; detailed review included mobile candidate detail and desktop validation.
 
-Store future reviewed captures in this directory only after a human or browser runner has actually captured and inspected them. Do not commit credentials, session cookies, real personal data, or unreviewed browser state.
+## API-backed screens
 
-## Capture checklist
+- Company profile and job management: [desktop](employer-company-jobs-desktop.png), [mobile](employer-company-jobs-mobile.png).
+- Actual job-editor field validation: [desktop](job-editor-validation-desktop.png), [mobile](job-editor-validation-mobile.png).
+- Applicant list and advisory persisted match evidence: [desktop](applicant-ranking-desktop.png), [mobile](applicant-ranking-mobile.png).
+- Authorized candidate profile, history and supplied evidence: [desktop](candidate-detail-desktop.png), [mobile](candidate-detail-mobile.png). No unrelated private CV is exposed.
+- Interview schedule, candidate response and human-outcome workspace: [desktop](interviews-desktop.png), [mobile](interviews-mobile.png).
+- Company verification queue: [desktop](company-verification-desktop.png), [mobile](company-verification-mobile.png).
+- Job moderation queue: [desktop](job-moderation-desktop.png), [mobile](job-moderation-mobile.png).
+- Skill CRUD/search: [desktop](skill-catalog-desktop.png), [mobile](skill-catalog-mobile.png).
+- Career-category administration: [desktop](career-categories-desktop.png).
 
-| Evidence ID | Screen / state                                                       | Route              | Suggested viewport | Status       | File | Browser / date | Review notes                                             |
-| ----------- | -------------------------------------------------------------------- | ------------------ | ------------------ | ------------ | ---- | -------------- | -------------------------------------------------------- |
-| SS-01       | Employer Company Profile                                             | `/employer.html`   | 1280×800, 375×812  | NOT CAPTURED | —    | —              | Include a field validation state if safely reproducible. |
-| SS-02       | Employer Job Management list                                         | `/employer.html`   | 1280×800, 375×812  | NOT CAPTURED | —    | —              | Check list and responsive overflow.                      |
-| SS-03       | Employer Job Editor validation                                       | `/employer.html`   | 1280×800, 375×812  | NOT CAPTURED | —    | —              | No claim of API persistence.                             |
-| SS-04       | Candidate list filters                                               | `/candidates.html` | 1280×800, 375×812  | NOT CAPTURED | —    | —              | Keep candidate contact fields out of capture.            |
-| SS-05       | Candidate details                                                    | `/candidates.html` | 1280×800, 375×812  | NOT CAPTURED | —    | —              | Use synthetic fixture only; inspect for personal data.   |
-| SS-06       | Admin Dashboard and section navigation                               | `/admin.html`      | 1280×800, 375×812  | NOT CAPTURED | —    | —              | Dashboard values are preview data.                       |
-| SS-07       | Employer verification preview / reason validation                    | `/admin.html`      | 1280×800, 375×812  | NOT CAPTURED | —    | —              | Do not present as an API decision.                       |
-| SS-08       | Job moderation and report details preview                            | `/admin.html`      | 1280×800, 375×812  | NOT CAPTURED | —    | —              | Do not expose real user content.                         |
-| SS-09       | Protected layout loading / unauthenticated / forbidden / unavailable | restricted routes  | 1280×800, 375×812  | NOT CAPTURED | —    | —              | Capture only states actually reproduced.                 |
+## Preview-only screens
 
-## Manual capture and review steps
+- [Account-management preview](accounts-preview-desktop.png).
+- [Report-triage/analytics preview](reports-preview-desktop.png).
 
-1. Start the local stack using the documented development or Docker setup; use a disposable local environment.
-2. Sign in through the supported local authentication flow. The frontend does not provide a login page. Use an Employer session for Employer routes and an Admin session for `/admin.html`.
-3. Open each route, set the viewport listed above, and capture the actual rendered screen. Capture validation/error states only when they occur through real UI interaction.
-4. Review each image at full resolution for clipping, horizontal overflow, unreadable text, unexpected loading/error state, real personal information, tokens, cookies, or secrets.
-5. Save approved images using the evidence ID as a filename (for example `SS-01-employer-profile-desktop.png`), then update the manifest's status, path, browser/date, and observations.
-6. Mark an item **CAPTURED AND REVIEWED** only after the image exists and a reviewer has inspected it. Record viewport and any limitations; never infer visual success from a successful build.
+These two images show frontend fixture/preview behavior and do not prove server persistence, account suspension or production analytics.
 
-## Evidence interpretation
+## Access states
 
-- Source review and automated tests do not prove the rendered layout at a viewport size.
-- Protected-layout behavior depends on a valid local session and reachable auth API; do not fabricate 401/403/network states.
-- Business actions in the documented Employer/Admin screens are largely mock/preview on the recorded base. Captures prove only what the UI displayed, not that a server mutation occurred.
+- [Anonymous session requires sign-in](guard-unauthenticated.png).
+- [Employer denied access to Admin workspace](guard-forbidden.png).
+
+All records shown are seeded synthetic demo accounts or identified preview fixtures. Images contain no login response, bearer token, refresh cookie or CV storage key. Screenshots establish rendered state; actual mutation persistence, race protection and authorization are verified separately by [CM-079 tests](../../qa/cm-079-test-execution-report.md).

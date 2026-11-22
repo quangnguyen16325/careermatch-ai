@@ -1,0 +1,38 @@
+{
+  "capturedAt": "2026-11-22T14:25:15.169Z",
+  "baseURL": "http://localhost:15169",
+  "environment": "Built Nginx frontend, NestJS and isolated PostgreSQL; synthetic demo records",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "files": [
+    "guard-unauthenticated.png",
+    "guard-forbidden.png",
+    "employer-company-jobs-desktop.png",
+    "employer-company-jobs-mobile.png",
+    "job-editor-validation-desktop.png",
+    "job-editor-validation-mobile.png",
+    "applicant-ranking-desktop.png",
+    "applicant-ranking-mobile.png",
+    "candidate-detail-desktop.png",
+    "candidate-detail-mobile.png",
+    "interviews-desktop.png",
+    "interviews-mobile.png",
+    "company-verification-desktop.png",
+    "company-verification-mobile.png",
+    "job-moderation-desktop.png",
+    "job-moderation-mobile.png",
+    "skill-catalog-desktop.png",
+    "skill-catalog-mobile.png",
+    "career-categories-desktop.png",
+    "accounts-preview-desktop.png",
+    "reports-preview-desktop.png"
+  ]
+}
