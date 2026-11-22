@@ -8,10 +8,10 @@ export type ApplicationRecord = {
  id:string;jobId:string;status:string;submittedAt:string;coverLetter:string|null;
  student:{id:string;fullName:string;headline:string|null;biography:string|null;location:string|null;user:{email:string};skills:{skill:{name:string}}[];matches?:MatchRecord[]};
  job:{id:string;title:string};
- history:{id:string;toStatus:string;fromStatus:string|null;note:string|null;reason?:string|null;createdAt:string;changedBy:string|null}[];
+ history:{id:string;toStatus:string;fromStatus:string|null;note?:string|null;reason?:string|null;createdAt:string;changedById:string}[];
  interviews:InterviewRecord[];
 };
-export type InterviewRecord = {id:string;applicationId:string;scheduledAt:string;durationMin:number;meetingUrl:string|null;location:string|null;notes:string|null;status:"PROPOSED"|"ACCEPTED"|"DECLINED"|"COMPLETED"|"CANCELLED";respondedAt:string|null;declineReason:string|null;createdAt:string};
+export type InterviewRecord = {id:string;applicationId:string;scheduledAt:string;durationMin:number;meetingUrl:string|null;location:string|null;notes:string|null;status:"PROPOSED"|"ACCEPTED"|"DECLINED"|"COMPLETED"|"CANCELLED";respondedAt?:string|null;declineReason?:string|null;createdAt:string;updatedAt:string};
 export async function recruitmentRequest<T>(path:string, init:RequestInit={}):Promise<T> {
  const token=await getWorkspaceAccessToken();
  let response:Response;

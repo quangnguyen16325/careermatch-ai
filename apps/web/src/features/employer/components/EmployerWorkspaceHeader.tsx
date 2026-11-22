@@ -12,6 +12,7 @@ const employerNavigation: readonly WorkspaceNavigationItem[] = [
   { id: "company", label: "Company & jobs", href: "/employer.html" },
   { id: "candidates", label: "Candidates", href: "/candidates.html" },
   { id: "applicants", label: "Applicant ranking", href: "/applicants.html" },
+  { id: "interviews", label: "Interviews", href: "/interviews.html" },
 ];
 
 type EmployerWorkspaceHeaderProps = {
@@ -19,7 +20,7 @@ type EmployerWorkspaceHeaderProps = {
 };
 
 function EmployerWorkspaceHeader({
-  companyName = "Northstar Labs",
+  companyName = "Your company",
 }: EmployerWorkspaceHeaderProps) {
   const activeItem = getActiveNavigationItem(
     window.location.pathname,
