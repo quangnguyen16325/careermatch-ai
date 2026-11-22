@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ChevronLeft,
@@ -17,6 +17,7 @@ import {
   paginateApplicants,
   type ApplicantListFilters,
 } from "./applicantListUtils";
+import { LatestRequestGate } from "./requestGate";
 import type {
   Applicant,
   ApplicantDataState,
@@ -47,6 +48,7 @@ function ApplicantRankingPage() {
     sort: "newest",
   });
   const [page, setPage] = useState(1);
+  const requestGate = useRef(new LatestRequestGate());
 
   const fetchApplicants = useCallback(async (): Promise<
     ApplicantDataState<ApplicantListResult>
@@ -71,8 +73,10 @@ function ApplicantRankingPage() {
   }, []);
 
   const loadApplicants = useCallback(async () => {
+    const requestId = requestGate.current.begin();
     setState({ status: "loading" });
-    setState(await fetchApplicants());
+    const result = await fetchApplicants();
+    if (requestGate.current.isCurrent(requestId)) setState(result);
   }, [fetchApplicants]);
 
   const filteredApplicants = useMemo(
@@ -90,12 +94,13 @@ function ApplicantRankingPage() {
   }
 
   useEffect(() => {
-    let active = true;
+    const gate = requestGate.current;
+    const requestId = gate.begin();
     void fetchApplicants().then((result) => {
-      if (active) setState(result);
+      if (gate.isCurrent(requestId)) setState(result);
     });
     return () => {
-      active = false;
+      gate.invalidate();
     };
   }, [fetchApplicants]);
 
@@ -111,7 +116,10 @@ function ApplicantRankingPage() {
       ) : null}
       {state.status === "error" ? (
         <Card className="flex flex-col items-start gap-3" role="alert">
-          <p className="flex items-center gap-2 text-sm text-rose-800">
+          <p
+            aria-live="assertive"
+            className="flex items-center gap-2 text-sm text-rose-800"
+          >
             <AlertCircle aria-hidden="true" size={18} />
             {state.message}
           </p>
