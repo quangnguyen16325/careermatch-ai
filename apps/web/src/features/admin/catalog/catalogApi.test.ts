@@ -1,0 +1,116 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CatalogRequestError, catalogApi } from "./catalogApi";
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("catalogApi", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("refreshes the session and searches skills with the backend query contract", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([{ id: "id-1", name: "TypeScript" }]),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(catalogApi.listSkills(" Type Script ")).resolves.toEqual([
+      { id: "id-1", name: "TypeScript" },
+    ]);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      expect.stringMatching(/\/auth\/refresh$/),
+      expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      expect.stringMatching(/\/skills\?search=Type%20Script&limit=100$/),
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer token" }),
+      }),
+    );
+  });
+
+  it("uses only implemented skill creation and category CRUD routes", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ id: "skill-1", name: "Rust" }, 201))
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ id: "cat-1", name: "AI", description: null }, 201),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ id: "cat-1", name: "AI/ML", description: null }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          message: "Category deleted successfully",
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    await catalogApi.createSkill({ name: "Rust" });
+    await catalogApi.createCategory({ name: "AI" });
+    await catalogApi.updateCategory("cat-1", { name: "AI/ML" });
+    await catalogApi.deleteCategory("cat-1");
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/admin\/skills$/);
+    expect(fetchMock.mock.calls[3][0]).toMatch(/\/admin\/categories$/);
+    expect(fetchMock.mock.calls[5][0]).toMatch(/\/admin\/categories\/cat-1$/);
+    expect(fetchMock.mock.calls[7][0]).toMatch(/\/admin\/categories\/cat-1$/);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/admin\/skills$/),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ name: "Rust" }),
+      }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/admin\/categories\/cat-1$/),
+      expect.objectContaining({ method: "PATCH" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/admin\/categories\/cat-1$/),
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("maps duplicate names to safe actionable errors", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { code: "SKILL_NAME_EXISTS", message: "internal detail" },
+          409,
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      catalogApi.createSkill({ name: "React" }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: "SKILL_NAME_EXISTS",
+      message: "A skill with this name already exists.",
+    } satisfies Partial<CatalogRequestError>);
+  });
+});
