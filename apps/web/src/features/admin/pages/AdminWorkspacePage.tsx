@@ -1,3 +1,5 @@
+import { SkillCatalogPage } from "./SkillCatalogPage";
+import { CareerCategoriesPage } from "./CareerCategoriesPage";
 import { useState, type ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AdminNotice } from "../components/AdminNotice";
@@ -161,6 +163,8 @@ function AdminWorkspacePage({
         />
       );
       break;
+    case "Skills": section = <SkillCatalogPage />; break;
+    case "Career categories": section = <CareerCategoriesPage />; break;
     default:
       section = (
         <AdminDashboard

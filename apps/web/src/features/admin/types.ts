@@ -4,7 +4,9 @@ export type AdminSection =
   | "Employers"
   | "Company verification"
   | "Job moderation"
-  | "Reports";
+  | "Reports"
+  | "Skills"
+  | "Career categories";
 
 export type AdminRole = "Student" | "Employer" | "Admin";
 export type AccountStatus = "Active" | "Suspended" | "Pending";
