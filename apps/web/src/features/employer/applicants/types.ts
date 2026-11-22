@@ -38,6 +38,6 @@ export type ApplicantListResult = {
 
 export type ApplicantDataState<T> =
   | { status: "loading" }
-  | { status: "success"; data: T; source: "development-fixture" }
-  | { status: "empty"; source: "development-fixture" }
+  | { status: "success"; data: T; source: "development-fixture" | "backend" }
+  | { status: "empty"; source: "development-fixture" | "backend" }
   | { status: "error"; message: string };

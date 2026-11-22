@@ -1,3 +1,4 @@
+import { listEmployerJobs } from "../job-management/jobManagementApi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -11,7 +12,7 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
-import { UnavailableApplicantDataSource } from "./applicantDataSource";
+import { BackendApplicantDataSource } from "./applicantDataSource";
 import {
   filterApplicants,
   paginateApplicants,
@@ -24,11 +25,7 @@ import type {
   ApplicantListResult,
 } from "./types";
 
-const applicantSourcePromise = import.meta.env.DEV
-  ? import("./developmentApplicantDataSource").then(
-      (module) => module.developmentApplicantDataSource,
-    )
-  : Promise.resolve(new UnavailableApplicantDataSource());
+const applicantSourcePromise = Promise.resolve(new BackendApplicantDataSource());
 const pageSize = 8;
 const statuses = [
   "all",
@@ -42,6 +39,18 @@ const statuses = [
 ] as const;
 
 function ApplicantRankingPage() {
+  const [jobId,setJobId]=useState(new URLSearchParams(window.location.search).get("jobId") || "");
+  const [jobOptions,setJobOptions]=useState<{id:string;title:string}[]>([]);
+  const [jobsError,setJobsError]=useState("");
+  useEffect(() => {
+    let active=true;
+    void (async () => {
+      const all:{id:string;title:string}[]=[];let pages=1;
+      for(let page=1;page<=pages;page++){const result=await listEmployerJobs({page,pageSize:100});all.push(...result.data);pages=result.meta.totalPages;}
+      if(active){setJobOptions(all);setJobId(current => current || all[0]?.id || "");}
+    })().catch(()=>{if(active)setJobsError("Could not load your jobs. Reload this page to retry.");});
+    return()=>{active=false;};
+  },[]);
   const [state, setState] = useState<ApplicantDataState<ApplicantListResult>>({
     status: "loading",
   });
@@ -58,15 +67,16 @@ function ApplicantRankingPage() {
     ApplicantDataState<ApplicantListResult>
   > => {
     try {
+      if (!jobId) return {status:"empty",source:"backend"};
       const applicantSource = await applicantSourcePromise;
-      const result = await applicantSource.listForJob("dev-job-backend");
+      const result = await applicantSource.listForJob(jobId);
       if (!result || result.applicants.length === 0) {
-        return { status: "empty", source: "development-fixture" };
+        return { status: "empty", source: "backend" };
       }
       return {
         status: "success",
         data: result,
-        source: "development-fixture",
+        source: "backend",
       };
     } catch (error) {
       return {
@@ -75,7 +85,7 @@ function ApplicantRankingPage() {
           error instanceof Error ? error.message : "Unable to load applicants.",
       };
     }
-  }, []);
+  }, [jobId]);
 
   const loadApplicants = useCallback(async () => {
     const requestId = requestGate.current.begin();
@@ -116,6 +126,12 @@ function ApplicantRankingPage() {
         title="Applicants and ranking"
         description="Review applicants for a specific job. Ranking information is shown only when supplied by the selected data source."
       />
+      <label className="block text-sm font-semibold">Select job
+        <select className="ml-3 rounded-xl border border-slate-300 p-3" value={jobId} onChange={event => {setJobId(event.target.value);setPage(1);}}>
+          <option value="">Choose a job</option>{jobOptions.map(job=><option key={job.id} value={job.id}>{job.title}</option>)}
+        </select>
+      </label>
+      {jobsError ? <p role="alert">{jobsError}</p> : null}
       {state.status === "loading" ? (
         <Card role="status">Loading applicant list…</Card>
       ) : null}
@@ -151,9 +167,7 @@ function ApplicantRankingPage() {
           className="space-y-4"
         >
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            <strong>Development preview.</strong> The records and ranking
-            details on this page are fixtures, not employer or candidate data
-            from the backend.
+            <strong>Human review required.</strong> Scores and evidence are supplied by the backend and do not determine hiring decisions. No score is shown when no match has been calculated.
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -172,7 +186,7 @@ function ApplicantRankingPage() {
                 Applicant list
               </h2>
               <p className="text-sm text-slate-600">
-                {filteredApplicants.length} development sample records match
+                {filteredApplicants.length} applicants match
                 filters
               </p>
             </div>
@@ -371,7 +385,7 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
         {applicant.rankingEvidence ? (
           <details className="mt-3 max-w-md text-left sm:ml-auto">
             <summary className="min-h-11 cursor-pointer rounded-lg py-2 text-sm font-medium text-emerald-800 underline decoration-emerald-300 underline-offset-4 focus-visible:outline-2 focus-visible:outline-emerald-700">
-              View ranking evidence (development sample)
+              View ranking evidence
             </summary>
             <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-sm">
               <p className="font-medium text-slate-800">Matched skills</p>
