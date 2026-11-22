@@ -43,6 +43,7 @@ describe("listEmployerJobs", () => {
       .mockResolvedValueOnce(
         response({ accessToken: "access", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
       .mockResolvedValueOnce(
         response({
           data: [job],
@@ -65,7 +66,7 @@ describe("listEmployerJobs", () => {
       expect.objectContaining({ credentials: "include", method: "POST" }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       expect.stringMatching(
         /\/jobs\/my\?page=2&pageSize=10&search=engineer&status=PUBLISHED$/,
       ),
@@ -81,6 +82,7 @@ describe("listEmployerJobs", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(
           response({ data: [job], meta: { page: "one" } }),
         ),
@@ -98,6 +100,7 @@ describe("listEmployerJobs", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(
           response({
             data: [],
@@ -119,6 +122,7 @@ describe("listEmployerJobs", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(
           response({
             data: [{ ...job, skills: [{}] }],
@@ -139,6 +143,7 @@ describe("listEmployerJobs", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(
           response({ message: "sensitive internal details" }, 403),
         ),
@@ -169,6 +174,7 @@ describe("listEmployerJobs", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockRejectedValueOnce(new TypeError("network unreachable")),
     );
     await expect(listEmployerJobs()).rejects.toMatchObject({
@@ -185,6 +191,7 @@ describe("closeEmployerJob", () => {
       .mockResolvedValueOnce(
         response({ accessToken: "access", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
       .mockResolvedValueOnce(response(closedJob));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -193,7 +200,7 @@ describe("closeEmployerJob", () => {
       status: "CLOSED",
     });
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       expect.stringMatching(/\/jobs\/job-1\/close$/),
       expect.objectContaining({
         method: "POST",
@@ -219,6 +226,7 @@ describe("closeEmployerJob", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(
           response({ code: "INVALID_STATE_TRANSITION" }, 400),
         ),
@@ -238,6 +246,7 @@ describe("closeEmployerJob", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(response(job)),
     );
     await expect(closeEmployerJob("job-1")).rejects.toMatchObject({
@@ -258,6 +267,7 @@ describe("performEmployerJobAction", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(response({ ...job, status }));
       vi.stubGlobal("fetch", fetchMock);
       await expect(
@@ -277,6 +287,7 @@ describe("performEmployerJobAction", () => {
       .mockResolvedValueOnce(
         response({ accessToken: "access", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
       .mockResolvedValueOnce(
         response({ success: true, message: "Draft job deleted successfully" }),
       );
@@ -285,7 +296,7 @@ describe("performEmployerJobAction", () => {
       performEmployerJobAction("job-1", "delete"),
     ).resolves.toBeNull();
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       expect.stringMatching(/\/jobs\/job-1$/),
       expect.objectContaining({ method: "DELETE" }),
     );
@@ -310,6 +321,7 @@ describe("performEmployerJobAction", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(response({ ...job, status: "DRAFT" })),
     );
     await expect(
@@ -327,6 +339,7 @@ describe("performEmployerJobAction", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(
           response({ code: "INVALID_STATE_TRANSITION" }, 400),
         ),
@@ -348,6 +361,7 @@ describe("performEmployerJobAction", () => {
         .mockResolvedValueOnce(
           response({ accessToken: "access", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(response({ role: "EMPLOYER" }))
         .mockResolvedValueOnce(response({ code: "COMPANY_NOT_VERIFIED" }, 403)),
     );
     await expect(
