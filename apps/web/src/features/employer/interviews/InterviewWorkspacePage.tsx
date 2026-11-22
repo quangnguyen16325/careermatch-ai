@@ -27,6 +27,7 @@ import type {
 import { SubmissionGate } from "./submissionGate";
 import { validateInterviewInvitation } from "./validation";
 import type { InvitationErrors } from "./validation";
+import { getCandidateResponseView } from "./responseView";
 
 type InterviewWorkspace = {
   source: InterviewDataSource;
@@ -192,6 +193,7 @@ function InterviewWorkspacePage() {
 }
 
 function InterviewInvitationCard({ item }: { item: InterviewInvitation }) {
+  const response = getCandidateResponseView(item.response);
   return (
     <Card className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -216,6 +218,36 @@ function InterviewInvitationCard({ item }: { item: InterviewInvitation }) {
         {new Date(item.scheduledAt).toLocaleString()} · {item.durationMin}{" "}
         minutes
       </p>
+      <div className="border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-slate-700">
+            Candidate response
+          </span>
+          <StatusBadge
+            tone={
+              response.state === "responded"
+                ? response.label.startsWith("Accepted")
+                  ? "success"
+                  : "danger"
+                : response.state === "pending"
+                  ? "warning"
+                  : "neutral"
+            }
+          >
+            {response.label}
+          </StatusBadge>
+        </div>
+        {response.respondedAt ? (
+          <p className="mt-1 text-xs text-slate-600">
+            Response time: {response.respondedAt}
+          </p>
+        ) : null}
+        {response.declineReason ? (
+          <p className="mt-1 text-sm text-slate-600">
+            Reason supplied: {response.declineReason}
+          </p>
+        ) : null}
+      </div>
       <p className="text-xs text-slate-500">
         {item.source === "backend"
           ? "Backend record"
