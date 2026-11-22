@@ -71,6 +71,25 @@ The queue handles the documented `400` transition/reason errors, `401` unauthent
 
 Run the frontend checks from the repository root:
 
+Employer, candidate, and admin business screens use local mock data and frontend state. Their business actions are not persisted to backend APIs. The protected workspace shell does call the authentication API endpoints described above. There is no login UI or browser end-to-end coverage yet. The workspace session request verifies identity for presentation; server-side authorization remains mandatory for protected data and actions.
+
+## Admin report triage and analytics (CM-078)
+
+The Admin Reports section is available from `/admin.html` → **Reports**. It presents the local report preview as a responsive table on larger screens and cards on smaller screens. Admins can search report content, filter by status and reported item type, sort by submission date, and open a report detail dialog with its handling history.
+
+The preview workflow supports these status transitions:
+
+- `Open` → `Reviewing`
+- `Reviewing` → `Resolved` or `Dismissed`
+
+Starting a review accepts an optional note. Resolving or dismissing requires a decision note of at least 10 non-whitespace characters. The dialog asks for confirmation before applying the transition. Applying an action updates the in-memory preview list and handling history only; it does not persist to a server and the interface labels these changes as preview-only.
+
+The dashboard analytics are derived from the same report list used by triage. It shows total reports, counts by status, the processed rate, status distribution, and Job/Account target distribution. Processed means `Resolved` plus `Dismissed`; the displayed rate is rounded to the nearest whole percent of valid reports. Rows with unsupported status or target type are excluded from metrics, and invalid submission dates are omitted from the date series. Loading, empty, and error data states are distinct; current workspace data is mock preview data, not an API response.
+
+### CM-078 verification
+
+Run checks from the repository root:
+
 ```sh
 pnpm --filter web typecheck
 pnpm --filter web lint
@@ -79,3 +98,22 @@ pnpm --filter web build
 ```
 
 Vitest covers API request/response handling, rejection-reason boundaries, supported status transitions, errors, and aborted GET responses. The repository does not configure a browser E2E or React DOM interaction test environment. Before release, manually verify the queue at mobile and desktop widths, keyboard navigation and Escape/focus behavior in details/decision dialogs, confirmation/disable behavior while submitting, and decision refresh/retry against an Admin session and running API.
+
+Manual browser checklist (not covered by the current automated test setup):
+
+- **Desktop:** search by report ID, reason, target, or reporter; combine filters; change sort order; open/close details; exercise each permitted status transition and cancel/confirm dialogs.
+- **Tablet:** check that filters wrap, list controls remain reachable, and analytics cards/bars fit without clipping.
+- **Mobile:** check report cards, detail and action dialogs, focus/keyboard operation, and that no page-level horizontal overflow hides controls.
+- **All sizes:** verify empty data, no matching filters, and workspace loading/error presentations when those states are supplied.
+
+The repository has Vitest unit tests but no configured browser E2E or React DOM component-test environment. Responsive layout, focus behavior, and dialog cancellation therefore require manual browser verification. Once backend report and analytics APIs are available, replace the local preview source with the agreed API contract, handle server authorization/errors, and add integration coverage; do not treat the current frontend preview actions as persisted moderation.
+
+## Admin account management
+
+Open `/admin.html` and select **Users** to view the mock account list. Search matches account names and email addresses without case sensitivity. Role and account-status filters can be combined with the search, and **Reset filters** clears all criteria.
+
+Active accounts offer **Lock** and suspended accounts offer **Unlock**. Pending accounts cannot use either action. Both actions require a reason; whitespace is trimmed and an empty reason is rejected. The dialog identifies the account and shows validation or operation errors beside the reason field. Successful actions display a status announcement and add an item to the local admin activity list.
+
+These actions only update in-memory demo state. The success message explicitly says that no real account was changed, and a page reload restores the mock data. There is currently no account lock/unlock API endpoint or agreed API contract. The frontend can map operation errors such as `401` (session expired), `403` (insufficient permission), validation errors, and service failures if a future caller supplies them, but the demo action does not make an account API request; real authorization and these server responses are not verified here.
+
+Unit tests cover account search and filters, action-reason validation, permitted account states, demo success messages, operation error mapping, and leaving the account list unchanged for a failed result. Browser-based responsive, keyboard, and screen-reader behavior has not been verified because this frontend does not currently include a browser E2E or DOM component-test runner.
