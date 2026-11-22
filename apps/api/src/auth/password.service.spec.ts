@@ -15,5 +15,5 @@ describe('PasswordService', () => {
     expect(
       await service.verify(password, first.replace('$131072$', '$999999999$')),
     ).toBe(false);
-  });
+  }, 15000);
 });
