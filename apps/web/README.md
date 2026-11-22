@@ -51,3 +51,14 @@ On Windows, use `pnpm.cmd` as the command prefix. Tests use Vitest. There is cur
 ## Data and integration status
 
 Employer, candidate, and admin business screens use local mock data and frontend state. Their business actions are not persisted to backend APIs. The protected workspace shell does call the authentication API endpoints described above. There is no login UI or browser end-to-end coverage yet. The workspace session request verifies identity for presentation; server-side authorization remains mandatory for protected data and actions.
+
+## CM-079 workflow test status
+
+The CM-079 test plan and execution report are in `../../docs/qa/cm-079-workflow-test-plan.md` and `../../docs/qa/cm-079-test-execution-report.md`.
+
+- Company verification and Admin job moderation have API controllers/services and automated unit coverage. Nest/Supertest authorization tests exercise the actual Admin list routes with a mocked session service and mocked domain services; this is not a live database integration test.
+- Applicant review and interview scheduling do not have integrated Employer/Candidate API controllers or screens in the base used for CM-079. Recruitment transition helpers are unit tested, but they do not prove applicant or interview workflows.
+- Admin report handling is frontend mock/preview state in this base; there is no report API. It is not counted as API integration coverage.
+- `apps/web` has Vitest utility tests but no React DOM, Playwright, Cypress, or browser E2E harness. Responsive and visual browser workflows remain unverified.
+
+Run API unit tests with `pnpm --filter api test`, API E2E tests with `pnpm --filter api test:e2e` when the configured test environment is available, and frontend utility tests with `pnpm --filter web test`. Do not run database-backed workflow tests against a non-disposable database.
