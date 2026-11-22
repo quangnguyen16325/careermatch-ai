@@ -17,10 +17,12 @@ export function validateInterviewInvitation(
   const scheduledAt = new Date(input.scheduledAt);
   if (!input.scheduledAt || Number.isNaN(scheduledAt.getTime())) {
     errors.scheduledAt = "Enter a valid date and time.";
+  } else if (scheduledAt.getTime() < Date.now() + 60 * 60 * 1000) {
+    errors.scheduledAt = "Schedule the interview at least one hour from now.";
   }
 
-  if (!Number.isInteger(input.durationMin) || input.durationMin < 1) {
-    errors.durationMin = "Duration must be a positive whole number of minutes.";
+  if (!Number.isInteger(input.durationMin) || input.durationMin < 15 || input.durationMin > 180) {
+    errors.durationMin = "Duration must be a whole number between 15 and 180 minutes.";
   }
 
   if (input.meetingUrl) {
@@ -38,5 +40,7 @@ export function validateInterviewInvitation(
     }
   }
 
+  if ((input.location?.length || 0) > 500) errors.location = "Location must be at most 500 characters.";
+  if ((input.notes?.length || 0) > 2000) errors.notes = "Instructions must be at most 2000 characters.";
   return errors;
 }

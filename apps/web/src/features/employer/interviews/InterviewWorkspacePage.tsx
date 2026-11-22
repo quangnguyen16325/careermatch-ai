@@ -333,7 +333,7 @@ function HiringOutcomePanel({
         return true;
       } catch {
         setError(
-          "Outcome preview update failed. Your text is still available to retry.",
+          "The hiring outcome could not be confirmed. Reload before retrying.",
         );
         return false;
       } finally {
@@ -403,6 +403,7 @@ function HiringOutcomePanel({
           <label className="space-y-1 text-sm font-medium">
             Notes (optional)
             <textarea
+              maxLength={2000}
               className="min-h-20 w-full rounded-xl border border-slate-300 px-3 py-2 focus-visible:outline-2 focus-visible:outline-emerald-700"
               onChange={(event) => setNotes(event.target.value)}
               value={notes}
@@ -588,7 +589,8 @@ function InterviewInvitationForm({
             }
             aria-invalid={Boolean(errors.durationMin)}
             className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
-            min="1"
+            min="15"
+            max="180"
             onChange={(event) => {
               setDurationMin(event.target.value);
               setErrors((current) => ({ ...current, durationMin: undefined }));

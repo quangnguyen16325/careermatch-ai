@@ -8,12 +8,13 @@ describe("validateOutcomeDraft", () => {
     ).toHaveProperty("label");
   });
 
-  it("accepts a human-entered label without inferring a decision enum", () => {
+  it("accepts only backend-supported human decisions", () => {
     expect(
       validateOutcomeDraft({
-        label: "Continue to final discussion",
+        label: "ACCEPTED",
         notes: "",
       }),
     ).toEqual({});
+    expect(validateOutcomeDraft({label:"Continue discussion",notes:""})).toHaveProperty("label");
   });
 });

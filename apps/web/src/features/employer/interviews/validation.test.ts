@@ -4,7 +4,7 @@ import type { CreateInterviewInvitationInput } from "./types";
 
 const validInput: CreateInterviewInvitationInput = {
   applicationId: "dev-application-001",
-  scheduledAt: "2026-12-01T09:00:00.000Z",
+  scheduledAt: new Date(Date.now()+7200000).toISOString(),
   durationMin: 45,
   meetingUrl: null,
   location: null,
@@ -36,6 +36,10 @@ describe("validateInterviewInvitation", () => {
     });
   });
 
+  it("rejects past/near schedules and durations outside the backend range",()=>{
+    for(const durationMin of [1,14,181])expect(validateInterviewInvitation({...validInput,durationMin},[validInput.applicationId])).toHaveProperty("durationMin");
+    expect(validateInterviewInvitation({...validInput,scheduledAt:new Date().toISOString()},[validInput.applicationId])).toHaveProperty("scheduledAt");
+  });
   it("accepts optional location and URL absence, but rejects unsafe or malformed links", () => {
     expect(
       validateInterviewInvitation(
