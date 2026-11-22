@@ -17,6 +17,7 @@ describe("catalogApi", () => {
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockResolvedValueOnce(
         jsonResponse([{ id: "id-1", name: "TypeScript" }]),
       );
@@ -30,7 +31,7 @@ describe("catalogApi", () => {
       expect.objectContaining({ method: "POST", credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       expect.stringMatching(/\/skills\?search=Type%20Script&limit=100$/),
       expect.objectContaining({
         headers: expect.objectContaining({ Authorization: "Bearer token" }),
@@ -52,10 +53,11 @@ describe("catalogApi", () => {
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockResolvedValueOnce(jsonResponse(response));
     vi.stubGlobal("fetch", fetchMock);
     await expect(catalogApi.listCategories()).resolves.toEqual(response);
-    expect(fetchMock.mock.calls[1][0]).toMatch(/\/categories$/);
+    expect(fetchMock.mock.calls[2][0]).toMatch(/\/categories$/);
   });
 
   it("uses only implemented skill creation and category CRUD routes", async () => {
@@ -64,22 +66,26 @@ describe("catalogApi", () => {
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockResolvedValueOnce(jsonResponse({ id: "skill-1", name: "Rust" }, 201))
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockResolvedValueOnce(
         jsonResponse({ id: "cat-1", name: "AI", description: null }, 201),
       )
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockResolvedValueOnce(
         jsonResponse({ id: "cat-1", name: "AI/ML", description: null }),
       )
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockResolvedValueOnce(
         jsonResponse({
           success: true,
@@ -91,10 +97,10 @@ describe("catalogApi", () => {
     await catalogApi.createCategory({ name: "AI" });
     await catalogApi.updateCategory("cat-1", { name: "AI/ML" });
     await catalogApi.deleteCategory("cat-1");
-    expect(fetchMock.mock.calls[1][0]).toMatch(/\/admin\/skills$/);
-    expect(fetchMock.mock.calls[3][0]).toMatch(/\/admin\/categories$/);
-    expect(fetchMock.mock.calls[5][0]).toMatch(/\/admin\/categories\/cat-1$/);
-    expect(fetchMock.mock.calls[7][0]).toMatch(/\/admin\/categories\/cat-1$/);
+    expect(fetchMock.mock.calls[2][0]).toMatch(/\/admin\/skills$/);
+    expect(fetchMock.mock.calls[5][0]).toMatch(/\/admin\/categories$/);
+    expect(fetchMock.mock.calls[8][0]).toMatch(/\/admin\/categories\/cat-1$/);
+    expect(fetchMock.mock.calls[11][0]).toMatch(/\/admin\/categories\/cat-1$/);
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/admin\/skills$/),
       expect.objectContaining({
@@ -118,6 +124,7 @@ describe("catalogApi", () => {
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockResolvedValueOnce(
         jsonResponse(
           { code: "SKILL_NAME_EXISTS", message: "internal detail" },
@@ -152,6 +159,7 @@ describe("catalogApi", () => {
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockResolvedValueOnce(
         jsonResponse({ code, message: "internal error detail" }, status),
       );
@@ -175,6 +183,7 @@ describe("catalogApi", () => {
         .mockResolvedValueOnce(
           jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
         )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
         .mockResolvedValueOnce(
           jsonResponse({ message: "database password leaked?" }, status),
         );
@@ -192,6 +201,7 @@ describe("catalogApi", () => {
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "token", tokenType: "Bearer" }),
       )
+      .mockResolvedValueOnce(jsonResponse({role:"ADMIN"}))
       .mockRejectedValueOnce(new Error("socket path and host details"));
     vi.stubGlobal("fetch", fetchMock);
     await expect(catalogApi.listCategories()).rejects.toMatchObject({
