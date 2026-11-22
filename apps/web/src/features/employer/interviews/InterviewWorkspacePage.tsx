@@ -9,11 +9,13 @@ import { AlertTriangle, CalendarClock, RotateCw } from "lucide-react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
+import { Modal } from "../../../components/ui/Modal";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
 import {
   UnavailableInterviewDataSource,
+  UnavailableHiringOutcomeMutation,
   UnavailableInterviewInvitationMutation,
 } from "./interviewDataSource";
 import type {
@@ -22,16 +24,20 @@ import type {
   InterviewInvitation,
   InterviewInvitationMutation,
   InterviewDataSource,
+  HiringOutcomeMutation,
+  HumanHiringOutcome,
   PreviewMutationResult,
 } from "./types";
 import { SubmissionGate } from "./submissionGate";
 import { validateInterviewInvitation } from "./validation";
 import type { InvitationErrors } from "./validation";
 import { getCandidateResponseView } from "./responseView";
+import { validateOutcomeDraft } from "./outcomeValidation";
 
 type InterviewWorkspace = {
   source: InterviewDataSource;
   mutation: InterviewInvitationMutation;
+  outcomeMutation: HiringOutcomeMutation;
 };
 
 const workspacePromise: Promise<InterviewWorkspace> = import.meta.env.DEV
@@ -42,14 +48,17 @@ const workspacePromise: Promise<InterviewWorkspace> = import.meta.env.DEV
       const source = new sourceModule.DevelopmentInterviewDataSource(
         fixtureModule.developmentInterviewFixtures,
       );
+      const mutations = new sourceModule.DevelopmentInterviewMutations(source);
       return {
         source,
-        mutation: new sourceModule.DevelopmentInterviewMutations(source),
+        mutation: mutations,
+        outcomeMutation: mutations,
       };
     })
   : Promise.resolve({
       source: new UnavailableInterviewDataSource(),
       mutation: new UnavailableInterviewInvitationMutation(),
+      outcomeMutation: new UnavailableHiringOutcomeMutation(),
     });
 
 function InterviewWorkspacePage() {
@@ -123,6 +132,43 @@ function InterviewWorkspacePage() {
     return result === true;
   };
 
+  const recordOutcome = async (
+    interviewId: string,
+    outcome: HumanHiringOutcome,
+  ): Promise<PreviewMutationResult<HumanHiringOutcome>> => {
+    try {
+      const workspace = await workspacePromise;
+      const result = await workspace.outcomeMutation.record(
+        interviewId,
+        outcome,
+      );
+      if (result.ok) {
+        setState((current) =>
+          current.status === "success"
+            ? {
+                status: "success",
+                data: current.data.map((item) =>
+                  item.id === interviewId
+                    ? {
+                        ...item,
+                        outcome: result.value,
+                        source: "development-preview",
+                      }
+                    : item,
+                ),
+              }
+            : current,
+        );
+      }
+      return result;
+    } catch {
+      return {
+        ok: false,
+        message: "The preview outcome could not be updated.",
+      };
+    }
+  };
+
   return (
     <WorkspaceLayout className="space-y-6" header={<EmployerWorkspaceHeader />}>
       <PageHeader
@@ -173,7 +219,10 @@ function InterviewWorkspacePage() {
               Interview invitations
             </h2>
             {state.data.map((item) => (
-              <InterviewInvitationCard item={item} key={item.id} />
+              <div className="space-y-3" key={item.id}>
+                <InterviewInvitationCard item={item} />
+                <HiringOutcomePanel item={item} onRecord={recordOutcome} />
+              </div>
             ))}
           </section>
           <InterviewInvitationForm
@@ -253,6 +302,189 @@ function InterviewInvitationCard({ item }: { item: InterviewInvitation }) {
           ? "Backend record"
           : "Development preview fixture"}
       </p>
+    </Card>
+  );
+}
+
+function HiringOutcomePanel({
+  item,
+  onRecord,
+}: {
+  item: InterviewInvitation;
+  onRecord: (
+    interviewId: string,
+    outcome: HumanHiringOutcome,
+  ) => Promise<PreviewMutationResult<HumanHiringOutcome>>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [label, setLabel] = useState(item.outcome?.label ?? "");
+  const [notes, setNotes] = useState(item.outcome?.notes ?? "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<
+    import("./outcomeValidation").OutcomeErrors
+  >({});
+  const gate = useRef(new SubmissionGate());
+
+  const save = async () => {
+    const draft = { label, notes };
+    const nextErrors = validateOutcomeDraft(draft);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    const result = await gate.current.run(async () => {
+      setSaving(true);
+      setError("");
+      try {
+        const outcome: HumanHiringOutcome = {
+          label: draft.label.trim(),
+          notes: draft.notes.trim(),
+          recordedAt: new Date().toISOString(),
+          recordedBy: null,
+        };
+        const response = await onRecord(item.id, outcome);
+        if (!response.ok) {
+          setError(response.message);
+          return false;
+        }
+        setLabel(response.value.label);
+        setNotes(response.value.notes);
+        setConfirming(false);
+        setEditing(false);
+        setError(
+          "Development preview updated in memory only; outcome was not saved to a server.",
+        );
+        return true;
+      } catch {
+        setError(
+          "Outcome preview update failed. Your text is still available to retry.",
+        );
+        return false;
+      } finally {
+        setSaving(false);
+      }
+    });
+    if (result === null) return;
+  };
+
+  return (
+    <Card className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-semibold">Human-entered hiring outcome</h3>
+        {import.meta.env.DEV && !editing ? (
+          <Button onClick={() => setEditing(true)} variant="secondary">
+            {item.outcome ? "Edit preview outcome" : "Record preview outcome"}
+          </Button>
+        ) : null}
+      </div>
+      {item.outcome ? (
+        <div className="space-y-1 text-sm text-slate-700">
+          <p>
+            <strong>Outcome:</strong> {item.outcome.label}
+          </p>
+          {item.outcome.notes ? (
+            <p>
+              <strong>Notes:</strong> {item.outcome.notes}
+            </p>
+          ) : null}
+          <p className="text-xs text-slate-500">
+            {item.outcome.recordedBy ?? "Recorder not provided"} ·{" "}
+            {item.outcome.recordedAt
+              ? new Date(item.outcome.recordedAt).toLocaleString()
+              : "Time not provided"}
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm text-slate-600">
+          No hiring outcome was supplied.
+        </p>
+      )}
+      {editing ? (
+        <div className="grid gap-3">
+          <label className="space-y-1 text-sm font-medium">
+            Outcome (entered by Employer)
+            <input
+              aria-describedby={
+                errors.label ? `outcome-error-${item.id}` : undefined
+              }
+              aria-invalid={Boolean(errors.label)}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 focus-visible:outline-2 focus-visible:outline-emerald-700"
+              onChange={(event) => {
+                setLabel(event.target.value);
+                setErrors((current) => ({ ...current, label: undefined }));
+              }}
+              value={label}
+            />
+            {errors.label ? (
+              <span
+                className="block text-sm text-rose-700"
+                id={`outcome-error-${item.id}`}
+              >
+                {errors.label}
+              </span>
+            ) : null}
+          </label>
+          <label className="space-y-1 text-sm font-medium">
+            Notes (optional)
+            <textarea
+              className="min-h-20 w-full rounded-xl border border-slate-300 px-3 py-2 focus-visible:outline-2 focus-visible:outline-emerald-700"
+              onChange={(event) => setNotes(event.target.value)}
+              value={notes}
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={saving} onClick={() => setConfirming(true)}>
+              Review and save preview
+            </Button>
+            <Button
+              disabled={saving}
+              onClick={() => setEditing(false)}
+              variant="secondary"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {error ? (
+        <p aria-live="polite" className="text-sm text-slate-700" role="status">
+          {error}
+        </p>
+      ) : null}
+      {confirming ? (
+        <Modal
+          aria-labelledby={`outcome-confirm-title-${item.id}`}
+          onClose={() => {
+            if (!saving) setConfirming(false);
+          }}
+          role="dialog"
+        >
+          <div className="w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-white p-6 shadow-xl">
+            <h2
+              className="text-lg font-semibold"
+              id={`outcome-confirm-title-${item.id}`}
+            >
+              Confirm preview outcome
+            </h2>
+            <p className="mt-2 text-sm text-slate-600">
+              This records a human-entered value in development memory only. It
+              does not persist to a backend.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <Button
+                disabled={saving}
+                onClick={() => setConfirming(false)}
+                variant="secondary"
+              >
+                Cancel
+              </Button>
+              <Button disabled={saving} onClick={() => void save()}>
+                {saving ? "Saving preview…" : "Confirm"}
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
     </Card>
   );
 }
