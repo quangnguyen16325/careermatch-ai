@@ -187,7 +187,7 @@ function JobModerationPage() {
           className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"
           role="status"
         >
-          {notice} The API confirmed this decision.
+          {notice}
         </p>
       ) : null}
       <Card
