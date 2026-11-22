@@ -67,3 +67,13 @@
 | EX-ST-31 | Unauthorized access | Deny access |
 | EX-ST-32 | Network unavailable | Display connection error |
 | EX-ST-33 | Unexpected server error | Display generic error without exposing technical details |
+## Required CM-049 journey exceptions (2026-11-22 revision)
+
+- **Profile (UC-ST-01):** invalid/unsupported fields retain input and focus the first error; catalog failure does not erase existing skills; 401/403 never permits an ownership change; a stale save must reconcile current values before resubmission. Profile concurrency behavior remains a target requirement pending the profile API contract.
+- **Search (UC-ST-02):** zero results preserves filters with Clear filters; missing/unpublished detail shows unavailable state; stale search responses cannot replace the newest query; failed requests show Retry rather than an empty success list.
+- **Saved jobs (UC-ST-03):** a duplicate save reconciles saved status; remove-not-found reconciles the personal list; closed jobs cannot be applied to; save/unsave does not change application state. Unknown outcomes are read before retry.
+- **Apply (UC-ST-04):** 400 retains the cover letter, 409 links the existing application, a job closed after detail load prevents submission. No success message or application ID is fabricated. The current contract must not expose a latest unrelated CV, private path or storage key.
+- **Withdraw (UC-ST-05):** a terminal state or active interview can block withdrawal; a concurrent Employer decision returns a transition error and reloads the current state. An already withdrawn record is not deleted and reapplication is not promised without a separate contract.
+- **Interview response (UC-ST-06):** cancelled/answered/stale invitations cannot be answered a second time; only the owning Student responds. Accepting an interview is distinct from an Employer accepting the application.
+
+For each mutation, distinguish a confirmed server rejection from an unknown network outcome. Prevent duplicate clicks, preserve the last confirmed state, and reload before an uncertain retry. Acceptance checks are specified with the main journeys in [student-use-cases.md](student-use-cases.md).
