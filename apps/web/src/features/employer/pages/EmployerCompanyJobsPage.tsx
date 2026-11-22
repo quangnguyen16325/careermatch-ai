@@ -1,35 +1,132 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness } from "lucide-react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { CompanyProfileSection } from "../components/CompanyProfileSection";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
 import { JobManagementSection } from "../components/JobManagementSection";
-import { mockJobPostings } from "../data/mockEmployerData";
-import type { JobPosting, JobStatus } from "../types";
 import { useCompanyProfile } from "../useCompanyProfile";
+import type { JobPosting } from "../types";
+import {
+  createJobDraft,
+  getEmployerJob,
+  listEmployerJobs,
+  mapEmployerJob,
+  updateJobDraft,
+} from "../job-editor/jobApi";
+import type { CreateJobDraftInput, UpdateJobInput } from "../job-editor/types";
+import { createRequestVersion } from "../job-editor/requestVersion";
 
 function EmployerCompanyJobsPage() {
   const { company, sectionProps } = useCompanyProfile();
-  const [jobs, setJobs] = useState<JobPosting[]>(mockJobPostings);
+  const [jobs, setJobs] = useState<JobPosting[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const listRequests = useRef(createRequestVersion());
+  const savingRef = useRef(false);
+  const mountedRef = useRef(true);
 
-  function saveJob(
-    values: Omit<JobPosting, "id" | "status">,
-    status: JobStatus,
-    id?: string,
+  const refreshJobs = useCallback(
+    async ({ showLoading = true }: { showLoading?: boolean } = {}) => {
+      const requestVersion = listRequests.current.next();
+      if (showLoading) setLoading(true);
+      setError("");
+      try {
+        const page = await listEmployerJobs();
+        if (
+          !mountedRef.current ||
+          !listRequests.current.isCurrent(requestVersion)
+        )
+          return false;
+        setJobs(page.data.map(mapEmployerJob));
+        return true;
+      } catch (loadError) {
+        if (
+          mountedRef.current &&
+          listRequests.current.isCurrent(requestVersion)
+        ) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Could not load jobs.",
+          );
+        }
+        return false;
+      } finally {
+        if (
+          mountedRef.current &&
+          listRequests.current.isCurrent(requestVersion)
+        )
+          setLoading(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const requests = listRequests.current;
+    const requestVersion = requests.next();
+    void listEmployerJobs()
+      .then((page) => {
+        if (mountedRef.current && requests.isCurrent(requestVersion)) {
+          setJobs(page.data.map(mapEmployerJob));
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (mountedRef.current && requests.isCurrent(requestVersion)) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Could not load jobs.",
+          );
+        }
+      })
+      .finally(() => {
+        if (mountedRef.current && requests.isCurrent(requestVersion))
+          setLoading(false);
+      });
+    return () => {
+      mountedRef.current = false;
+      requests.invalidate();
+    };
+  }, []);
+
+  async function saveDraft(
+    draft: CreateJobDraftInput | UpdateJobInput,
+    existingJob?: JobPosting,
   ) {
-    setJobs((current) =>
-      id
-        ? current.map((job) =>
-            job.id === id ? { ...values, id, status } : job,
-          )
-        : [{ ...values, id: `job-${Date.now()}`, status }, ...current],
-    );
+    if (savingRef.current)
+      throw new Error("A job save is already in progress.");
+    savingRef.current = true;
+    // A list request started before the mutation must not overwrite its result.
+    listRequests.current.invalidate();
+
+    try {
+      const saved = existingJob
+        ? await updateJobDraft(existingJob.id, draft as UpdateJobInput)
+        : await createJobDraft(draft as CreateJobDraftInput);
+      const mapped = mapEmployerJob(saved);
+      if (!mountedRef.current) {
+        return "Job draft saved successfully. The page closed before the job list could be refreshed.";
+      }
+      setJobs((current) => {
+        const existing = current.some((job) => job.id === mapped.id);
+        return existing
+          ? current.map((job) => (job.id === mapped.id ? mapped : job))
+          : [mapped, ...current];
+      });
+
+      const refreshed = await refreshJobs({ showLoading: false });
+      return refreshed
+        ? "Job draft saved successfully."
+        : "Job draft saved successfully, but the job list could not be refreshed. Retry loading jobs before making another change.";
+    } finally {
+      savingRef.current = false;
+    }
   }
 
-  function changeJobStatus(job: JobPosting, status: JobStatus) {
-    setJobs((current) =>
-      current.map((item) => (item.id === job.id ? { ...item, status } : item)),
-    );
+  async function loadJobForEdit(job: JobPosting) {
+    return mapEmployerJob(await getEmployerJob(job.id));
   }
 
   return (
@@ -49,9 +146,14 @@ function EmployerCompanyJobsPage() {
             Job postings
           </div>
           <JobManagementSection
+            error={error}
             jobs={jobs}
-            onSave={saveJob}
-            onStatusChange={changeJobStatus}
+            loading={loading}
+            onLoadJob={loadJobForEdit}
+            onRetry={() => {
+              void refreshJobs();
+            }}
+            onSubmitDraft={saveDraft}
           />
         </div>
       </div>

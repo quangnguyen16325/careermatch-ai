@@ -360,7 +360,7 @@ async function main() {
             description:
               'Join our team to develop performant REST APIs using Node.js, Express, and PostgreSQL. Exposure to Docker containerization and NestJS.',
             location: 'TP. Hồ Chí Minh',
-            workMode: 'Hybrid',
+            workMode: 'HYBRID',
             status: JobStatus.PUBLISHED,
             publishedAt: new Date(),
             skills: {
@@ -390,7 +390,7 @@ async function main() {
             description:
               'Exciting trainee position building responsive web interfaces in React & TypeScript paired with Node.js APIs.',
             location: 'TP. Hồ Chí Minh',
-            workMode: 'On-site',
+            workMode: 'ONSITE',
             status: JobStatus.PUBLISHED,
             publishedAt: new Date(),
             skills: {
@@ -418,7 +418,7 @@ async function main() {
             description:
               'Build backend pipelines using Python and FastAPI. Integrate vector search with pgvector for recommendation algorithms.',
             location: 'Hà Nội',
-            workMode: 'Remote',
+            workMode: 'REMOTE',
             status: JobStatus.PENDING_APPROVAL,
             publishedAt: null,
             skills: {
@@ -444,7 +444,7 @@ async function main() {
             title: 'Junior Cloud Infrastructure Associate',
             description: 'Draft job for upcoming cloud migration project.',
             location: 'TP. Hồ Chí Minh',
-            workMode: 'On-site',
+            workMode: 'ONSITE',
             status: JobStatus.DRAFT,
             publishedAt: null,
           },
