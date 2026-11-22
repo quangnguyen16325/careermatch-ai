@@ -4,7 +4,11 @@ import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { CompanyProfileSection } from "../components/CompanyProfileSection";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
 import { JobManagementSection } from "../components/JobManagementSection";
-import { mockCompanyProfile } from "../data/mockEmployerData";
+import { useCompanyProfile } from "../useCompanyProfile";
+import { JobEditorForm } from "../components/JobEditorForm";
+import { Button } from "../../../components/ui/Button";
+import { createJobDraft, getEmployerJob, mapEmployerJob, updateJobDraft } from "../job-editor/jobApi";
+import type { UpdateJobInput } from "../job-editor/types";
 import {
   closeEmployerJob,
   listEmployerJobs,
@@ -12,7 +16,7 @@ import {
   EmployerJobsApiError,
 } from "../job-management/jobManagementApi";
 import { isCurrentEmployerJobsQuery } from "../job-management/jobListUtils";
-import type { CompanyProfile } from "../types";
+import type { JobPosting } from "../types";
 import type {
   EmployerJobsPage,
   EmployerJobsQuery,
@@ -20,9 +24,20 @@ import type {
 } from "../job-management/types";
 
 function EmployerCompanyJobsPage() {
-  const [company, setCompany] = useState<CompanyProfile | null>(
-    mockCompanyProfile,
-  );
+  const { company, sectionProps } = useCompanyProfile();
+  const [editing, setEditing] = useState<JobPosting | "new" | null>(null);
+  const [editorError, setEditorError] = useState("");
+  const [editorLoading, setEditorLoading] = useState(false);
+  const editorVersion = useRef(0);
+  async function editJob(id: string) {
+    const version = ++editorVersion.current;
+    setEditorLoading(true); setEditorError("");
+    try {
+      const job = mapEmployerJob(await getEmployerJob(id));
+      if (version === editorVersion.current) setEditing(job);
+    } catch(error) { if (version === editorVersion.current) setEditorError(error instanceof Error ? error.message : "Could not load this job."); }
+    finally { if (version === editorVersion.current) setEditorLoading(false); }
+  }
   const [jobsPage, setJobsPage] = useState<EmployerJobsPage | null>(null);
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [jobsError, setJobsError] = useState("");
@@ -194,13 +209,29 @@ function EmployerCompanyJobsPage() {
       }
     >
       <div className="grid gap-10 sm:gap-12">
-        <CompanyProfileSection initialProfile={company} onSave={setCompany} />
+        <CompanyProfileSection {...sectionProps} />
         <div className="border-t border-slate-200 pt-8 sm:pt-10">
           <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-slate-500">
             <BriefcaseBusiness size={16} />
             Job postings
           </div>
+          <div className="mb-5 space-y-4">
+            <Button disabled={editorLoading} onClick={() => { ++editorVersion.current; setEditing("new"); setEditorError(""); }}>Create job</Button>
+            {editorLoading ? <p role="status">Loading job editor…</p> : null}
+            {editorError ? <p role="alert">{editorError}</p> : null}
+            {editing ? <JobEditorForm key={editing === "new" ? "new" : editing.id}
+              job={editing === "new" ? undefined : editing}
+              initialSkills={editing === "new" ? [] : editing.requiredSkills}
+              onCancel={() => { ++editorVersion.current; setEditing(null); }}
+              onSubmitDraft={async draft => {
+                ++requestVersion.current;
+                if (editing === "new") await createJobDraft(draft as Parameters<typeof createJobDraft>[0]);
+                else await updateJobDraft(editing.id, draft as UpdateJobInput);
+                setEditing(null); retryJobs();
+              }} /> : null}
+          </div>
           <JobManagementSection
+            onEditJob={id => void editJob(id)}
             error={jobsError}
             loading={loadingJobs}
             onCloseJob={closeJob}
