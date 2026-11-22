@@ -95,6 +95,8 @@ See [docs/architecture.md](docs/architecture.md), [docs/development.md](docs/dev
 
 ## Project documentation and task traceability
 
+The current integrated Employer/Admin workflow, preview boundaries and repeatable demo are documented in the [role manuals and demo plan](docs/demo/demo-plan.md). See [verified browser/database checks](docs/qa/cm-079-test-execution-report.md), [actual screenshots](docs/demo/screenshots/README.md), and the [Student wireframe prototype](docs/student/wireframes/README.md).
+
 See [recruitment API delivery](docs/recruitment-api.md) for company/job/catalog,
 public search and saved-job APIs, lifecycle regression checks and seed limits.
 
