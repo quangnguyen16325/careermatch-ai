@@ -29,11 +29,14 @@ async function waitFor(fn, label, ms = 10000) {
   throw new Error('Timed out: ' + label);
 }
 async function login(user) {
-  const response = await fetch(base + '/api/v1/auth/login', {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: user.email, password }),
-  });
+  const response = await fetch(
+    `http://127.0.0.1:${process.env.API_PORT || 3000}/api/v1/auth/login`,
+    {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: user.email, password }),
+    },
+  );
   assert.equal(response.status, 200);
   return {
     body: await response.json(),
