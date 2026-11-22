@@ -11,6 +11,8 @@ type WorkspaceAccessResult =
 type JsonObject = Record<string, unknown>;
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
+let cachedToken: { accessToken: string; validUntil: number } | null = null;
+export function clearWorkspaceSession() { cachedToken = null; }
 let pendingSession: Promise<WorkspaceAccessResult> | null = null;
 
 function isJsonObject(value: unknown): value is JsonObject {
@@ -27,27 +29,28 @@ async function readJson(response: Response): Promise<unknown> {
 
 async function resolveWorkspaceAccess(): Promise<WorkspaceAccessResult> {
   try {
-    const refreshResponse = await fetch(`${apiBaseUrl}/auth/refresh`, {
-      cache: "no-store",
-      credentials: "include",
-      method: "POST",
-    });
-
-    if (refreshResponse.status === 401) return { status: "unauthenticated" };
-    if (!refreshResponse.ok) return { status: "unavailable" };
-
-    const refreshPayload = await readJson(refreshResponse);
-    if (!isJsonObject(refreshPayload) || typeof refreshPayload.accessToken !== "string" || refreshPayload.tokenType !== "Bearer") {
-      return { status: "unavailable" };
+    let accessToken = cachedToken && cachedToken.validUntil > Date.now() ? cachedToken.accessToken : null;
+    if (!accessToken) {
+      const refreshResponse = await fetch(`${apiBaseUrl}/auth/refresh`, {
+        cache: "no-store", credentials: "include", method: "POST",
+      });
+      if (refreshResponse.status === 401) { clearWorkspaceSession(); return { status: "unauthenticated" }; }
+      if (!refreshResponse.ok) return { status: "unavailable" };
+      const payload = await readJson(refreshResponse);
+      if (!isJsonObject(payload) || typeof payload.accessToken !== "string" || payload.tokenType !== "Bearer") return { status: "unavailable" };
+      accessToken = payload.accessToken;
+      if (typeof payload.expiresIn === "number" && payload.expiresIn > 60) {
+        cachedToken = { accessToken, validUntil: Date.now() + (payload.expiresIn - 30) * 1000 };
+      }
     }
 
     const userResponse = await fetch(`${apiBaseUrl}/auth/me`, {
       cache: "no-store",
-      headers: { Authorization: `Bearer ${refreshPayload.accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
 
-    if (userResponse.status === 401) return { status: "unauthenticated" };
-    if (userResponse.status === 403) return { status: "forbidden" };
+    if (userResponse.status === 401) { clearWorkspaceSession(); return { status: "unauthenticated" }; }
+    if (userResponse.status === 403) { clearWorkspaceSession(); return { status: "forbidden" }; }
     if (!userResponse.ok) return { status: "unavailable" };
 
     const userPayload = await readJson(userResponse);
@@ -58,7 +61,7 @@ async function resolveWorkspaceAccess(): Promise<WorkspaceAccessResult> {
     return {
       status: "authenticated",
       role: userPayload.role,
-      accessToken: refreshPayload.accessToken,
+      accessToken: accessToken,
     };
   } catch {
     return { status: "unavailable" };
@@ -78,7 +81,7 @@ function getWorkspaceAccess() {
 }
 
 async function resolveWorkspaceSession(): Promise<WorkspaceSessionResult> {
-  const result = await resolveWorkspaceAccess();
+  const result = await getWorkspaceAccess();
   if (result.status !== "authenticated") return result;
   return { status: "authenticated", role: result.role };
 }
@@ -91,3 +94,31 @@ async function getWorkspaceSession(): Promise<WorkspaceSessionResult> {
 
 export { getWorkspaceAccess, getWorkspaceSession, resolveWorkspaceSession };
 export type { WorkspaceAccessResult, WorkspaceSessionResult };
+
+// Every API adapter and the route guard share the same refresh in flight.
+// Refresh tokens rotate; starting independent refresh requests can revoke a session.
+type WorkspaceAccessTokenResult =
+  | { status: "authenticated"; accessToken: string }
+  | { status: "unauthenticated" }
+  | { status: "unavailable" };
+async function resolveWorkspaceAccessToken(): Promise<WorkspaceAccessTokenResult> {
+  const result = await getWorkspaceAccess();
+  if (result.status === "authenticated") return { status: result.status, accessToken: result.accessToken };
+  return { status: result.status === "unauthenticated" ? "unauthenticated" : "unavailable" };
+}
+class WorkspaceSessionError extends Error {
+  readonly status: number | null;
+  constructor(status: number | null) {
+    super(status === 401 ? "Sign in to continue." : "Your session could not be verified. Try again.");
+    this.status = status;
+    this.name = "WorkspaceSessionError";
+  }
+}
+async function getWorkspaceAccessToken(): Promise<string> {
+  const result = await resolveWorkspaceAccessToken();
+  if (result.status !== "authenticated") throw new WorkspaceSessionError(result.status === "unauthenticated" ? 401 : null);
+  return result.accessToken;
+}
+const refreshWorkspaceAccessToken = getWorkspaceAccessToken;
+export { resolveWorkspaceAccessToken, getWorkspaceAccessToken, refreshWorkspaceAccessToken, WorkspaceSessionError };
+export type { WorkspaceAccessTokenResult };

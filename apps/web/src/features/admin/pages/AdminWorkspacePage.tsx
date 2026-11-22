@@ -9,6 +9,7 @@ import {
   mockModerationJobs,
 } from "../data/mockAdminData";
 import { AdminDashboard } from "./AdminDashboard";
+import { CompanyVerificationQueuePage } from "./CompanyVerificationQueuePage";
 import { EmployerManagementPage } from "./EmployerManagementPage";
 import { JobModerationPage } from "./JobModerationPage";
 import { ReportManagementPage } from "./ReportManagementPage";
@@ -172,6 +173,9 @@ function AdminWorkspacePage({
           onStatusChange={updateEmployerStatus}
         />
       );
+      break;
+    case "Company verification":
+      section = <CompanyVerificationQueuePage />;
       break;
     case "Job moderation":
       section = (
