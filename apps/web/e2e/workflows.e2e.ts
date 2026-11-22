@@ -26,7 +26,7 @@ test("company verification persists and survives concurrent StrictMode reads",as
  await login(page,"admin");await adminSection(page,"Company verification");
  await page.getByLabel("Filter company verification status").selectOption("PENDING");
  const approve=page.getByRole("button",{name:"Approve",exact:true});
- await expect(page.getByText(/company (found|records)/).first()).toBeVisible();
+ await expect(page.getByText(/\d+ compan(?:y|ies) found/)).toBeVisible();
  if(await approve.count()){
   await approve.first().click();await page.getByRole("alertdialog").getByRole("button",{name:"Confirm Approve",exact:true}).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
@@ -41,6 +41,7 @@ test("catalog CRUD handles duplicate names and protects linked skills",async({pa
  await page.getByRole("button",{name:"Create skill",exact:true}).click();await expect(page.getByText("A skill with this name already exists.",{exact:true})).toBeVisible();
  await page.getByLabel("Skill name",{exact:true}).fill(name);await page.getByRole("button",{name:"Create skill",exact:true}).click();
  await page.getByRole("button",{name:`Edit ${name}`,exact:true}).click();await page.getByLabel("Skill name",{exact:true}).fill(name+" renamed");await page.getByRole("button",{name:"Save skill",exact:true}).click();
+ await expect(page.getByText(`Skill “${name} renamed” updated.`,{exact:true})).toBeVisible();
  await adminSection(page,"Skills");await page.getByRole("button",{name:`Delete ${name} renamed`,exact:true}).click();await page.getByRole("button",{name:"Confirm delete",exact:true}).click();
  await expect(page.getByText(`Skill “${name} renamed” deleted.`,{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Delete React",exact:true}).click();await page.getByRole("button",{name:"Confirm delete",exact:true}).click();await expect(page.getByRole("alertdialog").getByText(/linked to a job/)).toBeVisible();
