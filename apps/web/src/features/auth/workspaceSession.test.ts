@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getWorkspaceAccess, getWorkspaceAccessToken, resolveWorkspaceAccessToken, getWorkspaceSession, resolveWorkspaceSession } from "./workspaceSession";
+import { clearWorkspaceSession, getWorkspaceAccess, getWorkspaceAccessToken, resolveWorkspaceAccessToken, getWorkspaceSession, resolveWorkspaceSession } from "./workspaceSession";
 
 const fetchMock = vi.fn();
 
@@ -12,6 +12,7 @@ function jsonResponse(body: unknown, status = 200) {
 
 describe("resolveWorkspaceSession", () => {
   beforeEach(() => {
+    clearWorkspaceSession();
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -56,6 +57,16 @@ describe("resolveWorkspaceSession", () => {
     expect(job).toBe("shared-token");
     expect(profile.status).toBe("authenticated");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reuses an unexpired bearer but revalidates current role, avoiding refresh quota exhaustion", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ accessToken: "cached-token", tokenType: "Bearer", expiresIn: 900 }))
+      .mockResolvedValueOnce(jsonResponse({ role: "ADMIN" }))
+      .mockResolvedValueOnce(jsonResponse({ role: "EMPLOYER" }));
+    expect(await getWorkspaceSession()).toEqual({status:"authenticated",role:"ADMIN"});
+    expect(await getWorkspaceSession()).toEqual({status:"authenticated",role:"EMPLOYER"});
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/auth/refresh"))).toHaveLength(1);
   });
 
   it("refreshes the session again after a previous verification has completed", async () => {
