@@ -30,6 +30,7 @@ jobs:
       - run: pnpm lint:node
       - run: pnpm typecheck
       - run: pnpm build
+      - run: pnpm --filter web test
       - run: pnpm --filter api test
       - run: pnpm --filter api test:e2e
 

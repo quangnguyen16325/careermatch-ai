@@ -1,54 +1,54 @@
-# CM-079 Test Execution Report
+# CM-079 integrated workflow execution report
 
-- Date: 2026-11-22
-- Branch: `tho/feature/cm-079-workflow-tests`
-- Base commit: `a5000ffe53e38ccb958fda4a8add4d9a6ea5912b`
-- Test environment: local Windows checkout; installed workspace binaries; Prisma client generated from the checked-in schema for API unit tests
-- Data: in-memory mocks for service/controller tests; no live PostgreSQL data used
+Execution date: 2026-11-22. Environment: Linux, Node 24, pnpm 11.25.0, Chromium, isolated `careermatch-completion` Docker Compose stack with PostgreSQL/pgvector, Redis, NestJS, mock AI, Mailpit and the built React frontend. All records used for browser mutations are synthetic local/demo records. Planned task dates are not execution timestamps.
 
-## Commands and results
+## Executed checks
 
-| Suite/check                    | Command (local binary equivalent)                                                                        | Result                                                                                                             |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Frontend unit tests            | `apps/web/node_modules/.bin/vitest.cmd run`                                                              | PASS — 4 files, 26 tests                                                                                           |
-| API unit tests                 | `apps/api/node_modules/.bin/vitest.cmd run`                                                              | PASS — 16 files, 157 tests                                                                                         |
-| Admin authorization route test | `apps/api/node_modules/.bin/vitest.cmd run test/authorization.e2e-spec.ts --config vitest.config.e2e.ts` | PASS — 1 file, 11 tests                                                                                            |
-| Frontend typecheck             | `apps/web/node_modules/.bin/tsc.cmd -b --pretty false`                                                   | PASS                                                                                                               |
-| API typecheck                  | `apps/api/node_modules/.bin/tsc.cmd --noEmit`                                                            | PASS                                                                                                               |
-| Frontend lint                  | `apps/web/node_modules/.bin/oxlint.cmd`                                                                  | PASS — no diagnostics                                                                                              |
-| API lint                       | `apps/api/node_modules/.bin/oxlint.cmd --type-aware src/ test/`                                          | PASS — exit 0, with two existing `typescript(require-array-sort-compare)` warnings in `test/recovery.database.mjs` |
-| Frontend production build      | `apps/web/node_modules/.bin/vite.cmd build`                                                              | PASS — 1,700 modules transformed                                                                                   |
-| API build                      | `apps/api/node_modules/.bin/nest.cmd build`                                                              | PASS                                                                                                               |
-| Formatting                     | Prettier `--check` on changed Markdown and test files                                                    | PASS after formatting                                                                                              |
-| Git whitespace check           | `git diff --check` and staged equivalent                                                                 | PASS after the initial plan file's Markdown hard-break whitespace was removed in Commit 2                          |
+- Frontend unit tests: `pnpm --filter web test` — 291 tests passed.
+- Backend unit tests: `pnpm --filter api test` — 257 tests passed.
+- Backend HTTP/authorization tests: `pnpm --filter api test:e2e` — 58 tests passed. These Nest/Supertest tests use mocked services; they are distinct from the PostgreSQL checks below.
+- Chromium integrated workflows: `E2E_DISPOSABLE=1 pnpm --filter web test:e2e` — five scenarios passed against the real API and database. The same suite is run against the built Nginx-served frontend in Docker, with no fixture-only production fallback.
+- Workspace lint, TypeScript checks and production builds passed. Two pre-existing recovery test sort warnings are unrelated to these workflows.
+- PostgreSQL lifecycle regression: `LIFECYCLE_TEST_DISPOSABLE=1 ... node test/lifecycle.database.mjs` passed apply/review/shortlist/schedule/respond/hiring outcome, omission of private CV storage keys and deterministic scheduling-versus-rejection concurrency.
+- PostgreSQL catalog regression: `CATALOG_TEST_DISPOSABLE=1 ... node test/catalog.database.mjs` passed creation, rename, duplicate detection, linked-skill deletion rejection, deletion, missing-record handling and transaction audit checks.
 
-Test totals: 194 passing tests across the three reported test runs; 0 failures. The API unit suite includes the company verification, moderation, and recruitment helper tests. The authorization suite uses Nest/Supertest with a mocked session service and mocked domain services; it is not a live API/database integration test.
+## Browser coverage
 
-Prisma Client was absent from the ignored generated directory at test start. The installed Prisma CLI generated the client from the tracked schema; no dependency installation, schema change, migration, or database access was performed.
+1. Anonymous workspace access requires sign-in; an Employer cannot open Admin workspace.
+2. Company verification reads live records and approval persists after reload. Concurrent StrictMode consumers share rotating session access without losing the session.
+3. Skill creation/edit/delete persists; duplicate names are actionable errors; deleting a linked React skill is rejected; a 390 px viewport has no horizontal overflow.
+4. Create a job with a real category and required skill; reload; edit; submit; Admin approves. Abort an Admin mutation and verify that the UI shows an unknown outcome, makes no automatic retry and never claims API confirmation. A Student then applies; Employer opens the real applicant/detail and shortlists; Employer schedules; Student accepts through the authorized API; Employer explicitly records ACCEPTED; reload confirms the final result and removes incompatible actions. The interview view also fits a 390 px viewport.
+5. Persisted 91% match evidence for the seeded Backend Intern application is shown as advisory data. A new application without a computed match shows “Not available”. Search, empty and reset states use real records.
 
-## Workflow coverage
+## Defects caught and corrected during integration
 
-| Workflow                                      | Result                             | Evidence and boundary                                                                                                                                                                      |
-| --------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Company verification service rules            | PASS at unit level                 | Company service tests cover list filtering/pagination, approve/reject, rejection reason, audit/notification behavior, invalid and stale decisions. Database calls are mocked.              |
-| Company verification UI/detail                | BLOCKED                            | CM-069 UI code is on an unmerged feature ref in the locally available snapshot; no browser/component harness is configured.                                                                |
-| Admin job queue/moderation service rules      | PASS at unit level                 | Job service tests cover queue filtering/pagination, approval/rejection, invalid transitions, reason validation, concurrent stale decisions, and close behavior. Database calls are mocked. |
-| Admin job moderation UI/details               | BLOCKED                            | CM-072 UI code is on an unmerged feature ref in the locally available snapshot.                                                                                                            |
-| Applicant search, ranking evidence, shortlist | BLOCKED                            | Applicant API/UI is not integrated in this base; CM-074 and CM-075 refs are not ancestors of the local `origin/develop` snapshot.                                                          |
-| Application/interview state rules             | PASS at helper unit level          | Recruitment transition tests cover application progression and interview role/state matrix. No Applicant or Interview HTTP controller is present in this base.                             |
-| Interview invitation/response/hiring outcome  | BLOCKED                            | No integrated invitation/response/outcome API or UI in this base; CM-076 ref is not an ancestor of the local develop snapshot.                                                             |
-| Admin report list/action                      | BLOCKED for API integration        | Admin report page is backed by local mock/preview state; report API is absent. No claim of persisted report action is made.                                                                |
-| Frontend workspace role/session rules         | PASS at utility unit level         | Existing frontend tests cover matching/mismatching roles, missing roles, refresh, 401/403, unavailable responses and fail-closed parsing.                                                  |
-| Actual Admin route access                     | PASS in mocked Nest/Supertest test | Added test calls `/admin/companies` and `/admin/jobs`: anonymous 401, Employer 403, Admin 200. Session and domain service are mocked.                                                      |
+- Application responses exposed unrelated private CV records. Those records are omitted until an application-bound attachment/consent contract exists.
+- Scheduling preflight could resurrect a rejected application. A transaction first acquires a conditional application row update; a stale state aborts the invitation and history writes.
+- Separate adapters refreshed rotating cookies concurrently. Guards and adapters now share refresh work and reuse an unexpired bearer in memory while checking current permissions.
+- Navigation used the same low quota as login. Refresh has its own bounded quota; the login limit remains unchanged and independent, covered by guard unit tests.
+- Demo password hashing and work-mode values did not match runtime contracts. The seed now uses PasswordService and canonical work modes.
+- Job transition responses lacked `_count.applications`, causing the UI to reject a successful server mutation. Transitions now return the same relation/count contract as the management list.
+- Admin moderation appended success confirmation to unknown network outcomes. It now preserves the uncertainty message.
+- Applicant/detail/interview pages were unavailable or fixture-only in production. Their default data sources now use authorized API records and persisted mutations.
 
-## Integration, E2E, and manual testing
+## Scope and remaining product work
 
-- Real API integration against PostgreSQL: **NOT RUN**. The repository's database regression script explicitly requires `RECRUITMENT_TEST_DISPOSABLE=1` and a disposable database URL. No disposable database was configured, so it was not run.
-- Browser E2E: **BLOCKED / NOT RUN**. No Playwright, Cypress, or frontend browser runner is configured in `apps/web`; no browser artifact or screenshot was created.
-- Manual desktop/mobile workflow checks: **NOT RUN**. This report contains no visual browser evidence.
-- Push: each push attempt returned `SEC_E_NO_CREDENTIALS`; commits remain local. No credential configuration was changed.
-- Remote freshness: fetch failed with `SEC_E_NO_CREDENTIALS`. Base and feature ancestry statements are based on locally available refs, not a fresh GitHub fetch.
+The existing Admin account-management/report screens and general candidate-discovery screen still have explicitly marked preview/mock operations. Their unit tests verify preview behavior; this report does not claim real account suspension, report persistence, production analytics or a discovery/search API. Student profile/CV wireframes are design artifacts, not delivered Student APIs. Those product features remain separate implementation scope.
 
-## Remaining work / recommendation
+There is no sign-in form yet. Tests and the demo establish a session using the existing supported authentication endpoint; real production onboarding is not claimed. Mock AI results are synthetic evidence, not an evaluation of a live model. No historical commit dates or execution dates were fabricated.
 
-Before claiming CM-079 Definition of Done, integrate and verify the relevant feature branches/API contracts, add component or browser E2E infrastructure for the workspace screens, and run database-backed integration tests against a disposable test stack. Report handling needs a backend contract/API before it can be tested as a persisted workflow. Re-run fetch and dependency ancestry checks before opening a PR or making a merge-readiness decision.
+## Reproduce
+
+Use an isolated local/demo stack only. Never run fixture seeding or these mutation scenarios against a shared or production database.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter web exec playwright install chromium
+docker compose up -d --build --wait --wait-timeout 180
+docker compose exec -T -e NODE_ENV=development -e APP_ENV=development api pnpm exec tsx prisma/seed.ts
+E2E_DISPOSABLE=1 pnpm --filter web test:e2e
+```
+
+For a non-default web port, add `E2E_BASE_URL=http://localhost:PORT` and configure Compose `WEB_PORT` consistently. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` optionally selects an installed Chromium executable. The tests require the explicit disposable flag and a localhost URL. Browser traces/screenshots on failure are written under `apps/web/test-results/`; the HTML report is `apps/web/playwright-report/`. Both are ignored by Git and uploaded as failure artifacts by Docker CI.
+
+The Node CI job now runs web unit tests as well as API checks. Docker CI runs the PostgreSQL regressions and Chromium suite after seeding disposable fixtures. A final merge requires all checks on the current PR head to pass.

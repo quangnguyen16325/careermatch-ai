@@ -10,6 +10,7 @@ import type { Request } from 'express';
 // and a trusted-proxy policy must be added before multi-replica deployment.
 @Injectable()
 export class RegistrationGuard implements CanActivate {
+  protected readonly limit: number = 10;
   private readonly attempts = new Map<
     string,
     { count: number; resetAt: number }
@@ -28,7 +29,7 @@ export class RegistrationGuard implements CanActivate {
       entry = { count: 0, resetAt: now + 60000 };
       this.attempts.set(key, entry);
     }
-    if (++entry.count > 10)
+    if (++entry.count > this.limit)
       this.reject(Math.ceil((entry.resetAt - now) / 1000));
     return true;
   }
@@ -45,3 +46,10 @@ export class SessionRateGuard extends RegistrationGuard {}
 
 @Injectable()
 export class RecoveryRateGuard extends RegistrationGuard {}
+
+// Navigating the multi-page frontend rotates a session on each page load.
+// Keep refresh separate so ordinary navigation cannot exhaust the login bucket.
+@Injectable()
+export class RefreshRateGuard extends RegistrationGuard {
+  protected override readonly limit = 60;
+}

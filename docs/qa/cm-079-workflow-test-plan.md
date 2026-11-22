@@ -63,3 +63,9 @@ The locally available remote-tracking refs for CM-070 through CM-076 were checke
 ## Execution record
 
 The execution record will be updated in the final CM-079 commit. Until then, each scenario remains `NOT RUN` or `BLOCKED` as shown above.
+
+## Integrated regression entry point (2026-11-22)
+
+The executable browser suite is `apps/web/e2e/workflows.e2e.ts`, configured by `apps/web/playwright.config.ts`. It targets an isolated built full stack and creates unique job/application records per run. It complements, rather than replaces, service/controller/transition unit tests and PostgreSQL privacy/concurrency/catalog regressions. Current scope, exact execution results and repeatable commands are in [the execution report](cm-079-test-execution-report.md).
+
+Required assertions include anonymous/wrong-role denial; no concurrent refresh 401; persisted company and catalog edits; duplicate/in-use errors; real job editor/lifecycle/moderation contracts; uncertain mutation handling without false success; absent-match handling; shortlist history; Student interview ownership; final human outcomes; desktop and 390 px layout checks. No test may substitute fixture-only production data or silently retry a hiring decision.

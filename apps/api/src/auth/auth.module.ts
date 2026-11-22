@@ -7,6 +7,7 @@ import { RegistrationService } from './registration.service.js';
 import {
   RegistrationGuard,
   SessionRateGuard,
+  RefreshRateGuard,
   RecoveryRateGuard,
 } from './registration.guard.js';
 import { RecoveryService } from './recovery.service.js';
@@ -27,6 +28,7 @@ import { OwnershipService } from './ownership.service.js';
     RegistrationService,
     RegistrationGuard,
     SessionRateGuard,
+  RefreshRateGuard,
     SessionService,
     AuthGuard,
     RolesGuard,
