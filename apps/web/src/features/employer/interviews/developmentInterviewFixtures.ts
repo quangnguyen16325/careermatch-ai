@@ -1,0 +1,63 @@
+import type { InterviewInvitation } from "./types";
+
+/** Synthetic preview records only; they do not describe real applicants. */
+export const developmentInterviewFixtures: InterviewInvitation[] = [
+  {
+    id: "dev-interview-001",
+    applicationId: "dev-application-001",
+    candidateName: "Sample Candidate A",
+    jobTitle: "Sample Backend Engineer",
+    scheduledAt: "2026-12-01T09:00:00.000Z",
+    durationMin: 45,
+    meetingUrl: "https://meet.example.test/interview-preview",
+    location: null,
+    notes: "Synthetic invitation instructions for UI preview.",
+    status: "PROPOSED",
+    response: { status: "PENDING", respondedAt: null, declineReason: null },
+    outcome: null,
+    source: "development-fixture",
+  },
+  {
+    id: "dev-interview-002",
+    applicationId: "dev-application-002",
+    candidateName: "Sample Candidate B",
+    jobTitle: "Sample Product Designer",
+    scheduledAt: "2026-11-20T13:30:00.000Z",
+    durationMin: 60,
+    meetingUrl: null,
+    location: "Development preview room",
+    notes: null,
+    status: "ACCEPTED",
+    response: {
+      status: "ACCEPTED",
+      respondedAt: "2026-11-19T08:00:00.000Z",
+      declineReason: null,
+    },
+    outcome: {
+      label: "Further review",
+      notes: "Synthetic human-entered note for preview.",
+      recordedAt: "2026-11-20T15:00:00.000Z",
+      recordedBy: "Development preview user",
+    },
+    source: "development-fixture",
+  },
+  {
+    id: "dev-interview-003",
+    applicationId: "dev-application-003",
+    candidateName: "Sample Candidate C",
+    jobTitle: "Sample Data Analyst",
+    scheduledAt: "2026-11-21T10:00:00.000Z",
+    durationMin: 30,
+    meetingUrl: null,
+    location: "Sample meeting room",
+    notes: null,
+    status: "DECLINED",
+    response: {
+      status: "DECLINED",
+      respondedAt: "2026-11-20T10:30:00.000Z",
+      declineReason: "Synthetic reason supplied for preview.",
+    },
+    outcome: null,
+    source: "development-fixture",
+  },
+];
