@@ -52,19 +52,19 @@ function AdminLayout({ activeSection, children, onNavigate }: AdminLayoutProps) 
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex min-h-16 max-w-[96rem] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3 lg:hidden">
-              <span className="grid size-9 place-items-center rounded-xl bg-emerald-400 text-slate-950"><Sparkles size={18} /></span>
-              <div>
-                <p className="text-sm font-semibold">CareerMatch AI</p>
-                <p className="text-[11px] text-slate-500">Admin workspace</p>
+          <div className="mx-auto grid min-h-16 max-w-[96rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 sm:px-6 lg:flex lg:justify-between lg:gap-4 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3 lg:hidden">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-400 text-slate-950"><Sparkles size={18} /></span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">CareerMatch AI</p>
+                <p className="truncate text-[11px] text-slate-500">Admin workspace</p>
               </div>
             </div>
             <div className="hidden lg:block">
               <p className="text-xs text-slate-500">Admin workspace</p>
               <p className="font-semibold">{activeSection}</p>
             </div>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
               <span className="hidden text-sm text-slate-500 sm:inline">System status</span>
               <StatusBadge className="hidden sm:inline-flex" tone="success">Operational</StatusBadge>
               <WorkspaceSignOutButton workspace="ADMIN" />
