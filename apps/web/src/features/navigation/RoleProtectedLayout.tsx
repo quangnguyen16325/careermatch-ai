@@ -45,7 +45,7 @@ function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProp
   const message = isLoading
     ? "We are checking your account before opening this workspace."
     : isUnauthenticated
-      ? "No active session was found. This frontend does not include a sign-in page yet; establish a session through the supported authentication flow, then return here."
+      ? "No active session was found. Sign in with an account assigned to this workspace, then return here."
       : isForbidden
         ? session.status === "authenticated"
           ? `This page requires the ${requiredRole} role. Your current role is ${session.role}.`
@@ -75,6 +75,11 @@ function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProp
             {!isLoading ? (
               <a className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="/">
                 Return to home
+              </a>
+            ) : null}
+            {isUnauthenticated ? (
+              <a className="inline-flex min-h-10 items-center rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-slate-950 hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href={`/sign-in.html?workspace=${requiredRole}`}>
+                Sign in
               </a>
             ) : null}
           </div>
