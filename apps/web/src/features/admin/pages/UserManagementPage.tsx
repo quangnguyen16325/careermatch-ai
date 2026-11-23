@@ -32,26 +32,32 @@ function UserManagementPage() {
   const filtered = users;
   const hasFilters = Boolean(query.trim()) || role !== "All roles" || status !== "All statuses";
 
-  const loadUsers = useCallback(async (isInitialLoad = false) => {
+  const loadUsers = useCallback(async (isInitialLoad = false, signal?: AbortSignal) => {
     if (!isInitialLoad) setLoading(true);
     setLoadError("");
     try {
-      const result = await getAdminUsers(toAdminUsersQuery({ page, limit: 20, role, status, search: query }));
+      const result = await getAdminUsers(toAdminUsersQuery({ page, limit: 20, role, status, search: query }), signal);
+      if (signal?.aborted) return;
       setUsers(result.items.map(mapAdminUserRecord));
       setTotal(result.total);
       setTotalPages(result.totalPages);
     } catch (error) {
+      if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
       setLoadError(error instanceof AdminUsersApiError ? error.message : "Could not load accounts. Try again.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [page, query, role, status]);
 
   // Query changes synchronize the server-backed list with the selected filters.
   // oxlint-disable-next-line react/set-state-in-effect
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadUsers(true), query.trim() ? 250 : 0);
-    return () => window.clearTimeout(timer);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => void loadUsers(true, controller.signal), query.trim() ? 250 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [loadUsers, query]);
 
   function resetFilters() {
@@ -183,21 +189,29 @@ function UserDetailsDialog({ user, onClose }: { user: AdminUser; onClose: () => 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadDetails = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const loadDetails = useCallback(async (signal?: AbortSignal, isInitialLoad = false) => {
+    if (!isInitialLoad) {
+      setLoading(true);
+      setError("");
+    }
     try {
-      setDetails(await getAdminUserDetails(user.id));
+      const result = await getAdminUserDetails(user.id, signal);
+      if (!signal?.aborted) setDetails(result);
     } catch (cause) {
+      if (signal?.aborted || (cause instanceof DOMException && cause.name === "AbortError")) return;
       setError(cause instanceof AdminUsersApiError ? cause.message : "Could not load account details. Try again.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [user.id]);
 
   // Load the selected account's latest profile and audit information.
   // oxlint-disable-next-line react/set-state-in-effect
-  useEffect(() => { void loadDetails(); }, [loadDetails]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadDetails(controller.signal, true);
+    return () => controller.abort();
+  }, [loadDetails]);
 
   const profile = details?.role === "STUDENT" ? details.student : details?.employer;
   const profileRecord = profile && typeof profile === "object" ? profile : null;

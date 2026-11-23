@@ -77,4 +77,11 @@ describe("Admin users API client", () => {
       status: null, code: "NETWORK_ERROR", outcomeUnknown: true,
     } satisfies Partial<AdminUsersApiError>);
   });
+
+  it("preserves AbortError so canceled stale GET requests stay silent", async () => {
+    const controller = new AbortController();
+    const abort = new DOMException("Canceled", "AbortError");
+    fetchMock.mockRejectedValue(abort);
+    await expect(getAdminUsers({}, controller.signal)).rejects.toBe(abort);
+  });
 });
