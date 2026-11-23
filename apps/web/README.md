@@ -24,11 +24,11 @@ There is no frontend sign-in form yet. For a local demo, establish a session wit
 
 **Interviews/outcomes:** `POST/GET /applications/:id/interviews`, Student accept/decline API responses, and `POST /applications/:id/outcome`. Invitations require a schedule at least one hour ahead and 15–180 minutes. Outcome selection supports ACCEPTED/REJECTED and requires explicit human confirmation. Employer cannot respond as Student. Final-state actions disappear after reloading confirmed server state.
 
-**Admin:** live `/admin/companies`, `/admin/companies/:id/verify`, `/admin/jobs`, `/admin/jobs/:id/moderate`, and skill/category CRUD. Duplicate and in-use catalog records produce actionable errors. An uncertain moderation outcome is not reported as confirmed and is not automatically retried.
+**Admin:** Users is connected to `GET /admin/users?page&limit&role&status&search`, `GET /admin/users/:id`, and `PATCH /admin/users/:id/status`. Requests use the in-memory Admin bearer session. Backend roles are `STUDENT`, `EMPLOYER`, `ADMIN`; account statuses are `ACTIVE`, `SUSPENDED`, `PENDING_VERIFICATION`. Status updates accept only `ACTIVE` or `SUSPENDED` and an optional reason. The backend prevents suspending Admin accounts and the current Admin account, and revokes active sessions when suspending. Lists use `{ items, total, page, limit, totalPages }`; filters and search are server-side. Details show the returned profile and recent audit logs. UI status changes are confirmed only after a valid API response. If a PATCH outcome is unknown, refresh account data before another decision. Dashboard, legacy Employers and Reports remain preview-based. Other live Admin areas include `/admin/companies`, `/admin/companies/:id/verify`, `/admin/jobs`, `/admin/jobs/:id/moderate`, and skill/category CRUD.
 
 ## Preview boundaries
 
-Admin Dashboard, Users, the legacy Employers section and Reports include preview data/operations. General candidate discovery is also a preview. Their utility tests do not establish real account suspension, persisted report triage, production analytics or a candidate-discovery API. Development fixture data-source classes remain test helpers; the applicant/detail/interview entry points default to backend sources in both development and production.
+Admin Dashboard, the legacy Employers section and Reports include preview data/operations. Admin Users now reads and changes accounts through the backend API. General candidate discovery is also a preview. Development fixture data-source classes remain test helpers; the applicant/detail/interview entry points default to backend sources in both development and production.
 
 Student designs are delivered as a separate [interactive wireframe artifact](../../docs/student/wireframes/README.md). They do not imply that the Student profile/CV frontend and APIs are complete.
 
@@ -54,5 +54,7 @@ E2E_DISPOSABLE=1 pnpm --filter web test:e2e
 ```
 
 Set `E2E_BASE_URL` for another localhost web port. An optional `PLAYWRIGHT_CHROMIUM_EXECUTABLE` selects an installed browser. Browser tests mutate synthetic data, require the disposable flag and produce ignored failure artifacts in `test-results/` and `playwright-report/`. CI runs web unit tests plus the browser scenarios against the built full stack.
+
+The Admin User Management E2E uses a real Admin session for route protection and stubs only `/api/v1/admin/users` responses so its lock/unlock workflow does not mutate seeded account data.
 
 See [execution evidence](../../docs/qa/cm-079-test-execution-report.md), [role manuals](../../docs/demo/demo-plan.md) and [actual screenshots](../../docs/demo/screenshots/README.md).

@@ -43,10 +43,10 @@ export type AdminUsersPage = {
 
 export type AdminUserAuditLog = {
   id: string;
-  actorId: string;
+  actorId: string | null;
   action: string;
   entity: string;
-  entityId: string;
+  entityId: string | null;
   metadata: unknown;
   createdAt: string;
 };

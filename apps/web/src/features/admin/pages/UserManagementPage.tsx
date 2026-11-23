@@ -209,7 +209,6 @@ function UserRow({ user, onAction, onSelect }: { user: AdminUser; onAction: () =
 }
 
 function UserDetailsDialog({ user, onClose }: { user: AdminUser; onClose: () => void }) {
-  const tone: StatusTone = user.status === "Active" ? "success" : user.status === "Pending" ? "warning" : "danger";
   const [details, setDetails] = useState<AdminUserDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -248,6 +247,13 @@ function UserDetailsDialog({ user, onClose }: { user: AdminUser; onClose: () => 
   const headline = profileRecord && typeof profileRecord.headline === "string" ? profileRecord.headline : null;
   const position = profileRecord && typeof profileRecord.position === "string" ? profileRecord.position : null;
   const companyName = company && typeof company.name === "string" ? company.name : null;
+  const detailStatus: AccountStatus = details?.status === "ACTIVE"
+    ? "Active"
+    : details?.status === "SUSPENDED" ? "Suspended" : details?.status === "PENDING_VERIFICATION" ? "Pending" : user.status;
+  const detailRole: AdminRole = details?.role === "STUDENT"
+    ? "Student"
+    : details?.role === "EMPLOYER" ? "Employer" : details?.role === "ADMIN" ? "Admin" : user.role;
+  const tone: StatusTone = detailStatus === "Active" ? "success" : detailStatus === "Pending" ? "warning" : "danger";
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-4" onClick={onClose}>
       <Modal onClose={onClose} aria-labelledby="user-detail-title" aria-modal="true" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()} role="dialog">
@@ -255,8 +261,8 @@ function UserDetailsDialog({ user, onClose }: { user: AdminUser; onClose: () => 
         <h2 className="mt-4 text-xl font-semibold text-slate-950" id="user-detail-title">{displayName}</h2>
         <p className="mt-1 text-sm text-slate-600">{details?.email ?? user.email}</p>
         <dl className="mt-5 grid grid-cols-2 gap-4 rounded-2xl bg-slate-50 p-4 text-sm">
-          <div><dt className="text-xs text-slate-500">Role</dt><dd className="mt-1 font-medium text-slate-800">{user.role}</dd></div>
-          <div><dt className="text-xs text-slate-500">Account status</dt><dd className="mt-1"><StatusBadge tone={tone}>{user.status}</StatusBadge></dd></div>
+          <div><dt className="text-xs text-slate-500">Role</dt><dd className="mt-1 font-medium text-slate-800">{detailRole}</dd></div>
+          <div><dt className="text-xs text-slate-500">Account status</dt><dd className="mt-1"><StatusBadge tone={tone}>{detailStatus}</StatusBadge></dd></div>
           <div><dt className="text-xs text-slate-500">Registered</dt><dd className="mt-1 font-medium text-slate-800">{formatDate(user.registeredAt)}</dd></div>
           <div><dt className="text-xs text-slate-500">Location</dt><dd className="mt-1 font-medium text-slate-800">{detailLocation}</dd></div>
           {headline ? <div className="col-span-2"><dt className="text-xs text-slate-500">Headline</dt><dd className="mt-1 font-medium text-slate-800">{headline}</dd></div> : null}
