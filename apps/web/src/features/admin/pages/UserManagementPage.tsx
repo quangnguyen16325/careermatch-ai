@@ -1,5 +1,5 @@
 import { Modal } from "../../../components/ui/Modal";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MapPin, RotateCcw, Search, Users } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -9,13 +9,17 @@ import { AccountActionDialog } from "../components/AccountActionDialog";
 import { canPerformAccountAction, filterAccounts, getDemoAccountActionSuccessMessage } from "../accounts/accountManagement";
 import type { AccountAction, AccountOperationResult } from "../accounts/types";
 import type { AccountStatus, AdminRole, AdminUser } from "../types";
+import { getAdminUsers, AdminUsersApiError } from "../admin-users/adminUsersApi";
+import { mapAdminUserRecord } from "../admin-users/mapping";
 
 type UserManagementPageProps = {
-  users: AdminUser[];
   onStatusChange: (user: AdminUser, status: AccountStatus, reason: string) => void | AccountOperationResult | Promise<void | AccountOperationResult>;
 };
 
-function UserManagementPage({ onStatusChange, users }: UserManagementPageProps) {
+function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<AdminRole | "All roles">("All roles");
   const [status, setStatus] = useState<AccountStatus | "All statuses">("All statuses");
@@ -29,6 +33,23 @@ function UserManagementPage({ onStatusChange, users }: UserManagementPageProps) 
     [query, role, status, users],
   );
   const hasFilters = Boolean(query.trim()) || role !== "All roles" || status !== "All statuses";
+
+  async function loadUsers(isInitialLoad = false) {
+    if (!isInitialLoad) setLoading(true);
+    setLoadError("");
+    try {
+      const page = await getAdminUsers({ page: 1, limit: 20 });
+      setUsers(page.items.map(mapAdminUserRecord));
+    } catch (error) {
+      setLoadError(error instanceof AdminUsersApiError ? error.message : "Could not load accounts. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Initial API loading intentionally synchronizes the external account resource with view state.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => { void loadUsers(true); }, []);
 
   function resetFilters() {
     setQuery("");
@@ -86,18 +107,20 @@ function UserManagementPage({ onStatusChange, users }: UserManagementPageProps) 
         </div>
       </div>
       {announcement ? <p aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{announcement}</p> : null}
-      {filtered.length ? (
+      {loading ? <Card role="status">Loading accounts…</Card> : null}
+      {!loading && loadError ? <Card role="alert" className="flex flex-col gap-3"><p>{loadError}</p><Button className="self-start" onClick={() => void loadUsers()} variant="secondary">Retry</Button></Card> : null}
+      {!loading && !loadError && filtered.length ? (
         <div className="grid gap-3">
           {filtered.map((user) => <UserRow key={user.id} onAction={() => { if (user.status === "Active") { setAction("lock"); setActionUser(user); } else if (user.status === "Suspended") { setAction("unlock"); setActionUser(user); } }} onSelect={() => setSelectedUser(user)} user={user} />)}
         </div>
-      ) : (
+      ) : !loading && !loadError ? (
         <Card className="py-12 text-center">
           <Users className="mx-auto size-10 text-slate-400" aria-hidden="true" />
           <h3 className="mt-4 text-lg font-semibold text-slate-950">{users.length ? "No matching accounts" : "No accounts available"}</h3>
           <p className="mt-2 text-sm text-slate-600">{users.length ? "Try changing the search text or account filters." : "There are no accounts to display."}</p>
           {users.length > 0 && hasFilters ? <Button className="mt-4" onClick={resetFilters} variant="secondary">Reset filters</Button> : null}
         </Card>
-      )}
+      ) : null}
       {selectedUser ? <UserDetailsDialog onClose={() => setSelectedUser(null)} user={selectedUser} /> : null}
       {actionUser && action ? (
         <AccountActionDialog

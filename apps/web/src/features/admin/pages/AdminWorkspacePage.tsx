@@ -136,7 +136,7 @@ function AdminWorkspacePage({
   switch (activeSection) {
     case "Users":
       section = (
-        <UserManagementPage onStatusChange={updateUserStatus} users={users} />
+        <UserManagementPage onStatusChange={updateUserStatus} />
       );
       break;
     case "Employers":
