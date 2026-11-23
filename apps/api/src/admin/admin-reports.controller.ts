@@ -46,6 +46,8 @@ export class AdminReportsController {
   @Get(':id')
   @ApiOperation({ summary: 'Admin get report details by ID' })
   @ApiResponse({ status: 200, description: 'Report details returned' })
+  @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
+  @ApiResponse({ status: 403, description: 'FORBIDDEN' })
   @ApiResponse({ status: 404, description: 'REPORT_NOT_FOUND' })
   async getReportById(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     return this.adminService.getReportById(id);
@@ -55,6 +57,9 @@ export class AdminReportsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin update report status (e.g. REVIEWING, RESOLVED, DISMISSED)' })
   @ApiResponse({ status: 200, description: 'Report status updated successfully' })
+  @ApiResponse({ status: 400, description: 'INVALID_STATUS_OR_RESOLUTION_NOTES_REQUIRED' })
+  @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
+  @ApiResponse({ status: 403, description: 'FORBIDDEN' })
   @ApiResponse({ status: 404, description: 'REPORT_NOT_FOUND' })
   async updateReportStatus(
     @CurrentUser() admin: AuthenticatedUser,
