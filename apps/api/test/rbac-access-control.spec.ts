@@ -44,4 +44,46 @@ describe('RBAC Access Control & Cross-Role Boundaries [CM-030]', () => {
       expect(guard.canActivate(studentContext)).toBe(true);
     });
   });
+
+  describe('Employer Access Boundaries', () => {
+    const employerContext = createMockContext({
+      id: '00000000-0000-0000-0000-000000000002',
+      role: UserRole.EMPLOYER,
+    });
+
+    it('permits Employer to access employer-scoped recruitment operations', () => {
+      reflector.getAllAndOverride = () => [UserRole.EMPLOYER];
+      expect(guard.canActivate(employerContext)).toBe(true);
+    });
+
+    it('strictly forbids Employer from accessing Admin moderation and audit logs', () => {
+      reflector.getAllAndOverride = () => [UserRole.ADMIN];
+      expect(() => guard.canActivate(employerContext)).toThrowError();
+    });
+
+    it('strictly forbids Employer from accessing candidate-only endpoints', () => {
+      reflector.getAllAndOverride = () => [UserRole.STUDENT];
+      expect(() => guard.canActivate(employerContext)).toThrowError();
+    });
+  });
+
+  describe('Admin Platform Governance Access', () => {
+    const adminContext = createMockContext({
+      id: '00000000-0000-0000-0000-000000000003',
+      role: UserRole.ADMIN,
+    });
+
+    it('permits Admin to access administrative governance and audit endpoints', () => {
+      reflector.getAllAndOverride = () => [UserRole.ADMIN];
+      expect(guard.canActivate(adminContext)).toBe(true);
+    });
+
+    it('enforces default-deny when route metadata lacks explicit role policy', () => {
+      reflector.getAllAndOverride = () => [];
+      expect(() => guard.canActivate(adminContext)).toThrowError();
+
+      reflector.getAllAndOverride = () => undefined;
+      expect(() => guard.canActivate(adminContext)).toThrowError();
+    });
+  });
 });
