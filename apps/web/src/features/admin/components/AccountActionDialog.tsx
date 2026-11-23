@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { Modal } from "../../../components/ui/Modal";
 import { AdminUsersApiError } from "../admin-users/adminUsersApi";
@@ -15,17 +15,21 @@ type AccountActionDialogProps = {
   action: AccountAction;
   user: AdminUser;
   onCancel: () => void;
+  onRefresh?: () => Promise<void>;
   onConfirm: (reason: string) => void | AccountOperationResult | Promise<void | AccountOperationResult>;
 };
 
-function AccountActionDialog({ action, onCancel, onConfirm, user }: AccountActionDialogProps) {
+function AccountActionDialog({ action, onCancel, onConfirm, onRefresh, user }: AccountActionDialogProps) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submitInFlight = useRef(false);
+  const [outcomeUnknown, setOutcomeUnknown] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const actionLabel = action === "lock" ? "Lock" : "Unlock";
 
   async function confirm() {
-    if (submitting) return;
+    if (submitInFlight.current || submitting) return;
     if (!canPerformAccountAction(user.status, action)) {
       setError(`This account is already ${user.status.toLowerCase()}. Refresh the list before trying again.`);
       return;
@@ -38,16 +42,35 @@ function AccountActionDialog({ action, onCancel, onConfirm, user }: AccountActio
     }
 
     setSubmitting(true);
+    submitInFlight.current = true;
     setError("");
     try {
       const result = await onConfirm(validation.value);
       if (result && !result.success) {
         setError(getAccountOperationErrorMessage(result.error.kind));
+        submitInFlight.current = false;
         setSubmitting(false);
       }
     } catch (error) {
-      setError(error instanceof AdminUsersApiError ? error.message : getAccountOperationErrorMessage(normalizeAccountOperationError(error).kind));
+      if (error instanceof AdminUsersApiError) {
+        setError(error.message);
+        setOutcomeUnknown(error.outcomeUnknown);
+      } else {
+        setError(getAccountOperationErrorMessage(normalizeAccountOperationError(error).kind));
+      }
+      submitInFlight.current = false;
       setSubmitting(false);
+    }
+  }
+
+  async function refreshBeforeRetry() {
+    if (!onRefresh || refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } catch {
+      setError("Could not refresh the account. Keep this dialog open and try refresh again.");
+      setRefreshing(false);
     }
   }
 
@@ -86,8 +109,9 @@ function AccountActionDialog({ action, onCancel, onConfirm, user }: AccountActio
       </label>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button className="w-full sm:w-auto" disabled={submitting} onClick={onCancel} variant="secondary">Cancel</Button>
-        <Button aria-busy={submitting} className="w-full sm:w-auto" disabled={submitting} onClick={() => void confirm()} variant={action === "lock" ? "danger" : "primary"}>
-          {submitting ? "Applying…" : `${actionLabel} account`}
+        {outcomeUnknown ? <Button className="w-full sm:w-auto" disabled={refreshing} onClick={() => void refreshBeforeRetry()} variant="secondary">{refreshing ? "Refreshing…" : "Refresh account status"}</Button> : null}
+        <Button aria-busy={submitting} className="w-full sm:w-auto" disabled={submitting || outcomeUnknown} onClick={() => void confirm()} variant={action === "lock" ? "danger" : "primary"}>
+          {submitting ? "Applying…" : outcomeUnknown ? "Refresh before retry" : `${actionLabel} account`}
         </Button>
       </div>
     </Modal>

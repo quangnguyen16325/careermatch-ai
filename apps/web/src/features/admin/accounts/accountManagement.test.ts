@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AdminUser } from "../types";
 import {
   canPerformAccountAction,
+  canPerformAdminAccountAction,
   applyAccountOperationResult,
   filterAccounts,
   getDemoAccountActionSuccessMessage,
@@ -64,6 +65,20 @@ describe("canPerformAccountAction", () => {
     expect(canPerformAccountAction("Suspended", "unlock")).toBe(true);
     expect(canPerformAccountAction("Active", "unlock")).toBe(false);
     expect(canPerformAccountAction("Pending", "unlock")).toBe(false);
+  });
+});
+
+describe("canPerformAdminAccountAction", () => {
+  it("blocks suspending Admin accounts while allowing their activation if already suspended", () => {
+    expect(canPerformAdminAccountAction("Admin", "Active", "lock")).toBe(false);
+    expect(canPerformAdminAccountAction("Admin", "Suspended", "unlock")).toBe(true);
+  });
+
+  it("allows only the action that matches the current state for other roles", () => {
+    expect(canPerformAdminAccountAction("Employer", "Active", "lock")).toBe(true);
+    expect(canPerformAdminAccountAction("Student", "Suspended", "unlock")).toBe(true);
+    expect(canPerformAdminAccountAction("Employer", "Pending", "lock")).toBe(false);
+    expect(canPerformAdminAccountAction("Student", "Active", "unlock")).toBe(false);
   });
 });
 
