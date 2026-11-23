@@ -44,6 +44,7 @@ export class JobsController {
   @Get()
   @ApiOperation({ summary: 'Public search and filter published jobs' })
   @ApiResponse({ status: 200, description: 'Paginated list of published jobs' })
+  @ApiResponse({ status: 400, description: 'INVALID_QUERY_PARAMETERS' })
   searchPublicJobs(@Query() query: QueryPublicJobsDto) {
     return this.jobsService.searchPublicJobs(query);
   }
