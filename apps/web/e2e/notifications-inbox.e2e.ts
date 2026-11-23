@@ -1,0 +1,53 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const accounts = {
+  student: "student.alex@careermatch.local",
+  employer: "recruiter.techcorp@careermatch.local",
+};
+
+async function login(page: Page, role: keyof typeof accounts) {
+  await page.goto("/");
+  const result = await page.evaluate(async (email) => {
+    const response = await fetch("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: "Password123!" }),
+    });
+    if (!response.ok) throw new Error(`Login failed: ${response.status}`);
+    return response.json() as Promise<{ accessToken: string }>;
+  }, accounts[role]);
+  return result.accessToken;
+}
+
+async function api(page: Page, token: string, path: string, method = "GET", body?: object) {
+  return page.evaluate(
+    async ({ token, path, method, body }) => {
+      const response = await fetch(`/api/v1${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return { status: response.status, body: await response.json().catch(() => null) };
+    },
+    { token, path, method, body },
+  );
+}
+
+test("notifications inbox endpoint returns unread counts and paginated items", async ({ page }) => {
+  const token = await login(page, "student");
+
+  // Verify unread count endpoint
+  const unreadRes = await api(page, token, "/notifications/unread-count");
+  expect(unreadRes.status).toBe(200);
+  expect(unreadRes.body).toHaveProperty("unreadCount");
+  expect(typeof unreadRes.body.unreadCount).toBe("number");
+
+  // Verify notification list endpoint
+  const listRes = await api(page, token, "/notifications?page=1&limit=10");
+  expect(listRes.status).toBe(200);
+  expect(listRes.body).toHaveProperty("items");
+  expect(Array.isArray(listRes.body.items)).toBe(true);
+});
