@@ -60,6 +60,8 @@ jobs:
         run: docker compose exec -T -e NOTIFICATIONS_TEST_DISPOSABLE=1 api node test/notifications.realtime.mjs
       - name: Verify Student career profile ownership and concurrent updates
         run: docker compose exec -T -e STUDENT_PROFILE_TEST_DISPOSABLE=1 api node test/student-profile.database.mjs
+      - name: Verify private CV storage, ownership and cleanup recovery
+        run: docker compose exec -T -e CV_STORAGE_TEST_DISPOSABLE=1 api node test/cv-storage.database.mjs
       - name: Verify database extensions and migration
         run: |
           docker compose exec -T postgres psql -U careermatch -d careermatch -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname IN ('vector','pgcrypto');"

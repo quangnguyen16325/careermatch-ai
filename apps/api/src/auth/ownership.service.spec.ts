@@ -38,7 +38,11 @@ describe('ownership scoping', () => {
     cv.mockResolvedValue({ id: cvId });
     await service.cv(user, cvId);
     const args = cv.mock.calls[0][0];
-    expect(args.where).toEqual({ id: cvId, student: { userId: user.id } });
+    expect(args.where).toEqual({
+      id: cvId,
+      deletedAt: null,
+      student: { userId: user.id },
+    });
     expect(args.select.storageKey).toBeUndefined();
   });
   it('checks the analysis, supplied CV and owner in the same query', async () => {
@@ -47,7 +51,7 @@ describe('ownership scoping', () => {
     expect(analysis.mock.calls[0][0].where).toEqual({
       id: analysisId,
       cvId,
-      cv: { student: { userId: user.id } },
+      cv: { deletedAt: null, student: { userId: user.id } },
     });
   });
   it('hides missing/foreign/malformed resources behind the same 404', async () => {

@@ -6,7 +6,7 @@ This document records the frontend/backend integration contracts and distinguish
 implemented modules from proposals. Authentication/session/recovery and
 [Student and Career Profile](student-profile-api.md) routes are implemented.
 [Recruitment](recruitment-api.md) and [notification](notifications.md) delivery
-have their own current contract documents. CV upload/analysis and AI proposal
+have their own current contract documents. CV analysis and AI proposal
 sections below remain future work unless their delivery documentation says otherwise.
 Verify implemented routes in Swagger; a contract or wireframe alone does not
 prove feature completion or final scope approval.
@@ -207,7 +207,9 @@ Structured sections are stored as validated JSONB by the additive CM-044 migrati
 Certificates remain outside the editable profile contract. These API endpoints
 are implemented; Student UI integration and CM-045 file storage remain separate.
 
-## CV upload and analysis — CM-045 and CM-022, proposed
+## CV storage — CM-045 implemented; analysis — CM-022 proposed
+
+CV upload/list/download/delete are implemented as documented in [cv-storage-api.md](cv-storage-api.md). The analysis routes below remain proposed.
 
 Require ACTIVE STUDENT ownership for every CV operation. Foreign and unknown CV
 IDs both return `404 RESOURCE_NOT_FOUND`. This contract does not grant Employers
