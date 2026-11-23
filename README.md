@@ -118,3 +118,5 @@ completed analysis is reviewed and reused. The [WBS-to-Issue mapping](docs/wbs-i
 covers all 28 source work packages and 112 tracked Issues. See the
 [evidence reconciliation log](docs/evidence-reconciliation.md) for report claims
 that still require verification against actual project records.
+
+- [Private CV upload/download/deletion API (CM-045)](docs/cv-storage-api.md)
