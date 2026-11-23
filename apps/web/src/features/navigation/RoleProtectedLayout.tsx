@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, LoaderCircle, LockKeyhole, RefreshCw, ShieldAlert } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -15,18 +15,50 @@ type RoleProtectedLayoutProps = {
 function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProps) {
   const [session, setSession] = useState<WorkspaceSessionResult | { status: "loading" }>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const redirectToSignIn = useCallback(() => {
+    window.location.replace(`/sign-in.html?workspace=${requiredRole}`);
+  }, [requiredRole]);
 
   useEffect(() => {
     let isCurrent = true;
 
     void getWorkspaceSession().then((result) => {
-      if (isCurrent) setSession(result);
+      if (!isCurrent) return;
+      if (result.status === "unauthenticated") {
+        redirectToSignIn();
+        return;
+      }
+      setSession(result);
     });
 
     return () => {
       isCurrent = false;
     };
-  }, [attempt]);
+  }, [attempt, redirectToSignIn]);
+
+  useEffect(() => {
+    const onSessionExpired = () => redirectToSignIn();
+    window.addEventListener("workspace:session-expired", onSessionExpired);
+    return () => window.removeEventListener("workspace:session-expired", onSessionExpired);
+  }, [redirectToSignIn]);
+
+  useEffect(() => {
+    function reloadRestoredWorkspace(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload();
+    }
+
+    function revalidateOnFocus() {
+      setSession({ status: "loading" });
+      setAttempt((current) => current + 1);
+    }
+
+    window.addEventListener("pageshow", reloadRestoredWorkspace);
+    window.addEventListener("focus", revalidateOnFocus);
+    return () => {
+      window.removeEventListener("pageshow", reloadRestoredWorkspace);
+      window.removeEventListener("focus", revalidateOnFocus);
+    };
+  }, []);
 
   if (session.status === "authenticated" && canAccessWorkspace(session.role, requiredRole)) {
     return children;

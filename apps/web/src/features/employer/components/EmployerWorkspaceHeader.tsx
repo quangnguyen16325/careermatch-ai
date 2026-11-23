@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { getActiveNavigationItem } from "../../navigation/navigationUtils";
 import type { WorkspaceNavigationItem } from "../../navigation/types";
+import { WorkspaceSignOutButton } from "../../auth/WorkspaceSignOutButton";
 
 const employerNavigation: readonly WorkspaceNavigationItem[] = [
   { id: "company", label: "Company & jobs", href: "/employer.html" },
@@ -77,9 +78,12 @@ function EmployerWorkspaceHeader({
         })}
       </nav>
 
-      <div className="hidden min-w-0 items-center gap-2 text-sm text-slate-600 lg:flex">
-        <Building2 aria-hidden="true" size={16} />
-        <span className="max-w-48 truncate">{companyName}</span>
+      <div className="flex min-w-0 items-center justify-end gap-3">
+        <div className="hidden min-w-0 items-center gap-2 text-sm text-slate-600 lg:flex">
+          <Building2 aria-hidden="true" size={16} />
+          <span className="max-w-48 truncate">{companyName}</span>
+        </div>
+        <WorkspaceSignOutButton workspace="EMPLOYER" />
       </div>
     </div>
   );

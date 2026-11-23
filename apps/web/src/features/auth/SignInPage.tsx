@@ -17,6 +17,7 @@ function SignInPage() {
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
   const [formError, setFormError] = useState("");
   const requestedWorkspace = requestedSignInWorkspace(window.location.search);
+  const logoutWasUnconfirmed = new URLSearchParams(window.location.search).get("signout") === "unconfirmed";
 
   function updateEmail(value: string) {
     setEmail(value);
@@ -85,6 +86,12 @@ function SignInPage() {
             <p className="mt-2 text-sm leading-6 text-slate-600">Your account role is verified securely before opening a workspace.</p>
           </div>
 
+          {logoutWasUnconfirmed ? (
+            <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950" role="status">
+              The server could not confirm sign out because the connection failed. The local access token was cleared; check your connection before continuing.
+            </div>
+          ) : null}
+
           <form className="space-y-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
             <div>
               <label className="mb-2 block text-sm font-semibold text-slate-800" htmlFor="sign-in-email">Email address</label>
@@ -138,7 +145,7 @@ function SignInPage() {
 
             <Button className="w-full" disabled={isSubmitting} size="lg" type="submit">
               {isSubmitting ? <LoaderCircle aria-hidden="true" className="animate-spin" size={18} /> : null}
-              {isSubmitting ? "Verifying account…" : "Sign in"}
+              {isSubmitting ? "Verifying account..." : "Sign in"}
             </Button>
           </form>
 

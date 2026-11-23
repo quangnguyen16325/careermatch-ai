@@ -12,7 +12,12 @@ type JsonObject = Record<string, unknown>;
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
 let cachedToken: { accessToken: string; validUntil: number } | null = null;
-export function clearWorkspaceSession() { cachedToken = null; }
+let sessionGeneration = 0;
+export function clearWorkspaceSession() {
+  sessionGeneration += 1;
+  cachedToken = null;
+  pendingSession = null;
+}
 let pendingSession: Promise<WorkspaceAccessResult> | null = null;
 
 function isJsonObject(value: unknown): value is JsonObject {
@@ -27,16 +32,22 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-async function resolveWorkspaceAccess(): Promise<WorkspaceAccessResult> {
+async function resolveWorkspaceAccess(forceRefresh = false): Promise<WorkspaceAccessResult> {
+  const generation = sessionGeneration;
   try {
-    let accessToken = cachedToken && cachedToken.validUntil > Date.now() ? cachedToken.accessToken : null;
+    const cachedAccessToken = !forceRefresh && cachedToken && cachedToken.validUntil > Date.now()
+      ? cachedToken.accessToken
+      : null;
+    let accessToken = cachedAccessToken;
     if (!accessToken) {
       const refreshResponse = await fetch(`${apiBaseUrl}/auth/refresh`, {
         cache: "no-store", credentials: "include", method: "POST",
       });
+      if (generation !== sessionGeneration) return { status: "unauthenticated" };
       if (refreshResponse.status === 401) { clearWorkspaceSession(); return { status: "unauthenticated" }; }
       if (!refreshResponse.ok) return { status: "unavailable" };
       const payload = await readJson(refreshResponse);
+      if (generation !== sessionGeneration) return { status: "unauthenticated" };
       if (!isJsonObject(payload) || typeof payload.accessToken !== "string" || payload.tokenType !== "Bearer") return { status: "unavailable" };
       accessToken = payload.accessToken;
       if (typeof payload.expiresIn === "number" && payload.expiresIn > 60) {
@@ -49,11 +60,20 @@ async function resolveWorkspaceAccess(): Promise<WorkspaceAccessResult> {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
 
-    if (userResponse.status === 401) { clearWorkspaceSession(); return { status: "unauthenticated" }; }
+    if (generation !== sessionGeneration) return { status: "unauthenticated" };
+    if (userResponse.status === 401) {
+      if (cachedAccessToken) {
+        if (cachedToken?.accessToken === cachedAccessToken) cachedToken = null;
+        return resolveWorkspaceAccess(true);
+      }
+      clearWorkspaceSession();
+      return { status: "unauthenticated" };
+    }
     if (userResponse.status === 403) { clearWorkspaceSession(); return { status: "forbidden" }; }
     if (!userResponse.ok) return { status: "unavailable" };
 
     const userPayload = await readJson(userResponse);
+    if (generation !== sessionGeneration) return { status: "unauthenticated" };
     if (!isJsonObject(userPayload) || typeof userPayload.role !== "string" || !userPayload.role.trim()) {
       return { status: "unavailable" };
     }
@@ -64,6 +84,7 @@ async function resolveWorkspaceAccess(): Promise<WorkspaceAccessResult> {
       accessToken: accessToken,
     };
   } catch {
+    if (generation !== sessionGeneration) return { status: "unauthenticated" };
     return { status: "unavailable" };
   }
 }
@@ -116,7 +137,13 @@ class WorkspaceSessionError extends Error {
 }
 async function getWorkspaceAccessToken(): Promise<string> {
   const result = await resolveWorkspaceAccessToken();
-  if (result.status !== "authenticated") throw new WorkspaceSessionError(result.status === "unauthenticated" ? 401 : null);
+  if (result.status !== "authenticated") {
+    const expired = result.status === "unauthenticated";
+    if (expired && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("workspace:session-expired"));
+    }
+    throw new WorkspaceSessionError(expired ? 401 : null);
+  }
   return result.accessToken;
 }
 const refreshWorkspaceAccessToken = getWorkspaceAccessToken;
