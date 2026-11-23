@@ -17,7 +17,9 @@ async function adminSection(page:Page,name:string){await page.goto("/admin.html"
 async function noOverflow(page:Page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);}
 
 test("workspace guards reject anonymous and wrong-role users",async({page})=>{
- await page.goto("/admin.html");await expect(page.getByRole("heading",{name:"Sign in required"})).toBeVisible();
+ await page.goto("/admin.html");
+ await expect(page).toHaveURL(/\/sign-in\.html\?workspace=ADMIN$/);
+ await expect(page.getByRole("heading",{name:"Sign in to your account",exact:true})).toBeVisible();
  await login(page,"employer");await page.goto("/admin.html");await expect(page.getByRole("heading",{name:"Access not permitted"})).toBeVisible();
 });
 
