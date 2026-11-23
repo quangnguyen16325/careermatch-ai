@@ -1,4 +1,5 @@
 import type {
+  AdminUserDetails,
   AdminUserAccountStatus,
   AdminUserRecord,
   AdminUserRole,
@@ -66,4 +67,20 @@ function isAdminUserStatusUpdate(value: unknown): value is AdminUserStatusUpdate
   );
 }
 
-export { isAdminUserRecord, isAdminUsersPage, isAdminUserStatusUpdate, isRecord };
+function isAdminUserDetails(value: unknown): value is AdminUserDetails {
+  if (!isAdminUserRecord(value)) return false;
+  const details = value as unknown as AdminUserDetails;
+  if (!Array.isArray(details.auditLogs)) return false;
+  return details.auditLogs.every(
+    (entry) =>
+      isRecord(entry) &&
+      typeof entry.id === "string" &&
+      typeof entry.actorId === "string" &&
+      typeof entry.action === "string" &&
+      typeof entry.entity === "string" &&
+      typeof entry.entityId === "string" &&
+      typeof entry.createdAt === "string",
+  );
+}
+
+export { isAdminUserDetails, isAdminUserRecord, isAdminUsersPage, isAdminUserStatusUpdate, isRecord };
