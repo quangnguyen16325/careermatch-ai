@@ -1,7 +1,7 @@
 import type { ApplicantStatus } from "./types";
 
 export type ApplicantApiQuery = {
-  jobId: string;
+  jobId?: string;
   page?: number;
   pageSize?: number;
   search?: string;
@@ -9,7 +9,7 @@ export type ApplicantApiQuery = {
 };
 
 export type NormalizedApplicantApiQuery = {
-  jobId: string;
+  jobId?: string;
   page: number;
   pageSize: number;
   search?: string;
@@ -32,8 +32,9 @@ export function normalizeApplicantApiQuery(
     throw new RangeError("Applicant search must be 100 characters or fewer.");
   }
 
+  const jobId = input.jobId?.trim() ?? "";
   return {
-    jobId: input.jobId.trim(),
+    ...(jobId ? { jobId } : {}),
     page,
     pageSize,
     ...(search ? { search } : {}),
@@ -47,11 +48,10 @@ export function serializeApplicantApiQuery(
   input: ApplicantApiQuery,
 ): URLSearchParams {
   const query = normalizeApplicantApiQuery(input);
-  const params = new URLSearchParams({
-    jobId: query.jobId,
-    page: String(query.page),
-    pageSize: String(query.pageSize),
-  });
+  const params = new URLSearchParams();
+  if (query.jobId) params.set("jobId", query.jobId);
+  params.set("page", String(query.page));
+  params.set("pageSize", String(query.pageSize));
   if (query.search) params.set("search", query.search);
   if (query.status) params.set("status", query.status);
   return params;
