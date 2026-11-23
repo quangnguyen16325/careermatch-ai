@@ -77,4 +77,21 @@ describe("Recruitment API applicant-list contract", () => {
       listRecruitmentApplicationsPage({ jobId: "job-1" }),
     ).rejects.toBeInstanceOf(RecruitmentApiError);
   });
+
+  it("forwards request cancellation to fetch", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(validPage), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listRecruitmentApplicationsPage(
+      { jobId: "job-1" },
+      controller.signal,
+    );
+
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      signal: controller.signal,
+    });
+  });
 });

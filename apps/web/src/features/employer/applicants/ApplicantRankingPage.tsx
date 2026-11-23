@@ -62,8 +62,9 @@ function ApplicantRankingPage() {
   });
   const [page, setPage] = useState(1);
   const requestGate = useRef(new LatestRequestGate());
+  const activeRequest = useRef<AbortController | null>(null);
 
-  const fetchApplicants = useCallback(async (): Promise<
+  const fetchApplicants = useCallback(async (signal?: AbortSignal): Promise<
     ApplicantDataState<ApplicantListResult>
   > => {
     try {
@@ -76,7 +77,7 @@ function ApplicantRankingPage() {
         page: loadAllPages ? 1 : page,
         pageSize: loadAllPages ? 50 : pageSize,
         loadAllPages,
-      });
+      }, signal);
       if (!result) {
         return { status: "empty", source: "backend" };
       }
@@ -95,9 +96,12 @@ function ApplicantRankingPage() {
   }, [filters, jobId, page]);
 
   const loadApplicants = useCallback(async () => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     const requestId = requestGate.current.begin();
     setState({ status: "loading" });
-    const result = await fetchApplicants();
+    const result = await fetchApplicants(controller.signal);
     if (!requestGate.current.isCurrent(requestId)) return;
     if (
       result.status === "success" &&
@@ -144,8 +148,11 @@ function ApplicantRankingPage() {
 
   useEffect(() => {
     const gate = requestGate.current;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     const requestId = gate.begin();
-    void fetchApplicants().then((result) => {
+    void fetchApplicants(controller.signal).then((result) => {
       if (!gate.isCurrent(requestId)) return;
       if (
         result.status === "success" &&
@@ -161,6 +168,7 @@ function ApplicantRankingPage() {
     });
     return () => {
       gate.invalidate();
+      controller.abort();
     };
   }, [fetchApplicants, filters.scoreBand, filters.sort, page]);
 
