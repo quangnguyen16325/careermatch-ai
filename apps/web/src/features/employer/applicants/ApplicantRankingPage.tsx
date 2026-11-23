@@ -42,15 +42,17 @@ function ApplicantRankingPage() {
   const [jobId,setJobId]=useState(new URLSearchParams(window.location.search).get("jobId") || "");
   const [jobOptions,setJobOptions]=useState<{id:string;title:string}[]>([]);
   const [jobsError,setJobsError]=useState("");
+  const [jobsLoading,setJobsLoading]=useState(true);
+  const [jobRetry,setJobRetry]=useState(0);
   useEffect(() => {
     let active=true;
     void (async () => {
       const all:{id:string;title:string}[]=[];let pages=1;
       for(let page=1;page<=pages;page++){const result=await listEmployerJobs({page,pageSize:100});all.push(...result.data);pages=result.meta.totalPages;}
       if(active){setJobOptions(all);setJobId(current => current || all[0]?.id || "");}
-    })().catch(()=>{if(active)setJobsError("Could not load your jobs. Reload this page to retry.");});
+    })().catch((error: unknown)=>{if(active)setJobsError(error instanceof Error ? error.message : "Could not load your jobs.");}).finally(()=>{if(active)setJobsLoading(false);});
     return()=>{active=false;};
-  },[]);
+  },[jobRetry]);
   const [state, setState] = useState<ApplicantDataState<ApplicantListResult>>({
     status: "loading",
   });
@@ -180,11 +182,13 @@ function ApplicantRankingPage() {
         description="Review applicants for a specific job. Ranking information is shown only when supplied by the selected data source."
       />
       <label className="block text-sm font-semibold">Select job
-        <select className="ml-3 rounded-xl border border-slate-300 p-3" value={jobId} onChange={event => {setJobId(event.target.value);setPage(1);}}>
+        <select className="mt-2 block w-full max-w-xl rounded-xl border border-slate-300 p-3 sm:ml-3 sm:mt-0 sm:inline-block" disabled={jobsLoading || Boolean(jobsError)} value={jobId} onChange={event => {setJobId(event.target.value);setPage(1);}}>
           <option value="">Choose a job</option>{jobOptions.map(job=><option key={job.id} value={job.id}>{job.title}</option>)}
         </select>
       </label>
-      {jobsError ? <p role="alert">{jobsError}</p> : null}
+      {jobsLoading ? <p role="status">Loading your jobs…</p> : null}
+      {jobsError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-800"><p>{jobsError}</p><Button onClick={()=>{setJobsLoading(true);setJobsError("");setJobRetry((attempt)=>attempt+1);}} variant="secondary">Retry jobs</Button></div> : null}
+      {!jobsLoading && !jobsError && jobOptions.length === 0 ? <Card className="py-8 text-center"><h2 className="font-semibold">No jobs available</h2><p className="mt-2 text-sm text-slate-600">Create a job before reviewing applicants.</p></Card> : null}
       {state.status === "loading" ? (
         <Card role="status">Loading applicant list…</Card>
       ) : null}
