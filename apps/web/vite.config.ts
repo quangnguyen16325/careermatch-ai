@@ -25,6 +25,7 @@ export default defineConfig({
         interviews: "interviews.html",
         candidateDetail: "candidate-detail-preview.html",
         admin: "admin.html",
+        signIn: "sign-in.html",
       },
     },
   },
