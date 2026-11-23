@@ -1,4 +1,4 @@
-import type { AccountStatus, AdminUser } from "../types";
+import type { AccountStatus, AdminRole, AdminUser } from "../types";
 import type {
   AccountAction,
   AccountActionReasonValidation,
@@ -36,6 +36,11 @@ function validateAccountActionReason(reason: string): AccountActionReasonValidat
 
 function canPerformAccountAction(status: AccountStatus, action: AccountAction) {
   return action === "lock" ? status === "Active" : status === "Suspended";
+}
+
+function canPerformAdminAccountAction(role: AdminRole, status: AccountStatus, action: AccountAction) {
+  if (role === "Admin" && action === "lock") return false;
+  return canPerformAccountAction(status, action);
 }
 
 function normalizeAccountOperationError(error: unknown): AccountOperationError {
@@ -90,6 +95,7 @@ function applyAccountOperationResult(accounts: AdminUser[], result: AccountOpera
 
 export {
   canPerformAccountAction,
+  canPerformAdminAccountAction,
   applyAccountOperationResult,
   filterAccounts,
   getDemoAccountActionSuccessMessage,

@@ -6,7 +6,7 @@ import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge, type StatusTone } from "../../../components/ui/StatusBadge";
 import { AccountActionDialog } from "../components/AccountActionDialog";
-import { canPerformAccountAction } from "../accounts/accountManagement";
+import { canPerformAdminAccountAction } from "../accounts/accountManagement";
 import type { AccountAction } from "../accounts/types";
 import type { AccountStatus, AdminRole, AdminUser } from "../types";
 import { getAdminUserDetails, getAdminUsers, AdminUsersApiError, updateAdminUserStatus } from "../admin-users/adminUsersApi";
@@ -18,6 +18,7 @@ function UserManagementPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [refreshError, setRefreshError] = useState("");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -35,6 +36,7 @@ function UserManagementPage() {
   const loadUsers = useCallback(async (isInitialLoad = false, signal?: AbortSignal) => {
     if (!isInitialLoad) setLoading(true);
     setLoadError("");
+    setRefreshError("");
     try {
       const result = await getAdminUsers(toAdminUsersQuery({ page, limit: 20, role, status, search: query }), signal);
       if (signal?.aborted) return;
@@ -70,7 +72,7 @@ function UserManagementPage() {
 
   async function changeStatus(user: AdminUser, selectedAction: AccountAction, reason: string): Promise<void> {
     const currentUser = users.find((account) => account.id === user.id);
-    if (!currentUser || !canPerformAccountAction(currentUser.status, selectedAction)) {
+    if (!currentUser || !canPerformAdminAccountAction(currentUser.role, currentUser.status, selectedAction)) {
       throw new Error("The account status changed before the action could be applied.");
     }
     const nextStatus: AccountStatus = selectedAction === "lock" ? "Suspended" : "Active";
@@ -84,6 +86,27 @@ function UserManagementPage() {
     setAction(null);
     setSelectedUser(null);
     setAnnouncement(`${user.name}'s account was ${selectedAction === "lock" ? "locked" : "unlocked"} successfully.`);
+    try {
+      const refreshed = await getAdminUsers(toAdminUsersQuery({ page, limit: 20, role, status, search: query }));
+      setUsers(refreshed.items.map(mapAdminUserRecord));
+      setTotal(refreshed.total);
+      setTotalPages(refreshed.totalPages);
+      setPage((current) => Math.min(current, refreshed.totalPages));
+    } catch {
+      setRefreshError("The status change was saved, but the list could not be refreshed. Retry refresh; do not resubmit the change.");
+    }
+  }
+
+  async function refreshAfterUnknownMutation() {
+    const refreshed = await getAdminUsers(toAdminUsersQuery({ page, limit: 20, role, status, search: query }));
+    setUsers(refreshed.items.map(mapAdminUserRecord));
+    setTotal(refreshed.total);
+    setTotalPages(refreshed.totalPages);
+    setPage((current) => Math.min(current, refreshed.totalPages));
+    setActionUser(null);
+    setAction(null);
+    setAnnouncement("Account data refreshed. Review the current status before taking another action.");
+    setRefreshError("");
   }
 
   return (
@@ -120,6 +143,7 @@ function UserManagementPage() {
         </div>
       </div>
       {announcement ? <p aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{announcement}</p> : null}
+      {refreshError ? <p aria-live="assertive" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">{refreshError} <Button className="ml-2" onClick={() => void loadUsers()} size="sm" variant="secondary">Retry list refresh</Button></p> : null}
       {loading ? <Card role="status">Loading accounts…</Card> : null}
       {!loading && loadError ? <Card role="alert" className="flex flex-col gap-3"><p>{loadError}</p><Button className="self-start" onClick={() => void loadUsers()} variant="secondary">Retry</Button></Card> : null}
       {!loading && !loadError && filtered.length ? (
@@ -149,6 +173,7 @@ function UserManagementPage() {
           action={action}
           onCancel={() => { setActionUser(null); setAction(null); }}
           onConfirm={(reason) => changeStatus(actionUser, action, reason)}
+          onRefresh={refreshAfterUnknownMutation}
           user={actionUser}
         />
       ) : null}

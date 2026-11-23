@@ -78,6 +78,13 @@ describe("Admin users API client", () => {
     } satisfies Partial<AdminUsersApiError>);
   });
 
+  it("warns to refresh before retrying when the mutation outcome cannot be confirmed", async () => {
+    fetchMock.mockRejectedValue(new TypeError("network"));
+    await expect(updateAdminUserStatus(user.id, { status: "SUSPENDED" })).rejects.toMatchObject({
+      message: expect.stringContaining("Refresh account data before retrying"), outcomeUnknown: true,
+    });
+  });
+
   it("preserves AbortError so canceled stale GET requests stay silent", async () => {
     const controller = new AbortController();
     const abort = new DOMException("Canceled", "AbortError");

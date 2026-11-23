@@ -86,7 +86,9 @@ async function request<T>(path: string, init: RequestInit = {}, isResponse: (val
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new AdminUsersApiError(
-      "Could not connect to account management. Check your connection and retry.",
+      init.method === "PATCH"
+        ? "The status change outcome is unknown because the connection failed. Refresh account data before retrying."
+        : "Could not connect to account management. Check your connection and retry.",
       null,
       "NETWORK_ERROR",
       init.method === "PATCH",
@@ -97,7 +99,9 @@ async function request<T>(path: string, init: RequestInit = {}, isResponse: (val
   if (!response.ok) throw readError(response.status, payload);
   if (!isResponse(payload)) {
     throw new AdminUsersApiError(
-      "The account service returned an unexpected response. Refresh and try again.",
+      init.method === "PATCH"
+        ? "The service did not confirm the status change. Refresh account data before retrying."
+        : "The account service returned an unexpected response. Refresh and try again.",
       response.status,
       "INVALID_RESPONSE",
       init.method === "PATCH",
