@@ -27,7 +27,7 @@ def normalize_skill(skill: str) -> str:
     return re.sub(r"\s+", " ", skill.strip().lower())
 
 
-def analyze_cv(text: str, provider: str) -> CvAnalysisResponse:
+def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> CvAnalysisResponse:
     normalized_text = text.lower()
     skills = [
         SkillEvidence(name=skill, confidence=0.9, evidence=f"Found '{skill}' in CV text")
@@ -37,7 +37,9 @@ def analyze_cv(text: str, provider: str) -> CvAnalysisResponse:
     return CvAnalysisResponse(
         skills=skills,
         provider=provider,
+        model="mock-keyword",
         model_version="mock-keyword-v1",
+        correlation_id=correlation_id,
     )
 
 
@@ -50,10 +52,12 @@ def calculate_match(request: MatchRequest) -> MatchResponse:
 
     if not required:
         score = 0.0
+        skill_score = 0.0
     else:
         required_score = len(student & required) / len(required)
         preferred_bonus = min(len(student & preferred) * 0.02, 0.1)
-        score = round(min(required_score * 0.9 + preferred_bonus, 1.0) * 100, 2)
+        skill_score = round(min(required_score * 0.9 + preferred_bonus, 1.0) * 100, 2)
+        score = skill_score
 
     explanation = (
         f"Matched {len(student & required)} of {len(required)} required skills. "
@@ -61,8 +65,11 @@ def calculate_match(request: MatchRequest) -> MatchResponse:
     )
     return MatchResponse(
         score=score,
+        skill_score=skill_score,
+        semantic_score=None,
         matched_skills=matched,
         missing_skills=missing,
         explanation=explanation,
         engine_version="rule-based-v1",
+        advisory_only=True,
     )
