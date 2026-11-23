@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { Modal } from "../../../components/ui/Modal";
+import { AdminUsersApiError } from "../admin-users/adminUsersApi";
 import {
   canPerformAccountAction,
   getAccountOperationErrorMessage,
@@ -45,7 +46,7 @@ function AccountActionDialog({ action, onCancel, onConfirm, user }: AccountActio
         setSubmitting(false);
       }
     } catch (error) {
-      setError(getAccountOperationErrorMessage(normalizeAccountOperationError(error).kind));
+      setError(error instanceof AdminUsersApiError ? error.message : getAccountOperationErrorMessage(normalizeAccountOperationError(error).kind));
       setSubmitting(false);
     }
   }
@@ -64,8 +65,8 @@ function AccountActionDialog({ action, onCancel, onConfirm, user }: AccountActio
       <p className="mt-2 text-sm leading-6 text-slate-600" id="account-action-description">
         {actionLabel} access for <span className="font-semibold text-slate-800">{user.name}</span> ({user.email})?
       </p>
-      <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        Demo only: this updates the local preview and does not change a real account.
+      <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+        This change is sent to the account service. Locking an account also revokes its active sessions.
       </p>
       <label className="mt-4 block text-sm font-medium text-slate-700" htmlFor="account-action-reason">
         Reason<span aria-hidden="true" className="text-rose-600"> *</span>
@@ -77,7 +78,7 @@ function AccountActionDialog({ action, onCancel, onConfirm, user }: AccountActio
           id="account-action-reason"
           maxLength={500}
           onChange={(event) => { setReason(event.target.value); setError(""); }}
-          placeholder="Add a reason for this demo action"
+          placeholder="Add a reason for this account action"
           value={reason}
         />
         {error ? <span className="mt-1 block text-xs text-rose-700" id="account-action-error" role="alert">{error}</span> : null}
