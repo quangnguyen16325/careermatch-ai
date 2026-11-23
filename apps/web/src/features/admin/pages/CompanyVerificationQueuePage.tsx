@@ -149,6 +149,8 @@ function CompanyVerificationQueuePage() {
   }
 
   function updateStatus(value: CompanyVerificationStatus | "ALL") {
+    // Selecting the current first-page filter does not trigger the loading effect.
+    if (value === status && page === 1) return;
     setQueue({ status: "loading" });
     setStatus(value);
     setPage(1);
