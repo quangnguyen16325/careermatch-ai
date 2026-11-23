@@ -2,12 +2,14 @@
 
 Prepared for CM-036. Review date: 2026-11-17.
 
-This document defines the first frontend/backend integration slice. Service
-information, health, registration, login, refresh, logout, GET auth/me, verification and recovery are implemented; see
-[registration](registration.md), [sessions](sessions.md), and [account recovery](account-recovery.md) for delivery and limitations. All other NestJS
-endpoints below are **proposed and not implemented**. Frontend work should use mocks until each
-endpoint is delivered and verified in Swagger. Contract agreement is not proof
-of feature completion or final scope approval.
+This document records the frontend/backend integration contracts and distinguishes
+implemented modules from proposals. Authentication/session/recovery and
+[Student and Career Profile](student-profile-api.md) routes are implemented.
+[Recruitment](recruitment-api.md) and [notification](notifications.md) delivery
+have their own current contract documents. CV upload/analysis and AI proposal
+sections below remain future work unless their delivery documentation says otherwise.
+Verify implemented routes in Swagger; a contract or wireframe alone does not
+prove feature completion or final scope approval.
 
 ## Service boundaries and ownership
 

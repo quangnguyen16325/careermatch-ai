@@ -25,7 +25,7 @@ Education entries have required `institution` and `qualification` (trimmed, 1–
 
 Projects have required `name` (1–200) and `description` (1–2,000), plus optional nullable `url` (maximum 2,048). URLs must be HTTP/HTTPS with an explicit protocol and no embedded credentials. No arbitrary HTML rendering or fetching of project URLs is performed by this API.
 
-Unknown fields are rejected at both the top level and in nested entries. Role, ownership, timestamps, version, skill source and internal IDs cannot be modified through the profile body. Invalid input produces `400 VALIDATION_ERROR` with validation details; missing/invalid sessions produce 401 and wrong roles 403.
+Unknown fields are rejected at both the top level and in nested entries. Role, ownership, timestamps, version, skill source and internal IDs cannot be modified through the profile body. Invalid input produces `400 VALIDATION_ERROR` with validation details; missing/invalid sessions produce 401 and wrong roles 403. Errors include a generated requestId and X-Request-Id header without exposing internal errors or profile contents.
 
 ## Skill selection
 

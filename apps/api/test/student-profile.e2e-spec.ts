@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   INestApplication,
   UnauthorizedException,
   ForbiddenException,
@@ -206,6 +207,24 @@ describe('Student profile HTTP authorization and validation', () => {
     expect(response.body.code).toBe('VALIDATION_ERROR');
     expect(service.updateProfile).not.toHaveBeenCalled();
   });
+  it('returns the common safe error envelope and a generated request ID for conflicts', async () => {
+    service.updateProfile.mockRejectedValueOnce(
+      new ConflictException({ code: 'PROFILE_VERSION_CONFLICT' }),
+    );
+    const response = await request(app.getHttpServer())
+      .patch('/api/v1/students/me/profile')
+      .set('Authorization', 'Bearer student')
+      .send({ expectedVersion: 0, headline: 'Student' })
+      .expect(409);
+    expect(response.body).toMatchObject({
+      code: 'PROFILE_VERSION_CONFLICT',
+      details: [],
+      requestId: expect.any(String),
+    });
+    expect(response.headers['x-request-id']).toBe(response.body.requestId);
+    expect(response.headers['cache-control']).toBe('no-store');
+  });
+
   it('requires a name only on profile creation', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/students/me/profile')
