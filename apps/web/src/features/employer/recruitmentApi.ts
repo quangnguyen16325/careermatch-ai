@@ -21,7 +21,7 @@ export async function recruitmentRequest<T>(path:string, init:RequestInit={}):Pr
  const token=await getWorkspaceAccessToken();
  let response:Response;
  try {response=await fetch(`${(import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/,"")}${path}`,{...init,cache:"no-store",headers:{Authorization:`Bearer ${token}`,...(init.body?{"Content-Type":"application/json"}:{}),...init.headers}});}
- catch{throw new RecruitmentApiError(0,"Could not connect. The outcome of a submitted change is unknown; reload before retrying.");}
+ catch(error){if(error instanceof DOMException&&error.name==="AbortError")throw error;throw new RecruitmentApiError(0,"Could not connect. The outcome of a submitted change is unknown; reload before retrying.");}
  const payload:unknown=await response.json().catch(()=>null);
  if(!response.ok){const code=payload && typeof payload==="object" && "code" in payload? String(payload.code):"";
  const message=response.status===401?"Sign in to continue.":response.status===403?"You do not have access to this record.":response.status===404?"This record was not found.":response.status===400||response.status===409?`This action could not be completed (${code || "invalid or stale state"}). Reload and review the current state.`:"The service is unavailable. Reload before retrying a change.";
