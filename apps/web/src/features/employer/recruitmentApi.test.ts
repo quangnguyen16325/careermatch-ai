@@ -78,6 +78,30 @@ describe("Recruitment API applicant-list contract", () => {
     ).rejects.toBeInstanceOf(RecruitmentApiError);
   });
 
+  it.each([400, 401, 403, 404, 500])(
+    "preserves HTTP status %i for UI error handling",
+    async (status) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify({ code: "REQUEST_FAILED" }), { status }),
+        ),
+      );
+
+      await expect(
+        listRecruitmentApplicationsPage({ jobId: "job-1" }),
+      ).rejects.toMatchObject({ status });
+    },
+  );
+
+  it("reports connection failures without pretending the list loaded", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+
+    await expect(
+      listRecruitmentApplicationsPage({ jobId: "job-1" }),
+    ).rejects.toMatchObject({ status: 0 });
+  });
+
   it("forwards request cancellation to fetch", async () => {
     const controller = new AbortController();
     const fetchMock = vi.fn().mockResolvedValue(
