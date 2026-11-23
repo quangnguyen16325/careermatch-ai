@@ -136,6 +136,22 @@ describe("auth API client", () => {
   });
 
   it.each([
+    ["verify", (fetcher: typeof fetch) => verifyEmail({ token }, fetcher), 400, "INVALID_VERIFICATION_TOKEN"],
+    ["reset", (fetcher: typeof fetch) => resetPassword({ token, newPassword: "new-password-123" }, fetcher), 400, "INVALID_RESET_TOKEN"],
+    ["recovery rate limit", (fetcher: typeof fetch) => forgotPassword({ email: "employer@example.com" }, fetcher), 429, "RATE_LIMITED"],
+  ] as const)("maps %s failures to safe auth errors", async (_name, request, status, code) => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ code, message: "private backend detail" }, status));
+    let failure: unknown;
+    try {
+      await request(fetcher);
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(AuthApiError);
+    expect(mapAuthApiError(failure).message).not.toContain("private backend detail");
+  });
+
+  it.each([
     [400, "VALIDATION_ERROR"],
     [401, "INVALID_CREDENTIALS"],
     [403, "EMAIL_NOT_VERIFIED"],
