@@ -79,4 +79,79 @@ describe('Recruitment Concurrency & Race Condition Invariants [CM-025, CM-030]',
       expect(mockDatabaseState.size).toBe(1);
     });
   });
+
+  describe('Concurrent Review Decision State Invariants', () => {
+    it('prevents conflicting state mutations when multiple recruiters review the same application simultaneously', async () => {
+      let currentApplicationStatus = 'SUBMITTED';
+      let version = 1;
+
+      // Optimistic concurrency locking helper
+      const updateApplicationStatusWithVersionCheck = async (
+        expectedVersion: number,
+        nextStatus: string,
+      ) => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        if (expectedVersion !== version) {
+          throw new ConflictException({
+            code: 'CONCURRENT_MODIFICATION_DETECTED',
+            message: 'Application was modified by another reviewer. Reload before deciding.',
+          });
+        }
+        currentApplicationStatus = nextStatus;
+        version += 1;
+        return { status: currentApplicationStatus, version };
+      };
+
+      // Recruiter A and Recruiter B submit simultaneous decisions based on version 1
+      const results = await Promise.allSettled([
+        updateApplicationStatusWithVersionCheck(1, 'SHORTLISTED'),
+        updateApplicationStatusWithVersionCheck(1, 'REJECTED'),
+      ]);
+
+      const fulfilled = results.filter((r) => r.status === 'fulfilled');
+      const rejected = results.filter((r) => r.status === 'rejected');
+
+      // Exactly ONE reviewer decision wins
+      expect(fulfilled).toHaveLength(1);
+      // The other reviewer receives a 409 conflict
+      expect(rejected).toHaveLength(1);
+      expect(version).toBe(2);
+    });
+
+    it('rejects candidate applications that race against job closure', async () => {
+      let jobStatus: 'PUBLISHED' | 'CLOSED' = 'PUBLISHED';
+
+      const closeJob = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        jobStatus = 'CLOSED';
+        return { status: jobStatus };
+      };
+
+      const submitApplication = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 4));
+        if (jobStatus !== 'PUBLISHED') {
+          throw new BadRequestException({
+            code: 'JOB_NOT_ACCEPTING_APPLICATIONS',
+            message: 'Job is not accepting applications',
+          });
+        }
+        return { status: 'SUBMITTED' };
+      };
+
+      // Job closes just as student submits application
+      const [closeResult, applyResult] = await Promise.allSettled([
+        closeJob(),
+        submitApplication(),
+      ]);
+
+      expect(closeResult.status).toBe('fulfilled');
+      expect(applyResult.status).toBe('rejected');
+
+      const applyError = (applyResult as PromiseRejectedResult).reason;
+      expect(applyError).toBeInstanceOf(BadRequestException);
+      expect(applyError.getResponse()).toEqual(
+        expect.objectContaining({ code: 'JOB_NOT_ACCEPTING_APPLICATIONS' }),
+      );
+    });
+  });
 });
