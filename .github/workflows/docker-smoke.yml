@@ -58,6 +58,8 @@ jobs:
         run: docker compose exec -T -e NOTIFICATIONS_TEST_DISPOSABLE=1 api node test/notifications.database.mjs
       - name: Verify committed realtime delivery across API replicas
         run: docker compose exec -T -e NOTIFICATIONS_TEST_DISPOSABLE=1 api node test/notifications.realtime.mjs
+      - name: Verify admin management and metrics against PostgreSQL
+        run: docker compose exec -T -e ADMIN_TEST_DISPOSABLE=1 api node test/admin.database.mjs
       - name: Verify database extensions and migration
         run: |
           docker compose exec -T postgres psql -U careermatch -d careermatch -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname IN ('vector','pgcrypto');"
