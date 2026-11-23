@@ -69,8 +69,15 @@ function ApplicantRankingPage() {
     try {
       if (!jobId) return {status:"empty",source:"backend"};
       const applicantSource = await applicantSourcePromise;
-      const result = await applicantSource.listForJob(jobId);
-      if (!result || result.applicants.length === 0) {
+      const loadAllPages = filters.scoreBand !== "all" || filters.sort !== "newest";
+      const result = await applicantSource.listForJob(jobId, {
+        search: filters.query,
+        status: filters.status,
+        page: loadAllPages ? 1 : page,
+        pageSize: loadAllPages ? 50 : pageSize,
+        loadAllPages,
+      });
+      if (!result) {
         return { status: "empty", source: "backend" };
       }
       return {
@@ -85,14 +92,25 @@ function ApplicantRankingPage() {
           error instanceof Error ? error.message : "Unable to load applicants.",
       };
     }
-  }, [jobId]);
+  }, [filters, jobId, page]);
 
   const loadApplicants = useCallback(async () => {
     const requestId = requestGate.current.begin();
     setState({ status: "loading" });
     const result = await fetchApplicants();
-    if (requestGate.current.isCurrent(requestId)) setState(result);
-  }, [fetchApplicants]);
+    if (!requestGate.current.isCurrent(requestId)) return;
+    if (
+      result.status === "success" &&
+      result.data.pagination &&
+      filters.scoreBand === "all" &&
+      filters.sort === "newest" &&
+      page > Math.max(1, result.data.pagination.totalPages)
+    ) {
+      setPage(Math.max(1, result.data.pagination.totalPages));
+      return;
+    }
+    setState(result);
+  }, [fetchApplicants, filters.scoreBand, filters.sort, page]);
 
   const filteredApplicants = useMemo(
     () =>
@@ -101,7 +119,23 @@ function ApplicantRankingPage() {
         : [],
     [filters, state],
   );
-  const pageResult = paginateApplicants(filteredApplicants, page, pageSize);
+  const localProcessing = filters.scoreBand !== "all" || filters.sort !== "newest";
+  const pageResult = state.status === "success" && !localProcessing && state.data.pagination
+    ? {
+        items: filteredApplicants,
+        page: state.data.pagination.page,
+        pageCount: Math.max(1, state.data.pagination.totalPages),
+        total: state.data.pagination.total,
+      }
+    : paginateApplicants(filteredApplicants, page, pageSize);
+  const resultCount =
+    !localProcessing && state.status === "success" && state.data.pagination
+      ? state.data.pagination.total
+      : filteredApplicants.length;
+  const hasActiveFilters =
+    Boolean(filters.query.trim()) ||
+    filters.status !== "all" ||
+    filters.scoreBand !== "all";
 
   function updateFilters(patch: Partial<ApplicantListFilters>) {
     setFilters((current) => ({ ...current, ...patch }));
@@ -112,12 +146,23 @@ function ApplicantRankingPage() {
     const gate = requestGate.current;
     const requestId = gate.begin();
     void fetchApplicants().then((result) => {
-      if (gate.isCurrent(requestId)) setState(result);
+      if (!gate.isCurrent(requestId)) return;
+      if (
+        result.status === "success" &&
+        result.data.pagination &&
+        filters.scoreBand === "all" &&
+        filters.sort === "newest" &&
+        page > Math.max(1, result.data.pagination.totalPages)
+      ) {
+        setPage(Math.max(1, result.data.pagination.totalPages));
+        return;
+      }
+      setState(result);
     });
     return () => {
       gate.invalidate();
     };
-  }, [fetchApplicants]);
+  }, [fetchApplicants, filters.scoreBand, filters.sort, page]);
 
   return (
     <WorkspaceLayout className="space-y-6" header={<EmployerWorkspaceHeader />}>
@@ -186,7 +231,7 @@ function ApplicantRankingPage() {
                 Applicant list
               </h2>
               <p className="text-sm text-slate-600">
-                {filteredApplicants.length} applicants match
+                {resultCount} applicants match
                 filters
               </p>
             </div>
@@ -284,7 +329,11 @@ function ApplicantRankingPage() {
           ) : (
             <Card className="py-10 text-center">
               <h3 className="font-semibold">
-                No applicants match these filters
+                {state.status === "success" &&
+                state.data.pagination?.total === 0 &&
+                !hasActiveFilters
+                  ? "No applicants for this job"
+                  : "No applicants match these filters"}
               </h3>
               <p className="mt-1 text-sm text-slate-600">
                 Change or clear filters to see more results.
