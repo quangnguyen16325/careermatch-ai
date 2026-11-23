@@ -86,4 +86,46 @@ describe('RBAC Access Control & Cross-Role Boundaries [CM-030]', () => {
       expect(() => guard.canActivate(adminContext)).toThrowError();
     });
   });
+
+  describe('Unauthenticated and Edge Cases Handling', () => {
+    it('throws UnauthorizedException when user context is undefined or missing', () => {
+      const anonymousContext = createMockContext(undefined);
+      reflector.getAllAndOverride = () => [UserRole.STUDENT];
+
+      expect(() => guard.canActivate(anonymousContext)).toThrowError(
+        expect.objectContaining({
+          response: expect.objectContaining({ code: 'AUTHENTICATION_REQUIRED' }),
+        }),
+      );
+    });
+
+    it('throws ForbiddenException with exact error payload code FORBIDDEN on unauthorized role', () => {
+      const studentContext = createMockContext({
+        id: '00000000-0000-0000-0000-000000000001',
+        role: UserRole.STUDENT,
+      });
+      reflector.getAllAndOverride = () => [UserRole.ADMIN];
+
+      expect(() => guard.canActivate(studentContext)).toThrowError(
+        expect.objectContaining({
+          response: expect.objectContaining({ code: 'FORBIDDEN' }),
+        }),
+      );
+    });
+
+    it('verifies strict tripartite role exclusivity for single-role endpoints', () => {
+      const roles = [UserRole.STUDENT, UserRole.EMPLOYER, UserRole.ADMIN];
+      for (const targetRole of roles) {
+        reflector.getAllAndOverride = () => [targetRole];
+        for (const actorRole of roles) {
+          const ctx = createMockContext({ id: 'any-uuid', role: actorRole });
+          if (actorRole === targetRole) {
+            expect(guard.canActivate(ctx)).toBe(true);
+          } else {
+            expect(() => guard.canActivate(ctx)).toThrowError();
+          }
+        }
+      }
+    });
+  });
 });
