@@ -1,0 +1,106 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "CareerMatch AI API",
+    "description": "Human-led, AI-assisted recruitment platform API specification [CM-030]",
+    "version": "0.1.0"
+  },
+  "servers": [
+    { "url": "/api/v1", "description": "Current API version root" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Bearer token authentication"
+      }
+    }
+  },
+  "paths": {
+    "/jobs": {
+      "get": {
+        "tags": ["jobs"],
+        "summary": "Public search and filter published jobs",
+        "responses": {
+          "200": { "description": "Paginated list of published jobs" },
+          "400": { "description": "INVALID_QUERY_PARAMETERS" }
+        }
+      },
+      "post": {
+        "tags": ["jobs"],
+        "summary": "Create a new draft job",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "201": { "description": "Job draft created" },
+          "400": { "description": "Validation error or invalid skills/category" },
+          "401": { "description": "AUTHENTICATION_REQUIRED" },
+          "403": { "description": "FORBIDDEN" }
+        }
+      }
+    },
+    "/companies/my": {
+      "get": {
+        "tags": ["companies"],
+        "summary": "Get current employer linked company profile",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Company details returned" },
+          "401": { "description": "AUTHENTICATION_REQUIRED" },
+          "403": { "description": "FORBIDDEN" },
+          "404": { "description": "COMPANY_NOT_FOUND" }
+        }
+      }
+    },
+    "/applications": {
+      "post": {
+        "tags": ["applications"],
+        "summary": "Student apply for a published job via body payload",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "201": { "description": "Application submitted successfully" },
+          "400": { "description": "Validation error or job not accepting applications" },
+          "401": { "description": "AUTHENTICATION_REQUIRED" },
+          "403": { "description": "FORBIDDEN" },
+          "409": { "description": "APPLICATION_ALREADY_EXISTS" }
+        }
+      }
+    },
+    "/notifications/unread-count": {
+      "get": {
+        "tags": ["notifications"],
+        "summary": "Get unread notification count for current user",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Unread count returned successfully" },
+          "401": { "description": "AUTHENTICATION_REQUIRED" }
+        }
+      }
+    },
+    "/admin/dashboard/metrics": {
+      "get": {
+        "tags": ["admin-dashboard"],
+        "summary": "Admin get platform statistics and metrics summary",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Dashboard metrics returned successfully" },
+          "401": { "description": "AUTHENTICATION_REQUIRED" },
+          "403": { "description": "FORBIDDEN" }
+        }
+      }
+    },
+    "/admin/audit-logs": {
+      "get": {
+        "tags": ["admin-audit-logs"],
+        "summary": "Admin list all audit logs with filters and pagination",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Paginated audit logs returned" },
+          "401": { "description": "AUTHENTICATION_REQUIRED" },
+          "403": { "description": "FORBIDDEN" }
+        }
+      }
+    }
+  }
+}
