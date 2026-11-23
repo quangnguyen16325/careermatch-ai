@@ -19,15 +19,11 @@ import { UserManagementPage } from "./UserManagementPage";
 import { applyReportStatusAction } from "../reports/reportActions";
 import { getReportDataState } from "../reports/reportAnalytics";
 
-import { applyAccountOperationResult } from "../accounts/accountManagement";
-import type { AccountOperationResult } from "../accounts/types";
 import type {
-  AccountStatus,
   AdminActivity,
   AdminEmployer,
   AdminReport,
   AdminSection,
-  AdminUser,
   ModerationJob,
   ReportStatus,
   VerificationStatus,
@@ -43,7 +39,7 @@ function AdminWorkspacePage({
   loading = false,
 }: AdminWorkspacePageProps) {
   const [activeSection, setActiveSection] = useState<AdminSection>("Dashboard");
-  const [users, setUsers] = useState<AdminUser[]>(mockAdminUsers);
+  const users = mockAdminUsers;
   const [employers, setEmployers] =
     useState<AdminEmployer[]>(mockAdminEmployers);
   const [jobs] = useState<ModerationJob[]>(mockModerationJobs);
@@ -62,26 +58,6 @@ function AdminWorkspacePage({
       { id: `activity-${Date.now()}`, title, detail, date, tone },
       ...current,
     ]);
-  }
-
-  function updateUserStatus(
-    user: AdminUser,
-    status: AccountStatus,
-    reason: string,
-  ): AccountOperationResult {
-    const result: AccountOperationResult = {
-      success: true,
-      accountId: user.id,
-      status,
-    };
-    setUsers((current) => applyAccountOperationResult(current, result));
-    setNotice("");
-    addActivity(
-      `Demo account ${status.toLowerCase()}`,
-      `${user.name} — ${reason}`,
-      status === "Suspended" ? "rose" : "emerald",
-    );
-    return result;
   }
 
   function updateEmployerStatus(
@@ -136,7 +112,7 @@ function AdminWorkspacePage({
   switch (activeSection) {
     case "Users":
       section = (
-        <UserManagementPage onStatusChange={updateUserStatus} />
+        <UserManagementPage />
       );
       break;
     case "Employers":

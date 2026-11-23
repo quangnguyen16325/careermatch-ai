@@ -6,19 +6,15 @@ import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge, type StatusTone } from "../../../components/ui/StatusBadge";
 import { AccountActionDialog } from "../components/AccountActionDialog";
-import { canPerformAccountAction, getDemoAccountActionSuccessMessage } from "../accounts/accountManagement";
-import type { AccountAction, AccountOperationResult } from "../accounts/types";
+import { canPerformAccountAction } from "../accounts/accountManagement";
+import type { AccountAction } from "../accounts/types";
 import type { AccountStatus, AdminRole, AdminUser } from "../types";
-import { getAdminUserDetails, getAdminUsers, AdminUsersApiError } from "../admin-users/adminUsersApi";
+import { getAdminUserDetails, getAdminUsers, AdminUsersApiError, updateAdminUserStatus } from "../admin-users/adminUsersApi";
 import type { AdminUserDetails } from "../admin-users/types";
 import { mapAdminUserRecord } from "../admin-users/mapping";
 import { toAdminUsersQuery } from "../admin-users/query";
 
-type UserManagementPageProps = {
-  onStatusChange: (user: AdminUser, status: AccountStatus, reason: string) => void | AccountOperationResult | Promise<void | AccountOperationResult>;
-};
-
-function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
+function UserManagementPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -66,19 +62,22 @@ function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
     setAnnouncement(`Filters cleared. Showing all ${total} ${total === 1 ? "account" : "accounts"}.`);
   }
 
-  async function changeStatus(user: AdminUser, selectedAction: AccountAction, reason: string): Promise<void | AccountOperationResult> {
+  async function changeStatus(user: AdminUser, selectedAction: AccountAction, reason: string): Promise<void> {
     const currentUser = users.find((account) => account.id === user.id);
     if (!currentUser || !canPerformAccountAction(currentUser.status, selectedAction)) {
       throw new Error("The account status changed before the action could be applied.");
     }
     const nextStatus: AccountStatus = selectedAction === "lock" ? "Suspended" : "Active";
-    const result = await onStatusChange(currentUser, nextStatus, reason);
-    if (result && !result.success) return result;
+    const result = await updateAdminUserStatus(currentUser.id, {
+      status: nextStatus === "Suspended" ? "SUSPENDED" : "ACTIVE",
+      reason,
+    });
+    const confirmedStatus: AccountStatus = result.status === "SUSPENDED" ? "Suspended" : "Active";
+    setUsers((current) => current.map((account) => account.id === result.id ? { ...account, status: confirmedStatus } : account));
     setActionUser(null);
     setAction(null);
     setSelectedUser(null);
-    setAnnouncement(getDemoAccountActionSuccessMessage(selectedAction, user.name));
-    return result;
+    setAnnouncement(`${user.name}'s account was ${selectedAction === "lock" ? "locked" : "unlocked"} successfully.`);
   }
 
   return (
@@ -119,7 +118,7 @@ function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
       {!loading && loadError ? <Card role="alert" className="flex flex-col gap-3"><p>{loadError}</p><Button className="self-start" onClick={() => void loadUsers()} variant="secondary">Retry</Button></Card> : null}
       {!loading && !loadError && filtered.length ? (
         <div className="grid gap-3">
-          {filtered.map((user) => <UserRow key={user.id} onAction={() => { if (user.status === "Active") { setAction("lock"); setActionUser(user); } else if (user.status === "Suspended") { setAction("unlock"); setActionUser(user); } }} onSelect={() => setSelectedUser(user)} user={user} />)}
+          {filtered.map((user) => <UserRow key={user.id} onAction={() => { if (user.status === "Active" && user.role === "Admin") { setAnnouncement("Administrator accounts cannot be locked."); return; } if (user.status === "Active") { setAction("lock"); setActionUser(user); } else if (user.status === "Suspended") { setAction("unlock"); setActionUser(user); } }} onSelect={() => setSelectedUser(user)} user={user} />)}
         </div>
       ) : !loading && !loadError ? (
         <Card className="py-12 text-center">
@@ -170,8 +169,8 @@ function UserRow({ user, onAction, onSelect }: { user: AdminUser; onAction: () =
       </div>
       <div className="flex gap-2">
         <Button className="min-h-11 flex-1 sm:flex-none" onClick={onSelect} size="sm" variant="secondary">View details</Button>
-        <Button aria-label={user.status === "Pending" ? `No lock action available for pending account ${user.name}` : `${user.status === "Active" ? "Lock" : "Unlock"} account ${user.name}`} className="min-h-11 flex-1 sm:flex-none" disabled={user.status === "Pending"} onClick={onAction} size="sm" variant={user.status === "Active" ? "danger" : "secondary"}>
-          {user.status === "Active" ? "Lock" : user.status === "Suspended" ? "Unlock" : "Pending"}
+        <Button aria-label={user.status === "Pending" ? `No lock action available for pending account ${user.name}` : user.status === "Active" && user.role === "Admin" ? `Administrator account ${user.name} cannot be locked` : `${user.status === "Active" ? "Lock" : "Unlock"} account ${user.name}`} className="min-h-11 flex-1 sm:flex-none" disabled={user.status === "Pending" || (user.role === "Admin" && user.status === "Active")} onClick={onAction} size="sm" variant={user.status === "Active" ? "danger" : "secondary"}>
+          {user.status === "Active" && user.role === "Admin" ? "Protected" : user.status === "Active" ? "Lock" : user.status === "Suspended" ? "Unlock" : "Pending"}
         </Button>
       </div>
     </Card>
