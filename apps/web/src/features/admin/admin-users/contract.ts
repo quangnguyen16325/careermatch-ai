@@ -75,10 +75,10 @@ function isAdminUserDetails(value: unknown): value is AdminUserDetails {
     (entry) =>
       isRecord(entry) &&
       typeof entry.id === "string" &&
-      typeof entry.actorId === "string" &&
+      (entry.actorId === null || typeof entry.actorId === "string") &&
       typeof entry.action === "string" &&
       typeof entry.entity === "string" &&
-      typeof entry.entityId === "string" &&
+      (entry.entityId === null || typeof entry.entityId === "string") &&
       typeof entry.createdAt === "string",
   );
 }

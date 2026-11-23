@@ -14,6 +14,7 @@ import type {
 } from "./types";
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
+const uuidV4Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export class AdminUsersApiError extends Error {
   readonly status: number | null;
@@ -128,12 +129,17 @@ function getAdminUsers(query: AdminUsersQuery, signal?: AbortSignal): Promise<Ad
 function getAdminUserDetails(id: string, signal?: AbortSignal): Promise<AdminUserDetails> {
   const normalizedId = id.trim();
   if (!normalizedId) return Promise.reject(new AdminUsersApiError("An account ID is required.", 400, "ACCOUNT_ID_REQUIRED"));
-  return request(`/admin/users/${encodeURIComponent(normalizedId)}`, { signal }, isAdminUserDetails);
+  if (!uuidV4Pattern.test(normalizedId)) return Promise.reject(new AdminUsersApiError("The account ID is invalid.", 400, "INVALID_ACCOUNT_ID"));
+  return request(`/admin/users/${encodeURIComponent(normalizedId)}`, { signal }, isAdminUserDetails).then((result) => {
+    if (result.id !== normalizedId) throw new AdminUsersApiError("The account service returned details for a different account.", 200, "INVALID_RESPONSE");
+    return result;
+  });
 }
 
 function updateAdminUserStatus(id: string, body: UpdateAdminUserStatusRequest): Promise<AdminUserStatusUpdate> {
   const normalizedId = id.trim();
   if (!normalizedId) return Promise.reject(new AdminUsersApiError("An account ID is required.", 400, "ACCOUNT_ID_REQUIRED"));
+  if (!uuidV4Pattern.test(normalizedId)) return Promise.reject(new AdminUsersApiError("The account ID is invalid.", 400, "INVALID_ACCOUNT_ID"));
   if (body.status !== "ACTIVE" && body.status !== "SUSPENDED") {
     return Promise.reject(new AdminUsersApiError("Choose a supported account status.", 400, "INVALID_STATUS"));
   }
@@ -143,7 +149,17 @@ function updateAdminUserStatus(id: string, body: UpdateAdminUserStatusRequest): 
     `/admin/users/${encodeURIComponent(normalizedId)}/status`,
     { method: "PATCH", body: JSON.stringify(payload) },
     isAdminUserStatusUpdate,
-  );
+  ).then((result) => {
+    if (result.id !== normalizedId || result.status !== body.status) {
+      throw new AdminUsersApiError(
+        "The service response did not confirm the requested account status. Refresh account data before retrying.",
+        200,
+        "INVALID_RESPONSE",
+        true,
+      );
+    }
+    return result;
+  });
 }
 
 export { getAdminUserDetails, getAdminUsers, serializeAdminUsersQuery, updateAdminUserStatus };

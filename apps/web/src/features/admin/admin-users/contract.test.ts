@@ -37,4 +37,9 @@ describe("Admin users API contract", () => {
     expect(isAdminUserDetails(detail)).toBe(true);
     expect(isAdminUserDetails({ ...detail, auditLogs: [{ id: "log-1" }] })).toBe(false);
   });
+
+  it("accepts nullable actor and entity references returned by Prisma audit logs", () => {
+    const detail = { ...user, auditLogs: [{ id: "log-2", actorId: null, action: "USER_STATUS_UPDATED", entity: "User", entityId: null, metadata: null, createdAt: user.updatedAt }] };
+    expect(isAdminUserDetails(detail)).toBe(true);
+  });
 });

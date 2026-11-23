@@ -81,7 +81,15 @@ describe("Admin users API client", () => {
 
   it("rejects an invalid account ID before making a detail request", async () => {
     await expect(getAdminUserDetails("   ")).rejects.toMatchObject({ code: "ACCOUNT_ID_REQUIRED" });
+    await expect(getAdminUserDetails("not-a-uuid")).rejects.toMatchObject({ code: "INVALID_ACCOUNT_ID" });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a mutation response that does not confirm the requested account and status", async () => {
+    fetchMock.mockResolvedValue(response({ id: "11111111-1111-4111-8111-111111111111", email: user.email, role: "EMPLOYER", status: "ACTIVE", updatedAt: user.updatedAt }));
+    await expect(updateAdminUserStatus(user.id, { status: "SUSPENDED" })).rejects.toMatchObject({
+      code: "INVALID_RESPONSE", outcomeUnknown: true,
+    });
   });
 
   it("rejects unsupported status before making a mutation request", async () => {
