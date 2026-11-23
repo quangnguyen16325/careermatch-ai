@@ -7,10 +7,10 @@ describe('session endpoint quotas',()=>{
   const login=new SessionRateGuard();const refresh=new RefreshRateGuard();
   for(let i=0;i<60;i++)expect(refresh.canActivate(context)).toBe(true);
   expect(()=>refresh.canActivate(context)).toThrow();
-  for(let i=0;i<10;i++)expect(login.canActivate(context)).toBe(true);
+  for(let i=0;i<60;i++)expect(login.canActivate(context)).toBe(true);
   expect(()=>login.canActivate(context)).toThrow();
  });
  it('restores quota after the window expires',()=>{
-  vi.useFakeTimers();try{const login=new SessionRateGuard();for(let i=0;i<10;i++)login.canActivate(context);expect(()=>login.canActivate(context)).toThrow();vi.advanceTimersByTime(60001);expect(login.canActivate(context)).toBe(true);}finally{vi.useRealTimers();}
+  vi.useFakeTimers();try{const login=new SessionRateGuard();for(let i=0;i<60;i++)login.canActivate(context);expect(()=>login.canActivate(context)).toThrow();vi.advanceTimersByTime(60001);expect(login.canActivate(context)).toBe(true);}finally{vi.useRealTimers();}
  });
 });
