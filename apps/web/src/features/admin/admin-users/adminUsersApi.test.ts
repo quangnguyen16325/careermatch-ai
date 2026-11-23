@@ -20,6 +20,10 @@ function response(body: unknown, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body } as Response;
 }
 
+function requestUrl(fetchMock: ReturnType<typeof vi.fn>): URL {
+  return new URL(String(fetchMock.mock.calls[0]?.[0]), "http://localhost");
+}
+
 describe("Admin users API client", () => {
   const fetchMock = vi.fn();
 
@@ -38,7 +42,7 @@ describe("Admin users API client", () => {
     const payload = { items: [user], total: 1, page: 1, limit: 20, totalPages: 1 };
     fetchMock.mockResolvedValue(response(payload));
     await expect(getAdminUsers({ page: 1, limit: 20 })).resolves.toEqual(payload);
-    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname + new URL(String(fetchMock.mock.calls[0]?.[0])).search)
+    expect(requestUrl(fetchMock).pathname + requestUrl(fetchMock).search)
       .toBe("/api/v1/admin/users?page=1&limit=20");
     expect(fetchMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
       headers: { Authorization: "Bearer access-token" }, cache: "no-store",
@@ -49,7 +53,7 @@ describe("Admin users API client", () => {
     const payload = { ...user, auditLogs: [] };
     fetchMock.mockResolvedValue(response(payload));
     await expect(getAdminUserDetails(user.id)).resolves.toEqual(payload);
-    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname).toBe(`/api/v1/admin/users/${user.id}`);
+    expect(requestUrl(fetchMock).pathname).toBe(`/api/v1/admin/users/${user.id}`);
   });
 
   it("sends only supported status and the optional trimmed reason", async () => {
