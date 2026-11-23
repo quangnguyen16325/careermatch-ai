@@ -37,7 +37,7 @@ export class OwnershipService {
     this.student(user);
     if (!uuid.test(cvId)) this.notFound();
     const cv = await this.db.client.cv.findFirst({
-      where: { id: cvId, student: { userId: user.id } },
+      where: { id: cvId, deletedAt: null, student: { userId: user.id } },
       select: {
         id: true,
         originalName: true,
@@ -54,7 +54,11 @@ export class OwnershipService {
     this.student(user);
     if (!uuid.test(cvId) || !uuid.test(analysisId)) this.notFound();
     const analysis = await this.db.client.cvAnalysis.findFirst({
-      where: { id: analysisId, cvId, cv: { student: { userId: user.id } } },
+      where: {
+        id: analysisId,
+        cvId,
+        cv: { deletedAt: null, student: { userId: user.id } },
+      },
       select: { id: true, cvId: true, status: true },
     });
     if (!analysis) this.notFound();
