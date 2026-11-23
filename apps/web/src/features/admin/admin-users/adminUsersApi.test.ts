@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getAdminUserDetails, getAdminUsers, serializeAdminUsersQuery, updateAdminUserStatus, AdminUsersApiError } from "./adminUsersApi";
+
+const auth = vi.hoisted(() => ({ getWorkspaceAccessToken: vi.fn() }));
+vi.mock("../../auth/workspaceSession", () => auth);
+
+const user = {
+  id: "a8b8b5c2-ec47-40fb-b9fd-57c3b7a4ce62",
+  email: "person@example.test",
+  role: "EMPLOYER",
+  status: "ACTIVE",
+  emailVerified: true,
+  createdAt: "2026-11-24T00:00:00.000Z",
+  updatedAt: "2026-11-24T00:00:00.000Z",
+  student: null,
+  employer: null,
+};
+
+function response(body: unknown, status = 200) {
+  return { ok: status >= 200 && status < 300, status, json: async () => body } as Response;
+}
+
+describe("Admin users API client", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    auth.getWorkspaceAccessToken.mockResolvedValue("access-token");
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  it("serializes supported filters, pagination and trimmed search", () => {
+    expect(serializeAdminUsersQuery({ page: 2, limit: 25, role: "EMPLOYER", status: "SUSPENDED", search: " Avery " }))
+      .toBe("page=2&limit=25&role=EMPLOYER&status=SUSPENDED&search=Avery");
+  });
+
+  it("loads the paginated users response with bearer auth", async () => {
+    const payload = { items: [user], total: 1, page: 1, limit: 20, totalPages: 1 };
+    fetchMock.mockResolvedValue(response(payload));
+    await expect(getAdminUsers({ page: 1, limit: 20 })).resolves.toEqual(payload);
+    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname + new URL(String(fetchMock.mock.calls[0]?.[0])).search)
+      .toBe("/api/v1/admin/users?page=1&limit=20");
+    expect(fetchMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      headers: { Authorization: "Bearer access-token" }, cache: "no-store",
+    }));
+  });
+
+  it("loads details from the ID route", async () => {
+    const payload = { ...user, auditLogs: [] };
+    fetchMock.mockResolvedValue(response(payload));
+    await expect(getAdminUserDetails(user.id)).resolves.toEqual(payload);
+    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname).toBe(`/api/v1/admin/users/${user.id}`);
+  });
+
+  it("sends only supported status and the optional trimmed reason", async () => {
+    const payload = { id: user.id, email: user.email, role: "EMPLOYER", status: "SUSPENDED", updatedAt: user.updatedAt };
+    fetchMock.mockResolvedValue(response(payload));
+    await updateAdminUserStatus(user.id, { status: "SUSPENDED", reason: "  Policy violation  " });
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: "PATCH",
+      body: JSON.stringify({ status: "SUSPENDED", reason: "Policy violation" }),
+    });
+  });
+
+  it("maps authorization and known moderation failures without exposing server details", async () => {
+    fetchMock.mockResolvedValue(response({ code: "FORBIDDEN", message: "secret internals" }, 403));
+    await expect(getAdminUsers({})).rejects.toMatchObject({ status: 403, message: "You do not have permission to manage accounts." });
+    fetchMock.mockResolvedValue(response({ code: "CANNOT_SUSPEND_ADMIN", message: "secret internals" }, 400));
+    await expect(updateAdminUserStatus(user.id, { status: "SUSPENDED" })).rejects.toMatchObject({
+      status: 400, message: "Administrator accounts cannot be suspended.",
+    });
+  });
+
+  it("marks network failures during mutation as having an unknown outcome", async () => {
+    fetchMock.mockRejectedValue(new TypeError("network"));
+    await expect(updateAdminUserStatus(user.id, { status: "SUSPENDED" })).rejects.toMatchObject({
+      status: null, code: "NETWORK_ERROR", outcomeUnknown: true,
+    } satisfies Partial<AdminUsersApiError>);
+  });
+});
