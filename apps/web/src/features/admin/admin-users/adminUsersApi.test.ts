@@ -71,6 +71,26 @@ describe("Admin users API client", () => {
     });
   });
 
+  it.each([
+    [401, "AUTHENTICATION_REQUIRED", "Your session has expired. Sign in again to continue."],
+    [404, "USER_NOT_FOUND", "This account could not be found. Refresh the list and try again."],
+  ])("maps backend status %i to a safe user-facing error", async (status, code, message) => {
+    fetchMock.mockResolvedValue(response({ code, message: "private backend details" }, status));
+    await expect(getAdminUsers({})).rejects.toMatchObject({ status, code, message });
+  });
+
+  it("rejects an invalid account ID before making a detail request", async () => {
+    await expect(getAdminUserDetails("   ")).rejects.toMatchObject({ code: "ACCOUNT_ID_REQUIRED" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects unsupported status before making a mutation request", async () => {
+    await expect(updateAdminUserStatus(user.id, { status: "PENDING_VERIFICATION" as "ACTIVE" })).rejects.toMatchObject({
+      code: "INVALID_STATUS",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("marks network failures during mutation as having an unknown outcome", async () => {
     fetchMock.mockRejectedValue(new TypeError("network"));
     await expect(updateAdminUserStatus(user.id, { status: "SUSPENDED" })).rejects.toMatchObject({
