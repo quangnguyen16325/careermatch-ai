@@ -42,7 +42,9 @@ export class RegistrationGuard implements CanActivate {
 // Separate quota bucket for session endpoints; registration traffic must not
 // consume an existing user's refresh/login allowance.
 @Injectable()
-export class SessionRateGuard extends RegistrationGuard {}
+export class SessionRateGuard extends RegistrationGuard {
+  protected override readonly limit = 60;
+}
 
 @Injectable()
 export class RecoveryRateGuard extends RegistrationGuard {}
