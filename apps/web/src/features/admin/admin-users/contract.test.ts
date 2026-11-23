@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAdminUserRecord, isAdminUsersPage, isAdminUserStatusUpdate } from "./contract";
+import { isAdminUserDetails, isAdminUserRecord, isAdminUsersPage, isAdminUserStatusUpdate } from "./contract";
 
 const user = {
   id: "a8b8b5c2-ec47-40fb-b9fd-57c3b7a4ce62",
@@ -30,5 +30,11 @@ describe("Admin users API contract", () => {
   it("accepts only the status update response contract", () => {
     expect(isAdminUserStatusUpdate({ id: user.id, email: user.email, role: "EMPLOYER", status: "SUSPENDED", updatedAt: user.updatedAt })).toBe(true);
     expect(isAdminUserStatusUpdate({ id: user.id, status: "PENDING_VERIFICATION" })).toBe(false);
+  });
+
+  it("accepts user details with audit history and rejects malformed history", () => {
+    const detail = { ...user, auditLogs: [{ id: "log-1", actorId: "admin-1", action: "USER_STATUS_UPDATED", entity: "User", entityId: user.id, metadata: {}, createdAt: user.updatedAt }] };
+    expect(isAdminUserDetails(detail)).toBe(true);
+    expect(isAdminUserDetails({ ...detail, auditLogs: [{ id: "log-1" }] })).toBe(false);
   });
 });

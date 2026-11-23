@@ -9,7 +9,8 @@ import { AccountActionDialog } from "../components/AccountActionDialog";
 import { canPerformAccountAction, getDemoAccountActionSuccessMessage } from "../accounts/accountManagement";
 import type { AccountAction, AccountOperationResult } from "../accounts/types";
 import type { AccountStatus, AdminRole, AdminUser } from "../types";
-import { getAdminUsers, AdminUsersApiError } from "../admin-users/adminUsersApi";
+import { getAdminUserDetails, getAdminUsers, AdminUsersApiError } from "../admin-users/adminUsersApi";
+import type { AdminUserDetails } from "../admin-users/types";
 import { mapAdminUserRecord } from "../admin-users/mapping";
 import { toAdminUsersQuery } from "../admin-users/query";
 
@@ -137,7 +138,7 @@ function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
           </div>
         </nav>
       ) : null}
-      {selectedUser ? <UserDetailsDialog onClose={() => setSelectedUser(null)} user={selectedUser} /> : null}
+      {selectedUser ? <UserDetailsDialog key={selectedUser.id} onClose={() => setSelectedUser(null)} user={selectedUser} /> : null}
       {actionUser && action ? (
         <AccountActionDialog
           action={action}
@@ -179,18 +180,61 @@ function UserRow({ user, onAction, onSelect }: { user: AdminUser; onAction: () =
 
 function UserDetailsDialog({ user, onClose }: { user: AdminUser; onClose: () => void }) {
   const tone: StatusTone = user.status === "Active" ? "success" : user.status === "Pending" ? "warning" : "danger";
+  const [details, setDetails] = useState<AdminUserDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadDetails = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      setDetails(await getAdminUserDetails(user.id));
+    } catch (cause) {
+      setError(cause instanceof AdminUsersApiError ? cause.message : "Could not load account details. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [user.id]);
+
+  // Load the selected account's latest profile and audit information.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => { void loadDetails(); }, [loadDetails]);
+
+  const profile = details?.role === "STUDENT" ? details.student : details?.employer;
+  const profileRecord = profile && typeof profile === "object" ? profile : null;
+  const company = profileRecord?.company && typeof profileRecord.company === "object"
+    ? profileRecord.company as Record<string, unknown>
+    : null;
+  const displayName = profileRecord && typeof profileRecord.fullName === "string" ? profileRecord.fullName : user.name;
+  const detailLocation = profileRecord && typeof profileRecord.location === "string" ? profileRecord.location : user.location;
+  const headline = profileRecord && typeof profileRecord.headline === "string" ? profileRecord.headline : null;
+  const position = profileRecord && typeof profileRecord.position === "string" ? profileRecord.position : null;
+  const companyName = company && typeof company.name === "string" ? company.name : null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-4" onClick={onClose}>
       <Modal onClose={onClose} aria-labelledby="user-detail-title" aria-modal="true" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()} role="dialog">
-        <span className="grid size-14 place-items-center rounded-2xl bg-slate-100 text-lg font-semibold text-slate-700">{initials(user.name)}</span>
-        <h2 className="mt-4 text-xl font-semibold text-slate-950" id="user-detail-title">{user.name}</h2>
-        <p className="mt-1 text-sm text-slate-600">{user.email}</p>
+        <span className="grid size-14 place-items-center rounded-2xl bg-slate-100 text-lg font-semibold text-slate-700">{initials(displayName)}</span>
+        <h2 className="mt-4 text-xl font-semibold text-slate-950" id="user-detail-title">{displayName}</h2>
+        <p className="mt-1 text-sm text-slate-600">{details?.email ?? user.email}</p>
         <dl className="mt-5 grid grid-cols-2 gap-4 rounded-2xl bg-slate-50 p-4 text-sm">
           <div><dt className="text-xs text-slate-500">Role</dt><dd className="mt-1 font-medium text-slate-800">{user.role}</dd></div>
           <div><dt className="text-xs text-slate-500">Account status</dt><dd className="mt-1"><StatusBadge tone={tone}>{user.status}</StatusBadge></dd></div>
           <div><dt className="text-xs text-slate-500">Registered</dt><dd className="mt-1 font-medium text-slate-800">{formatDate(user.registeredAt)}</dd></div>
-          <div><dt className="text-xs text-slate-500">Location</dt><dd className="mt-1 font-medium text-slate-800">{user.location}</dd></div>
+          <div><dt className="text-xs text-slate-500">Location</dt><dd className="mt-1 font-medium text-slate-800">{detailLocation}</dd></div>
+          {headline ? <div className="col-span-2"><dt className="text-xs text-slate-500">Headline</dt><dd className="mt-1 font-medium text-slate-800">{headline}</dd></div> : null}
+          {position ? <div><dt className="text-xs text-slate-500">Position</dt><dd className="mt-1 font-medium text-slate-800">{position}</dd></div> : null}
+          {companyName ? <div><dt className="text-xs text-slate-500">Company</dt><dd className="mt-1 font-medium text-slate-800">{companyName}</dd></div> : null}
         </dl>
+        {loading ? <p className="mt-4 text-sm text-slate-600" role="status">Loading account details…</p> : null}
+        {!loading && error ? <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert"><p>{error}</p><Button className="mt-3" onClick={() => void loadDetails()} variant="secondary">Retry details</Button></div> : null}
+        {!loading && !error && details?.auditLogs.length ? (
+          <section aria-labelledby="user-audit-title" className="mt-5">
+            <h3 className="font-semibold text-slate-900" id="user-audit-title">Recent account activity</h3>
+            <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {details.auditLogs.map((entry) => <li className="flex flex-wrap justify-between gap-2 px-3 py-2 text-sm" key={entry.id}><span>{entry.action.replaceAll("_", " ")}</span><time className="text-slate-500" dateTime={entry.createdAt}>{formatTimestamp(entry.createdAt)}</time></li>)}
+            </ul>
+          </section>
+        ) : null}
         <Button className="mt-5 w-full" onClick={onClose} variant="secondary">Close details</Button>
       </Modal>
     </div>
@@ -199,5 +243,6 @@ function UserDetailsDialog({ user, onClose }: { user: AdminUser; onClose: () => 
 
 function initials(value: string) { return value.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase(); }
 function formatDate(value: string) { return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)); }
+function formatTimestamp(value: string) { return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(value)); }
 
 export { UserManagementPage };
