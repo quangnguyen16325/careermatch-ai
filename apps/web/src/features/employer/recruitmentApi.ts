@@ -1,4 +1,5 @@
 import { getWorkspaceAccessToken } from "../auth/workspaceSession";
+import { serializeApplicantApiQuery, type ApplicantApiQuery } from "./applicants/applicantQuery";
 export class RecruitmentApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) { super(message); this.name="RecruitmentApiError"; this.status=status; }
@@ -12,6 +13,10 @@ export type ApplicationRecord = {
  interviews:InterviewRecord[];
 };
 export type InterviewRecord = {id:string;applicationId:string;scheduledAt:string;durationMin:number;meetingUrl:string|null;location:string|null;notes:string|null;status:"PROPOSED"|"ACCEPTED"|"DECLINED"|"COMPLETED"|"CANCELLED";respondedAt?:string|null;declineReason?:string|null;createdAt:string;updatedAt:string};
+export type RecruitmentApplicationsPage = {
+ data: ApplicationRecord[];
+ meta: { total: number; page: number; pageSize: number; totalPages: number };
+};
 export async function recruitmentRequest<T>(path:string, init:RequestInit={}):Promise<T> {
  const token=await getWorkspaceAccessToken();
  let response:Response;
@@ -24,14 +29,34 @@ export async function recruitmentRequest<T>(path:string, init:RequestInit={}):Pr
  if(!payload || typeof payload!=="object")throw new RecruitmentApiError(502,"The service returned an invalid response. Reload to confirm any submitted change.");
  return payload as T;
 }
+export async function listRecruitmentApplicationsPage(
+ input: ApplicantApiQuery,
+ signal?: AbortSignal,
+): Promise<RecruitmentApplicationsPage> {
+ const params=serializeApplicantApiQuery(input);
+ const result=await recruitmentRequest<unknown>(`/applications?${params}`,{method:"GET",signal});
+ if(!isApplicationsPage(result))throw new RecruitmentApiError(502,"The service returned invalid application data.");
+ return result;
+}
+
+/** Loads every matching page for legacy consumers and global client-side score filters. */
 export async function listRecruitmentApplications(jobId?:string):Promise<ApplicationRecord[]> {
- const all:ApplicationRecord[]=[];let pages=1;
- for(let page=1;page<=pages;page++){
-  const params=new URLSearchParams({page:String(page),pageSize:"50"});if(jobId)params.set("jobId",jobId);
-  const result=await recruitmentRequest<{data:ApplicationRecord[];meta:{totalPages:number}}>(`/applications?${params}`);
-  if(!Array.isArray(result.data)||!Number.isInteger(result.meta?.totalPages)||result.meta.totalPages<0)throw new RecruitmentApiError(502,"Invalid application list.");
-  all.push(...result.data);pages=result.meta.totalPages;
+ const all:ApplicationRecord[]=[];let page=1;let totalPages=1;
+ while(page<=totalPages){
+  const result=await listRecruitmentApplicationsPage({jobId:jobId ?? "",page,pageSize:50});
+  all.push(...result.data);totalPages=result.meta.totalPages;page+=1;
  }
  return all;
+}
+
+function isRecord(value:unknown):value is Record<string,unknown>{return typeof value==="object"&&value!==null&&!Array.isArray(value);}
+function isApplicationsPage(value:unknown):value is RecruitmentApplicationsPage{
+ if(!isRecord(value)||!Array.isArray(value.data)||!isRecord(value.meta))return false;
+ const {total,page,pageSize,totalPages}=value.meta;
+ return Number.isInteger(total)&&Number(total)>=0&&Number.isInteger(page)&&Number(page)>=1&&Number.isInteger(pageSize)&&Number(pageSize)>=1&&Number.isInteger(totalPages)&&Number(totalPages)>=0&&value.data.every(isApplicationRecord);
+}
+function isApplicationRecord(value:unknown):value is ApplicationRecord{
+ if(!isRecord(value)||!isRecord(value.student)||!isRecord(value.student.user)||!isRecord(value.job))return false;
+ return typeof value.id==="string"&&typeof value.jobId==="string"&&typeof value.status==="string"&&typeof value.submittedAt==="string"&&typeof value.student.fullName==="string"&&typeof value.student.user.email==="string"&&typeof value.job.id==="string"&&typeof value.job.title==="string";
 }
 export function skillNames(value:unknown):string[]{return Array.isArray(value)?value.flatMap(x=>typeof x==="string"?[x]:x && typeof x==="object" && typeof x.name==="string"?[x.name]:[]):[];}
