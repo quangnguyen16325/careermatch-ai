@@ -4,6 +4,7 @@ import { ChevronDown, ShieldCheck, Sparkles } from "lucide-react";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { AdminSectionNavigation } from "./AdminSectionNavigation";
 import type { AdminSection } from "../types";
+import { WorkspaceSignOutButton } from "../../auth/WorkspaceSignOutButton";
 
 type AdminLayoutProps = {
   activeSection: AdminSection;
@@ -66,6 +67,7 @@ function AdminLayout({ activeSection, children, onNavigate }: AdminLayoutProps) 
             <div className="ml-auto flex items-center gap-3">
               <span className="hidden text-sm text-slate-500 sm:inline">System status</span>
               <StatusBadge tone="success">Operational</StatusBadge>
+              <WorkspaceSignOutButton workspace="ADMIN" />
               <button aria-controls="admin-section-navigation-mobile" aria-expanded={mobileMenuOpen} aria-label="Toggle admin navigation" className="grid size-10 place-items-center rounded-xl border border-slate-200 text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 lg:hidden" onClick={() => setMobileMenuOpen((open) => !open)} ref={mobileMenuButtonRef} type="button">
                 <ChevronDown className={`transition ${mobileMenuOpen ? "rotate-180" : ""}`} size={18} />
               </button>

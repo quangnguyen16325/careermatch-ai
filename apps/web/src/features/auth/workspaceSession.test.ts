@@ -69,6 +69,34 @@ describe("resolveWorkspaceSession", () => {
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/auth/refresh"))).toHaveLength(1);
   });
 
+  it("refreshes once when a cached access token is rejected as expired", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ accessToken: "expired-access", tokenType: "Bearer", expiresIn: 900 }))
+      .mockResolvedValueOnce(jsonResponse({ role: "EMPLOYER" }))
+      .mockResolvedValueOnce(jsonResponse({ code: "AUTHENTICATION_REQUIRED" }, 401))
+      .mockResolvedValueOnce(jsonResponse({ accessToken: "renewed-access", tokenType: "Bearer", expiresIn: 900 }))
+      .mockResolvedValueOnce(jsonResponse({ role: "EMPLOYER" }));
+
+    await expect(getWorkspaceSession()).resolves.toEqual({ status: "authenticated", role: "EMPLOYER" });
+    await expect(getWorkspaceSession()).resolves.toEqual({ status: "authenticated", role: "EMPLOYER" });
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/auth/refresh"))).toHaveLength(2);
+    expect(fetchMock.mock.calls.at(-1)?.[1]).toMatchObject({ headers: { Authorization: "Bearer renewed-access" } });
+  });
+
+  it("does not restore a session from an in-flight response after local logout", async () => {
+    let finishMe!: (response: Response) => void;
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ accessToken: "stale-access", tokenType: "Bearer", expiresIn: 900 }))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { finishMe = resolve; }));
+
+    const pending = getWorkspaceSession();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    clearWorkspaceSession();
+    finishMe(jsonResponse({ role: "ADMIN" }));
+
+    await expect(pending).resolves.toEqual({ status: "unauthenticated" });
+  });
+
   it("refreshes the session again after a previous verification has completed", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ accessToken: "first-token", tokenType: "Bearer" }))
