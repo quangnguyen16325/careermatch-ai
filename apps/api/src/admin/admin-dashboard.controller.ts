@@ -35,6 +35,8 @@ export class AdminDashboardController {
   @Get('summary')
   @ApiOperation({ summary: 'Admin get platform statistics and metrics summary (alias)' })
   @ApiResponse({ status: 200, description: 'Dashboard metrics returned successfully' })
+  @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
+  @ApiResponse({ status: 403, description: 'FORBIDDEN' })
   async getSummary() {
     return this.adminService.getDashboardMetrics();
   }
