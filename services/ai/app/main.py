@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, status
 
 from .config import settings
 from .schemas import (
@@ -7,6 +7,7 @@ from .schemas import (
     HealthResponse,
     MatchRequest,
     MatchResponse,
+    ReadinessResponse,
 )
 from .services import analyze_cv, calculate_match
 
@@ -27,9 +28,31 @@ def health() -> HealthResponse:
     )
 
 
+@app.get("/health/ready", response_model=ReadinessResponse)
+def readiness() -> ReadinessResponse:
+    ready, error_msg = settings.validate_provider_credentials()
+    if not ready:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=error_msg,
+        )
+    return ReadinessResponse(
+        status="ok",
+        service=settings.app_name,
+        version=settings.app_version,
+        provider=settings.llm_provider,
+        provider_ready=True,
+    )
+
+
 @app.post("/v1/cv/analyze", response_model=CvAnalysisResponse)
 def cv_analysis(request: CvAnalysisRequest) -> CvAnalysisResponse:
-    return analyze_cv(request.text, settings.llm_provider, request.correlation_id)
+    return analyze_cv(
+        text=request.text,
+        provider=settings.llm_provider,
+        correlation_id=request.correlation_id,
+        simulate_failure=request.simulate_failure,
+    )
 
 
 @app.post("/v1/matches/calculate", response_model=MatchResponse)

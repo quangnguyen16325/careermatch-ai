@@ -17,3 +17,8 @@ def load_sample_jds() -> dict:
 def load_matching_benchmarks() -> list[dict]:
     with open(FIXTURES_DIR / "matching_benchmarks.json", encoding="utf-8") as f:
         return json.load(f)
+
+
+def load_mock_responses() -> dict:
+    with open(FIXTURES_DIR / "mock_responses.json", encoding="utf-8") as f:
+        return json.load(f)

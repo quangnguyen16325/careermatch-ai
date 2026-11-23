@@ -12,6 +12,17 @@ class HealthResponse(BaseModel):
     provider: str
 
 
+class ReadinessResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: str
+    service: str
+    version: str
+    provider: str
+    provider_ready: bool
+    details: str | None = None
+
+
 class AiErrorCode(StrEnum):
     CV_TEXT_EMPTY = "CV_TEXT_EMPTY"
     CV_TEXT_TOO_LONG = "CV_TEXT_TOO_LONG"
@@ -60,6 +71,10 @@ class CvAnalysisRequest(BaseModel):
         default=None,
         description="Optional request correlation ID for tracing",
     )
+    simulate_failure: AiErrorCode | None = Field(
+        default=None,
+        description="Deterministic simulation hook for testing failures",
+    )
 
 
 class CvAnalysisResponse(BaseModel):
@@ -99,6 +114,10 @@ class MatchRequest(BaseModel):
     job_id: str | None = Field(
         default=None,
         description="Optional job identifier for correlation",
+    )
+    simulate_failure: AiErrorCode | None = Field(
+        default=None,
+        description="Deterministic simulation hook for testing failures",
     )
 
 

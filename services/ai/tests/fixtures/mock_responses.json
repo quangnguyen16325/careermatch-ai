@@ -1,0 +1,74 @@
+{
+  "success_cv_analysis": {
+    "provider": "mock",
+    "model": "mock-keyword",
+    "model_version": "mock-keyword-v1",
+    "skills": [
+      {
+        "name": "python",
+        "confidence": 0.9,
+        "evidence": "Found 'python' in CV text"
+      },
+      {
+        "name": "docker",
+        "confidence": 0.9,
+        "evidence": "Found 'docker' in CV text"
+      }
+    ],
+    "education": [],
+    "projects": [],
+    "experience": [],
+    "certificates": [],
+    "career_goal": null,
+    "error_code": null,
+    "correlation_id": "test-mock-success"
+  },
+  "timeout_error": {
+    "status_code": 504,
+    "error_code": "AI_TIMEOUT",
+    "detail": "AI provider request timed out (AI_TIMEOUT)"
+  },
+  "provider_failure_error": {
+    "status_code": 503,
+    "error_code": "AI_UNAVAILABLE",
+    "detail": "AI provider service is currently unavailable (AI_UNAVAILABLE)"
+  },
+  "invalid_output_error": {
+    "status_code": 502,
+    "error_code": "AI_INVALID_RESPONSE",
+    "detail": "AI provider returned malformed response (AI_INVALID_RESPONSE)"
+  },
+  "unreadable_cv_response": {
+    "provider": "mock",
+    "model": "mock-keyword",
+    "model_version": "mock-keyword-v1",
+    "skills": [],
+    "education": [],
+    "projects": [],
+    "experience": [],
+    "certificates": [],
+    "career_goal": null,
+    "error_code": "CV_TEXT_UNREADABLE",
+    "correlation_id": "test-mock-unreadable"
+  },
+  "success_match": {
+    "score": 90.0,
+    "skill_score": 90.0,
+    "semantic_score": null,
+    "matched_skills": ["git", "node.js", "postgresql"],
+    "missing_skills": [],
+    "explanation": "Matched 3 of 3 required skills. Missing required skills: none.",
+    "engine_version": "rule-based-v1",
+    "advisory_only": true
+  },
+  "zero_match": {
+    "score": 0.0,
+    "skill_score": 0.0,
+    "semantic_score": null,
+    "matched_skills": [],
+    "missing_skills": ["python", "docker"],
+    "explanation": "Matched 0 of 2 required skills. Missing required skills: docker, python.",
+    "engine_version": "rule-based-v1",
+    "advisory_only": true
+  }
+}
