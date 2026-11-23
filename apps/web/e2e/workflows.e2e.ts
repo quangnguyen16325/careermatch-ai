@@ -131,5 +131,11 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
 test("backend match evidence is advisory and filters have real empty states",async({page})=>{
  await login(page,"employer");await page.goto("/applicants.html");await page.getByLabel("Select job").selectOption({label:"Backend Developer Intern"});
  await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel("Provided match score 91 percent",{exact:true})).toBeVisible();
- await page.getByRole("searchbox").fill("missing-candidate");await expect(page.getByRole("heading",{name:"No applicants match these filters"})).toBeVisible();await page.getByRole("button",{name:"Clear filters",exact:true}).click();await page.setViewportSize({width:390,height:844});await noOverflow(page);
+ const statusRequest=page.waitForRequest(request=>{const url=new URL(request.url());return url.pathname.endsWith("/applications")&&url.searchParams.get("status")==="SUBMITTED";});
+ await page.getByLabel("Filter by application status").selectOption("SUBMITTED");
+ expect(new URL((await statusRequest).url()).searchParams.get("pageSize")).toBe("8");
+ const searchRequest=page.waitForRequest(request=>{const url=new URL(request.url());return url.pathname.endsWith("/applications")&&url.searchParams.get("search")==="missing-candidate";});
+ await page.getByRole("searchbox").fill("missing-candidate");await searchRequest;
+ await expect(page.getByRole("heading",{name:"No applicants match these filters"})).toBeVisible();
+ await page.getByRole("button",{name:"Clear filters",exact:true}).click();await page.setViewportSize({width:390,height:844});await noOverflow(page);
 });
