@@ -1,16 +1,17 @@
 import { Modal } from "../../../components/ui/Modal";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MapPin, RotateCcw, Search, Users } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge, type StatusTone } from "../../../components/ui/StatusBadge";
 import { AccountActionDialog } from "../components/AccountActionDialog";
-import { canPerformAccountAction, filterAccounts, getDemoAccountActionSuccessMessage } from "../accounts/accountManagement";
+import { canPerformAccountAction, getDemoAccountActionSuccessMessage } from "../accounts/accountManagement";
 import type { AccountAction, AccountOperationResult } from "../accounts/types";
 import type { AccountStatus, AdminRole, AdminUser } from "../types";
 import { getAdminUsers, AdminUsersApiError } from "../admin-users/adminUsersApi";
 import { mapAdminUserRecord } from "../admin-users/mapping";
+import { toAdminUsersQuery } from "../admin-users/query";
 
 type UserManagementPageProps = {
   onStatusChange: (user: AdminUser, status: AccountStatus, reason: string) => void | AccountOperationResult | Promise<void | AccountOperationResult>;
@@ -20,6 +21,9 @@ function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<AdminRole | "All roles">("All roles");
   const [status, setStatus] = useState<AccountStatus | "All statuses">("All statuses");
@@ -28,34 +32,37 @@ function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
   const [action, setAction] = useState<AccountAction | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
-  const filtered = useMemo(
-    () => filterAccounts(users, { keyword: query, role, status }),
-    [query, role, status, users],
-  );
+  const filtered = users;
   const hasFilters = Boolean(query.trim()) || role !== "All roles" || status !== "All statuses";
 
-  async function loadUsers(isInitialLoad = false) {
+  const loadUsers = useCallback(async (isInitialLoad = false) => {
     if (!isInitialLoad) setLoading(true);
     setLoadError("");
     try {
-      const page = await getAdminUsers({ page: 1, limit: 20 });
-      setUsers(page.items.map(mapAdminUserRecord));
+      const result = await getAdminUsers(toAdminUsersQuery({ page, limit: 20, role, status, search: query }));
+      setUsers(result.items.map(mapAdminUserRecord));
+      setTotal(result.total);
+      setTotalPages(result.totalPages);
     } catch (error) {
       setLoadError(error instanceof AdminUsersApiError ? error.message : "Could not load accounts. Try again.");
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, query, role, status]);
 
-  // Initial API loading intentionally synchronizes the external account resource with view state.
+  // Query changes synchronize the server-backed list with the selected filters.
   // oxlint-disable-next-line react/set-state-in-effect
-  useEffect(() => { void loadUsers(true); }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadUsers(true), query.trim() ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [loadUsers, query]);
 
   function resetFilters() {
     setQuery("");
     setRole("All roles");
     setStatus("All statuses");
-    setAnnouncement(`Filters cleared. Showing all ${users.length} ${users.length === 1 ? "account" : "accounts"}.`);
+    setPage(1);
+    setAnnouncement(`Filters cleared. Showing all ${total} ${total === 1 ? "account" : "accounts"}.`);
   }
 
   async function changeStatus(user: AdminUser, selectedAction: AccountAction, reason: string): Promise<void | AccountOperationResult> {
@@ -80,17 +87,17 @@ function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
         <label className="relative block min-w-0 md:col-span-2 xl:col-span-1">
           <span className="sr-only">Search by name or email</span>
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-          <input aria-label="Search accounts by name or email" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => { setQuery(event.target.value); setAnnouncement(""); }} placeholder="Search name or email" type="search" value={query} />
+          <input aria-label="Search accounts by name or email" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => { setQuery(event.target.value); setPage(1); setAnnouncement(""); }} placeholder="Search name or email" type="search" value={query} />
         </label>
         <label className="block">
           <span className="sr-only">Filter by role</span>
-          <select aria-label="Filter accounts by role" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => { setRole(event.target.value as AdminRole | "All roles"); setAnnouncement(""); }} value={role}>
+          <select aria-label="Filter accounts by role" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => { setRole(event.target.value as AdminRole | "All roles"); setPage(1); setAnnouncement(""); }} value={role}>
             {(["All roles", "Student", "Employer", "Admin"] as const).map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
         <label className="block">
           <span className="sr-only">Filter by account status</span>
-          <select aria-label="Filter accounts by status" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => { setStatus(event.target.value as AccountStatus | "All statuses"); setAnnouncement(""); }} value={status}>
+          <select aria-label="Filter accounts by status" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => { setStatus(event.target.value as AccountStatus | "All statuses"); setPage(1); setAnnouncement(""); }} value={status}>
             {(["All statuses", "Active", "Pending", "Suspended"] as const).map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
@@ -103,7 +110,7 @@ function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold text-slate-950">Accounts</h2>
-          <p aria-live="polite" className="mt-1 text-sm text-slate-500">Showing {filtered.length} of {users.length} {users.length === 1 ? "account" : "accounts"}</p>
+          <p aria-live="polite" className="mt-1 text-sm text-slate-500">Showing {filtered.length} of {total} {total === 1 ? "account" : "accounts"}</p>
         </div>
       </div>
       {announcement ? <p aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{announcement}</p> : null}
@@ -116,10 +123,19 @@ function UserManagementPage({ onStatusChange }: UserManagementPageProps) {
       ) : !loading && !loadError ? (
         <Card className="py-12 text-center">
           <Users className="mx-auto size-10 text-slate-400" aria-hidden="true" />
-          <h3 className="mt-4 text-lg font-semibold text-slate-950">{users.length ? "No matching accounts" : "No accounts available"}</h3>
-          <p className="mt-2 text-sm text-slate-600">{users.length ? "Try changing the search text or account filters." : "There are no accounts to display."}</p>
-          {users.length > 0 && hasFilters ? <Button className="mt-4" onClick={resetFilters} variant="secondary">Reset filters</Button> : null}
+          <h3 className="mt-4 text-lg font-semibold text-slate-950">{total ? "No matching accounts" : "No accounts available"}</h3>
+          <p className="mt-2 text-sm text-slate-600">{total ? "Try changing the search text or account filters." : "There are no accounts to display."}</p>
+          {total > 0 && hasFilters ? <Button className="mt-4" onClick={resetFilters} variant="secondary">Reset filters</Button> : null}
         </Card>
+      ) : null}
+      {!loading && !loadError && totalPages > 1 ? (
+        <nav aria-label="Account pages" className="flex items-center justify-between gap-3">
+          <p className="text-sm text-slate-600">Page {page} of {totalPages}</p>
+          <div className="flex gap-2">
+            <Button disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} variant="secondary">Previous</Button>
+            <Button disabled={page >= totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} variant="secondary">Next</Button>
+          </div>
+        </nav>
       ) : null}
       {selectedUser ? <UserDetailsDialog onClose={() => setSelectedUser(null)} user={selectedUser} /> : null}
       {actionUser && action ? (
