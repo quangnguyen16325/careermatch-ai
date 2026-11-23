@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, LockKeyhole, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
-import { mapAuthApiError } from "./authApi";
+import { AuthApiError, mapAuthApiError } from "./authApi";
 import type { LoginRequest } from "./authTypes";
 import type { AuthValidationErrors } from "./authValidation";
 import { validateLoginRequest } from "./authValidation";
@@ -16,6 +16,7 @@ function SignInPage() {
   const submitLock = useRef(false);
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
   const [formError, setFormError] = useState("");
+  const [showVerificationLink, setShowVerificationLink] = useState(false);
   const requestedWorkspace = requestedSignInWorkspace(window.location.search);
   const logoutWasUnconfirmed = new URLSearchParams(window.location.search).get("signout") === "unconfirmed";
 
@@ -23,12 +24,14 @@ function SignInPage() {
     setEmail(value);
     setFieldErrors((current) => ({ ...current, email: undefined }));
     setFormError("");
+    setShowVerificationLink(false);
   }
 
   function updatePassword(value: string) {
     setPassword(value);
     setFieldErrors((current) => ({ ...current, password: undefined }));
     setFormError("");
+    setShowVerificationLink(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -62,6 +65,7 @@ function SignInPage() {
       }
     } catch (error) {
       const mapped = mapAuthApiError(error);
+      setShowVerificationLink(error instanceof AuthApiError && error.code === "EMAIL_NOT_VERIFIED");
       setFormError(mapped.retryAfterSeconds
         ? `${mapped.message} Try again in ${mapped.retryAfterSeconds} seconds.`
         : mapped.message);
@@ -142,6 +146,7 @@ function SignInPage() {
             </div>
 
             {formError ? <div aria-live="assertive" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800" role="alert">{formError}</div> : null}
+            {showVerificationLink ? <a className="-mt-3 inline-flex min-h-10 items-center rounded-lg text-sm font-semibold text-emerald-900 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="/resend-verification.html">Resend verification email</a> : null}
 
             <Button className="w-full" disabled={isSubmitting} size="lg" type="submit">
               {isSubmitting ? <LoaderCircle aria-hidden="true" className="animate-spin" size={18} /> : null}
