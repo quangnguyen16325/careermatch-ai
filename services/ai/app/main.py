@@ -29,7 +29,7 @@ def health() -> HealthResponse:
 
 @app.post("/v1/cv/analyze", response_model=CvAnalysisResponse)
 def cv_analysis(request: CvAnalysisRequest) -> CvAnalysisResponse:
-    return analyze_cv(request.text, settings.llm_provider)
+    return analyze_cv(request.text, settings.llm_provider, request.correlation_id)
 
 
 @app.post("/v1/matches/calculate", response_model=MatchResponse)
