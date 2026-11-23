@@ -32,7 +32,7 @@ test("admin dashboard renders platform metrics and handles responsive viewport",
 
   // Verify dashboard header and platform summary metrics
   await expect(page.getByRole("heading", { name: "Admin dashboard" })).toBeVisible();
-  await expect(page.getByText("Platform operations")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Platform operations")).toBeVisible();
 
   const platformStats = page.getByRole("region", { name: "Platform statistics" });
   await expect(platformStats).toBeVisible();
@@ -53,15 +53,15 @@ test("admin section switcher seamlessly navigates between administrative views",
 
   // Navigate to Job moderation
   await nav.getByRole("button", { name: "Job moderation", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Job moderation queue" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Job moderation", exact: true })).toBeVisible();
 
   // Navigate to Company verification
   await nav.getByRole("button", { name: "Company verification", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Company verification" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Company verification queue", exact: true })).toBeVisible();
 
   // Navigate to Skills catalog
   await nav.getByRole("button", { name: "Skills", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Skill catalog administration" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Skills", exact: true })).toBeVisible();
 
   // Return to Dashboard
   await nav.getByRole("button", { name: "Dashboard", exact: true }).click();
