@@ -15,15 +15,23 @@ export class StudentValidationFilter implements ExceptionFilter {
     const code =
       'code' in payload && typeof payload.code === 'string'
         ? payload.code
-        : status === 400
-          ? 'VALIDATION_ERROR'
-          : 'INTERNAL_ERROR';
+        : status === 413
+          ? 'FILE_TOO_LARGE'
+          : status === 400
+            ? 'VALIDATION_ERROR'
+            : 'INTERNAL_ERROR';
     const messages: Record<string, string> = {
-      VALIDATION_ERROR: 'Profile validation failed.',
+      VALIDATION_ERROR: 'Request validation failed.',
+      FILE_TOO_LARGE: 'The CV exceeds the 10 MiB limit.',
+      UNSUPPORTED_CV_TYPE: 'Provide a valid PDF or DOCX file.',
+      CV_STORAGE_UNAVAILABLE:
+        'CV storage is temporarily unavailable. Try again.',
+      CV_ANALYSIS_IN_PROGRESS:
+        'Wait for the active analysis to finish before deleting this CV.',
       AUTHENTICATION_REQUIRED: 'A valid session is required.',
       FORBIDDEN: 'Request is not permitted.',
       ACCOUNT_SUSPENDED: 'Account is suspended.',
-      RESOURCE_NOT_FOUND: 'Profile not found.',
+      RESOURCE_NOT_FOUND: 'Resource not found.',
       PROFILE_ALREADY_EXISTS:
         'The profile already exists. Load it before editing.',
       PROFILE_VERSION_CONFLICT:

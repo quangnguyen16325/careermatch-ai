@@ -226,6 +226,7 @@ model Cv {
   studentId    String         @db.Uuid
   student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   originalName String
+  deletedAt    DateTime?
   storageKey   String         @unique
   mimeType     String
   sizeBytes    Int

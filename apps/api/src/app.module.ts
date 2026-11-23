@@ -1,3 +1,4 @@
+import { CvsModule } from './cvs/cvs.module.js';
 import { StudentsModule } from './students/students.module.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -22,6 +23,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     }),
     AuthModule,
     StudentsModule,
+    CvsModule,
     CompaniesModule,
     JobsModule,
     CatalogModule,
