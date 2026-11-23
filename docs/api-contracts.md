@@ -2,12 +2,14 @@
 
 Prepared for CM-036. Review date: 2026-11-17.
 
-This document defines the first frontend/backend integration slice. Service
-information, health, registration, login, refresh, logout, GET auth/me, verification and recovery are implemented; see
-[registration](registration.md), [sessions](sessions.md), and [account recovery](account-recovery.md) for delivery and limitations. All other NestJS
-endpoints below are **proposed and not implemented**. Frontend work should use mocks until each
-endpoint is delivered and verified in Swagger. Contract agreement is not proof
-of feature completion or final scope approval.
+This document records the frontend/backend integration contracts and distinguishes
+implemented modules from proposals. Authentication/session/recovery and
+[Student and Career Profile](student-profile-api.md) routes are implemented.
+[Recruitment](recruitment-api.md) and [notification](notifications.md) delivery
+have their own current contract documents. CV upload/analysis and AI proposal
+sections below remain future work unless their delivery documentation says otherwise.
+Verify implemented routes in Swagger; a contract or wireframe alone does not
+prove feature completion or final scope approval.
 
 ## Service boundaries and ownership
 
@@ -178,51 +180,32 @@ mailbox delivery is claimed. Email jobs are bounded, in-process work, and 202 is
 not delivery confirmation. See [the delivery guide](account-recovery.md) for
 cooldowns, retry behavior, limits, configuration and frontend fragment links.
 
-## Student and Career Profile — CM-044, proposed
+## Student and Career Profile — CM-044, implemented
 
-All self-service routes below require an ACTIVE `STUDENT`. Resolve the profile
-from the authenticated user, not a user ID in the request. Return `403 FORBIDDEN`
-for other roles and `404 RESOURCE_NOT_FOUND` if no profile exists.
+All self-service routes require an ACTIVE STUDENT and resolve ownership from the
+session. See the [complete implemented contract](student-profile-api.md) for
+field limits, structured education/experience/projects, concurrency and examples.
 
-- `GET /students/me/profile`: return `200` with the Profile shape below.
-- `PATCH /students/me/profile`: accept only `fullName` (1–120), nullable `headline`
-  (maximum 160), `biography` (maximum 5000), `careerGoal` (maximum 2000), `location`
-  (maximum 160), and `graduationYear` (integer 1900–2100 or null). Return the updated
-  Profile with `200`. `fullName` cannot be null or blank.
+- `GET /students/me/profile`: current owned Profile; 404 if missing.
+- `POST /students/me/profile`: create a missing profile with fullName; 409 if one
+  already exists. Normal registration already creates an initial profile.
+- `PATCH /students/me/profile`: update supplied supported fields; required
+  `expectedVersion` from the latest GET. Omitted sections remain unchanged;
+  empty arrays clear the corresponding section. Successful saves increment version.
+- `PUT /students/me/skills`: `{ "expectedVersion": 1, "skills": [{ "skillId": "<uuid>", "level": null }] }`;
+  replace the full confirmed selection atomically. Reject duplicates, unknown IDs,
+  more than 100 selections or invalid levels (null or integer 1–5). Source is
+  server-set MANUAL; an empty array clears skills.
+- Catalog lookup is `GET /skills?search=type&limit=20`, using the existing public
+  catalog implementation. The old `q/page/pageSize` proposal is superseded.
 
-```json
-{
-  "id": "00000000-0000-4000-8000-000000000002",
-  "fullName": "Example Student",
-  "headline": "Backend intern",
-  "biography": null,
-  "careerGoal": "Build reliable APIs",
-  "location": "Da Nang",
-  "graduationYear": 2027,
-  "skills": [],
-  "createdAt": "2026-11-17T03:00:00.000Z",
-  "updatedAt": "2026-11-17T03:00:00.000Z"
-}
-```
-
-Skills in Profile are objects `{ "skillId": "<uuid>", "name": "TypeScript",
-"level": null, "source": "MANUAL" }`, ordered by name then skillId. Working
-proposal: manual `level` is null or integer 1–5, and manually selected source is
-server-set `MANUAL`. AI extraction does not overwrite confirmed skills automatically.
-
-- `GET /skills?q=type&page=1&pageSize=20`: authenticated catalog lookup, returns
-  paginated `{ "id": "<uuid>", "name": "TypeScript" }` items; `q` is optional,
-  trimmed and at most 100 characters. Sort by name then id. Catalog writes belong
-  to the Admin module, not this self-service contract.
-- `PUT /students/me/skills`: `{ "skills": [{ "skillId": "<uuid>", "level": null }] }`;
-  replace the complete skill selection atomically and return `200` updated Profile.
-  Reject duplicate IDs, unknown skill IDs, more than 100 selections, or invalid
-  levels with `400 VALIDATION_ERROR`. An empty array clears the selection.
-
-Structured education, projects, experience, and certificates are not modeled in
-the current StudentProfile schema. CM-037 must define their storage and contract
-before the frontend treats these as editable persisted collections. AI section
-arrays below are extraction output, not an undocumented profile persistence API.
+Profile responses expose safe profile fields, bounded structured career sections,
+flattened catalog skills, version and timestamps. They omit userId, account/session
+relations and CV/storage details. Both profile and skills share the same version;
+concurrent edits return `409 PROFILE_VERSION_CONFLICT` without partial writes.
+Structured sections are stored as validated JSONB by the additive CM-044 migration.
+Certificates remain outside the editable profile contract. These API endpoints
+are implemented; Student UI integration and CM-045 file storage remain separate.
 
 ## CV upload and analysis — CM-045 and CM-022, proposed
 

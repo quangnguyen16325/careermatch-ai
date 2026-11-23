@@ -1,3 +1,4 @@
+import { StudentsModule } from './students/students.module.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
@@ -20,6 +21,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
       validate: validateEnvironment,
     }),
     AuthModule,
+    StudentsModule,
     CompaniesModule,
     JobsModule,
     CatalogModule,

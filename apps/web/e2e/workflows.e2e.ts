@@ -24,6 +24,8 @@ test("workspace guards reject anonymous and wrong-role users",async({page})=>{
 test("company verification persists and survives concurrent StrictMode reads",async({page})=>{
  const failures:number[]=[];page.on("response",r=>{if(r.url().endsWith("/auth/refresh")&&r.status()!==200)failures.push(r.status());});
  await login(page,"admin");await adminSection(page,"Company verification");
+ // Re-selecting an already loaded filter must not leave the queue loading forever.
+ await expect(page.getByText(/\d+ compan(?:y|ies) found/)).toBeVisible();
  await page.getByLabel("Filter company verification status").selectOption("PENDING");
  const approve=page.getByRole("button",{name:"Approve",exact:true});
  await expect(page.getByText(/\d+ compan(?:y|ies) found/)).toBeVisible();

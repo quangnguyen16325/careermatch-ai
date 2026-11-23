@@ -97,6 +97,8 @@ See [docs/architecture.md](docs/architecture.md), [docs/development.md](docs/dev
 
 The current integrated Employer/Admin workflow, preview boundaries and repeatable demo are documented in the [role manuals and demo plan](docs/demo/demo-plan.md). See [verified browser/database checks](docs/qa/cm-079-test-execution-report.md), [actual screenshots](docs/demo/screenshots/README.md), and the [Student wireframe prototype](docs/student/wireframes/README.md).
 
+See [Student and Career Profile APIs](docs/student-profile-api.md) for owned profile/skill editing, structured career sections and concurrent-save handling.
+
 See [notification inbox and committed realtime delivery](docs/notifications.md) for CM-092/CM-093 APIs, migration, Socket.IO ownership and two-replica regressions.
 
 See [recruitment API delivery](docs/recruitment-api.md) for company/job/catalog,
