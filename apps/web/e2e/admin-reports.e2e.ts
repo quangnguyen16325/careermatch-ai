@@ -26,11 +26,12 @@ test("admin reports management renders list and supports status filtering", asyn
   const nav = page.getByRole("group", { name: "Admin sections" });
   await nav.getByRole("button", { name: "Reports", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "Report management" })).toBeVisible();
-  await expect(page.getByText("Review and take action on reports flagged across the platform.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
+  await expect(page.getByText("Review community reports. This workspace currently displays local preview data.")).toBeVisible();
 
   // Verify report table headers
-  await expect(page.getByRole("columnheader", { name: "Target", exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Report", exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Reported item", exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Reporter", exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Status", exact: true })).toBeVisible();
 
