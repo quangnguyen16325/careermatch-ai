@@ -17,10 +17,31 @@ client-supplied account status/user IDs.
    `{ "token": "...", "newPassword": "replacement-password" }` to `/reset-password`.
    Success is 204; clear the frontend's access-token state and require a fresh login.
 
-The frontend verification/reset pages are separate tasks and are not implemented
-by this backend slice. Before those pages are ready, use Swagger to submit the
-token copied from Mailpit. Do not put secrets in query strings, analytics, logs,
-localStorage, or third-party page resources.
+The Employer/Admin frontend includes `/forgot-password.html`,
+`/resend-verification.html`, `/verify-email.html` and `/reset-password.html`.
+Verification and reset links may also use the clean paths `/verify-email` and
+`/reset-password` when the web host rewrites those paths to the SPA entry point.
+The token is read from the URL fragment and the fragment is immediately removed
+with `history.replaceState`; it is sent only in the corresponding POST body and
+is not persisted in browser storage. Reset success clears the in-memory workspace
+session and directs the user to sign in again.
+
+The frontend uses the configured `VITE_API_URL` (default `/api/v1`) and the
+existing cookie-backed auth API client. Recovery request success displays the
+backend's generic acknowledgement; HTTP 202 means the request was accepted, not
+that an email was delivered. Invalid or expired single-use tokens show an error
+and links to request a replacement. Host deployments using clean paths must
+configure their static host to serve the SPA entry for those paths; the explicit
+`.html` pages are built as separate Vite entries.
+
+Run frontend checks from the repository root with `pnpm --filter web typecheck`,
+`pnpm --filter web lint`, `pnpm --filter web test` and `pnpm --filter web build`.
+Auth API, validation, route parsing and token-fragment handling have unit tests.
+Browser E2E for the auth screens has not been run; the existing Playwright suite
+requires an explicitly disposable local stack (`E2E_DISPOSABLE=1`) and is not a
+substitute for testing mail delivery against a configured SMTP environment.
+Do not put secrets in query strings, analytics, logs, localStorage, or third-party
+page resources.
 
 Valid email requests return 202 with only the documented generic message, including
 for unknown, active/already-verified, pending or suspended accounts. They acknowledge
