@@ -1,10 +1,19 @@
-import { listRecruitmentApplications, skillNames } from "../recruitmentApi";
+import { listRecruitmentApplicationsPage, skillNames } from "../recruitmentApi";
 import type { ApplicantStatus } from "./types";
 import { getEmployerJob } from "../job-editor/jobApi";
 import type { ApplicantListResult } from "./types";
+import type { ApplicantApiQuery } from "./applicantQuery";
+
+export type ApplicantDataSourceQuery = Omit<ApplicantApiQuery, "jobId"> & {
+  loadAllPages?: boolean;
+};
 
 export interface ApplicantDataSource {
-  listForJob(jobId: string): Promise<ApplicantListResult | null>;
+  listForJob(
+    jobId: string,
+    query?: ApplicantDataSourceQuery,
+    signal?: AbortSignal,
+  ): Promise<ApplicantListResult | null>;
 }
 
 export class DevelopmentFixtureApplicantDataSource implements ApplicantDataSource {
@@ -26,9 +35,28 @@ export class UnavailableApplicantDataSource implements ApplicantDataSource {
 }
 
 export class BackendApplicantDataSource implements ApplicantDataSource {
-  async listForJob(jobId: string): Promise<ApplicantListResult> {
-    const [job, records] = await Promise.all([getEmployerJob(jobId), listRecruitmentApplications(jobId)]);
-    return {job:{id:job.id,title:job.title}, applicants:records.map(record => {
+  async listForJob(
+    jobId: string,
+    query: ApplicantDataSourceQuery = {},
+    signal?: AbortSignal,
+  ): Promise<ApplicantListResult> {
+    const [job, firstPage] = await Promise.all([
+      getEmployerJob(jobId),
+      listRecruitmentApplicationsPage({ jobId, ...query, page: 1 }, signal),
+    ]);
+    const pages = [firstPage];
+    if (query.loadAllPages) {
+      for (let page = 2; page <= firstPage.meta.totalPages; page += 1) {
+        pages.push(
+          await listRecruitmentApplicationsPage(
+            { jobId, ...query, page },
+            signal,
+          ),
+        );
+      }
+    }
+    const records = pages.flatMap((page) => page.data);
+    return {job:{id:job.id,title:job.title}, pagination: firstPage.meta, applicants:records.map(record => {
       const match=record.student.matches?.[0];
       return {applicationId:record.id,jobId:record.jobId,candidateName:record.student.fullName,candidateEmail:record.student.user.email,status:record.status as ApplicantStatus,submittedAt:record.submittedAt,
       matchScore:match && Number.isFinite(match.score) ? match.score : null,

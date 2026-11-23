@@ -34,6 +34,12 @@ export type EmployerJobOption = {
 export type ApplicantListResult = {
   job: EmployerJobOption;
   applicants: Applicant[];
+  pagination?: {
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+  };
 };
 
 export type ApplicantDataState<T> =
