@@ -94,6 +94,15 @@ class CvAnalysisResponse(BaseModel):
     correlation_id: str | None = Field(default=None, description="Echoed correlation ID")
 
 
+class ParseFileResponse(BaseModel):
+    text: str = Field(..., description="Extracted clean text content")
+    filename: str = Field(..., description="Original filename")
+    error_code: AiErrorCode | None = Field(
+        default=None,
+        description="Error code if extraction encountered issues",
+    )
+
+
 class MatchRequest(BaseModel):
     student_skills: list[str] = Field(
         ...,

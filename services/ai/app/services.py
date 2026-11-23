@@ -2,6 +2,7 @@ import re
 
 from fastapi import HTTPException, status
 
+from .parsers import extract_career_sections
 from .schemas import (
     AiErrorCode,
     CvAnalysisResponse,
@@ -10,19 +11,19 @@ from .schemas import (
     SkillEvidence,
 )
 
-KNOWN_SKILLS = {
-    "docker",
-    "express",
-    "fastapi",
-    "git",
-    "nestjs",
-    "node.js",
-    "postgresql",
-    "python",
-    "react",
-    "redis",
-    "rest api",
-    "typescript",
+SKILL_CATALOG: dict[str, list[str]] = {
+    "docker": [r"\bdocker\b", r"\bcontainers?\b"],
+    "express": [r"\bexpress(\.js|js)?\b"],
+    "fastapi": [r"\bfastapi\b", r"\bfast-api\b"],
+    "git": [r"\bgit\b", r"\bgithub\b", r"\bgitlab\b"],
+    "nestjs": [r"\bnest(\.js|js)?\b"],
+    "node.js": [r"\bnode(\.js|js)?\b"],
+    "postgresql": [r"\bpostgres(ql)?\b", r"\bpsql\b"],
+    "python": [r"\bpython\b"],
+    "react": [r"\breact(\.js|js)?\b"],
+    "redis": [r"\bredis\b"],
+    "rest api": [r"\brest(\s+api|\s+apis|ful|\s+endpoints?)?\b"],
+    "typescript": [r"\btypescript\b", r"\bts\b"],
 }
 
 SIMULATE_TIMEOUT = "__SIMULATE_TIMEOUT__"
@@ -32,7 +33,40 @@ SIMULATE_UNREADABLE = "__SIMULATE_UNREADABLE__"
 
 
 def normalize_skill(skill: str) -> str:
-    return re.sub(r"\s+", " ", skill.strip().lower())
+    cleaned = re.sub(r"\s+", " ", skill.strip().lower())
+    for canonical, patterns in SKILL_CATALOG.items():
+        for pattern in patterns:
+            if re.fullmatch(pattern, cleaned, re.IGNORECASE):
+                return canonical
+    return cleaned
+
+
+def extract_and_normalize_skills(text: str) -> list[SkillEvidence]:
+    """Extract skills from text, normalize aliases, and deduplicate."""
+    found_skills: dict[str, SkillEvidence] = {}
+
+    for canonical_name, patterns in sorted(SKILL_CATALOG.items()):
+        for pattern in patterns:
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                start = max(0, match.start() - 30)
+                end = min(len(text), match.end() + 30)
+                snippet = text[start:end].replace("\n", " ").strip()
+                evidence = f"...{snippet}..." if start > 0 or end < len(text) else snippet
+
+                confidence = 0.95 if match.group(0).lower() == canonical_name else 0.88
+                if (
+                    canonical_name not in found_skills
+                    or confidence > found_skills[canonical_name].confidence
+                ):
+                    found_skills[canonical_name] = SkillEvidence(
+                        name=canonical_name,
+                        confidence=confidence,
+                        evidence=evidence,
+                    )
+                break
+
+    return sorted(found_skills.values(), key=lambda s: s.name)
 
 
 def analyze_cv(
@@ -79,14 +113,16 @@ def analyze_cv(
             correlation_id=correlation_id,
         )
 
-    normalized_text = text.lower()
-    skills = [
-        SkillEvidence(name=skill, confidence=0.9, evidence=f"Found '{skill}' in CV text")
-        for skill in sorted(KNOWN_SKILLS)
-        if skill in normalized_text
-    ]
+    skills = extract_and_normalize_skills(text)
+    sections = extract_career_sections(text)
+
     return CvAnalysisResponse(
         skills=skills,
+        education=sections["education"],
+        projects=sections["projects"],
+        experience=sections["experience"],
+        certificates=sections["certificates"],
+        career_goal=sections["career_goal"],
         provider=provider,
         model="mock-keyword",
         model_version="mock-keyword-v1",
