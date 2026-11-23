@@ -39,6 +39,7 @@ export class CompaniesController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create company profile for current employer' })
   @ApiResponse({ status: 201, description: 'Company profile created' })
+  @ApiResponse({ status: 400, description: 'INVALID_PAYLOAD or COMPANY_VALIDATION_ERROR' })
   @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
   @ApiResponse({ status: 403, description: 'FORBIDDEN' })
   @ApiResponse({ status: 409, description: 'COMPANY_ALREADY_EXISTS or TAX_CODE_EXISTS' })
