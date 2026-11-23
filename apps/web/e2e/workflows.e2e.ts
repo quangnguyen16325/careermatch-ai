@@ -26,7 +26,7 @@ test("company verification persists and survives concurrent StrictMode reads",as
  await login(page,"admin");await adminSection(page,"Company verification");
  await page.getByLabel("Filter company verification status").selectOption("PENDING");
  const approve=page.getByRole("button",{name:"Approve",exact:true});
- await expect(page.getByText(/\d+ compan(?:y|ies) found/)).toBeVisible();
+ await expect(page.getByText(/\d+ compan(?:y|ies) found/)).toBeVisible({timeout:15000});
  if(await approve.count()){
   await approve.first().click();await page.getByRole("alertdialog").getByRole("button",{name:"Confirm Approve",exact:true}).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
+import { ConfigService } from '@nestjs/config';
+import { SessionService } from '../dist/auth/session.service.js';
 import { PasswordService } from '../dist/auth/password.service.js';
 assert.equal(process.env.STUDENT_PROFILE_TEST_DISPOSABLE, '1');
 const p = new PrismaClient({
@@ -10,7 +12,13 @@ const p = new PrismaClient({
 const base = 'http://127.0.0.1:3000/api/v1',
   users = [],
   skills = [];
-const origin = process.env.WEB_ORIGIN || 'http://localhost:5173';
+// Create genuine session records/tokens through the same service as the API.
+// Fixture setup must not consume the login limiter already exercised by other suites.
+const sessions = new SessionService(
+  { client: p },
+  new PasswordService(),
+  new ConfigService(process.env),
+);
 async function call(path, token, method = 'GET', body) {
   const r = await fetch(base + path, {
     method,
@@ -23,14 +31,11 @@ async function call(path, token, method = 'GET', body) {
   return { status: r.status, headers: r.headers, body: await r.json() };
 }
 async function login(user) {
-  const r = await fetch(base + '/auth/login', {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: user.email, password: 'ProfileFixture123!' }),
-  });
-  assert.equal(r.status, 200);
-  return (await r.json()).accessToken;
+  return (
+    await sessions.login({ email: user.email, password: 'ProfileFixture123!' })
+  ).accessToken;
 }
+
 try {
   const deadline = Date.now() + 10000;
   while (true) {
