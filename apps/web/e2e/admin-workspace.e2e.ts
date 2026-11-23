@@ -21,9 +21,45 @@ async function login(page: Page, role: keyof typeof accounts) {
 }
 
 async function noOverflow(page: Page) {
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-  ).toBe(true);
+  const diagnostics = await page.evaluate(() => {
+    const viewportWidth = window.innerWidth;
+    const documentWidth = document.documentElement.scrollWidth;
+    const bodyWidth = document.body.scrollWidth;
+    const elementsOutsideViewport = Array.from(document.body.querySelectorAll("*"))
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tagName: element.tagName.toLowerCase(),
+          className: element.getAttribute("class") ?? "",
+          rect: {
+            x: rect.x,
+            y: rect.y,
+            left: rect.left,
+            right: rect.right,
+            top: rect.top,
+            bottom: rect.bottom,
+            width: rect.width,
+            height: rect.height,
+          },
+        };
+      })
+      .filter(({ rect }) => rect.width > 0 && (rect.left < 0 || rect.right > viewportWidth))
+      .slice(0, 15);
+
+    return {
+      viewportWidth,
+      documentWidth,
+      bodyWidth,
+      elementsOutsideViewport,
+      hasOverflow: documentWidth > viewportWidth || bodyWidth > viewportWidth,
+    };
+  });
+
+  if (diagnostics.hasOverflow) {
+    console.error("Horizontal overflow diagnostics:", JSON.stringify(diagnostics, null, 2));
+  }
+
+  expect(diagnostics.documentWidth <= diagnostics.viewportWidth).toBe(true);
 }
 
 test("admin dashboard renders platform metrics and handles responsive viewport", async ({ page }) => {

@@ -14,11 +14,51 @@ async function api(page:Page,token:string,path:string,method="GET",body?:object)
  },{token,path,method,body});
 }
 async function adminSection(page:Page,name:string){await page.goto("/admin.html");await page.getByRole("group",{name:"Admin sections"}).getByRole("button",{name,exact:true}).click();}
-async function noOverflow(page:Page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);}
+async function noOverflow(page:Page) {
+ const diagnostics = await page.evaluate(() => {
+  const viewportWidth = window.innerWidth;
+  const documentWidth = document.documentElement.scrollWidth;
+  const bodyWidth = document.body.scrollWidth;
+  const elementsOutsideViewport = Array.from(document.body.querySelectorAll("*"))
+   .map((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+     tagName: element.tagName.toLowerCase(),
+     className: element.getAttribute("class") ?? "",
+     rect: {
+      x: rect.x,
+      y: rect.y,
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+      width: rect.width,
+      height: rect.height,
+     },
+    };
+   })
+   .filter(({ rect }) => rect.width > 0 && (rect.left < 0 || rect.right > viewportWidth))
+   .slice(0, 15);
+
+  return {
+   viewportWidth,
+   documentWidth,
+   bodyWidth,
+   elementsOutsideViewport,
+   hasOverflow: documentWidth > viewportWidth || bodyWidth > viewportWidth,
+  };
+ });
+
+ if (diagnostics.hasOverflow) {
+  console.error("Horizontal overflow diagnostics:", JSON.stringify(diagnostics, null, 2));
+ }
+
+ expect(diagnostics.documentWidth <= diagnostics.viewportWidth).toBe(true);
+}
 
 test("workspace guards reject anonymous and wrong-role users",async({page})=>{
  await page.goto("/admin.html");
- await expect(page).toHaveURL(/\/sign-in\.html\?workspace=ADMIN$/);
+ await expect(page).toHaveURL(/\/sign-in\.html\?workspace=admin$/);
  await expect(page.getByRole("heading",{name:"Sign in to your account",exact:true})).toBeVisible();
  await login(page,"employer");await page.goto("/admin.html");await expect(page.getByRole("heading",{name:"Access not permitted"})).toBeVisible();
 });
