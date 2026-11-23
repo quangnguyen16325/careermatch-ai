@@ -1,0 +1,84 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Patch,
+  Post,
+  Put,
+  UseFilters,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { AuthGuard } from '../common/guards/auth.guard.js';
+import { RolesGuard } from '../common/guards/roles.guard.js';
+import { Roles } from '../common/decorators/roles.decorator.js';
+import {
+  CurrentUser,
+  type AuthenticatedUser,
+} from '../common/decorators/current-user.decorator.js';
+import {
+  CreateProfileDto,
+  ReplaceSkillsDto,
+  UpdateProfileDto,
+} from './dto/profile.dto.js';
+import { StudentValidationFilter } from './student-validation.filter.js';
+import { StudentsService } from './students.service.js';
+@ApiTags('student-profile')
+@ApiBearerAuth()
+@UseFilters(StudentValidationFilter)
+@ApiResponse({ status: 400, description: 'VALIDATION_ERROR' })
+@Controller('students/me')
+@UseGuards(AuthGuard, RolesGuard)
+@Roles('STUDENT')
+@ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
+@ApiResponse({ status: 403, description: 'FORBIDDEN' })
+export class StudentsController {
+  constructor(private readonly students: StudentsService) {}
+  @Get('profile')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Get the authenticated Student career profile' })
+  @ApiResponse({ status: 404, description: 'RESOURCE_NOT_FOUND' })
+  get(@CurrentUser() user: AuthenticatedUser) {
+    return this.students.getProfile(user.id);
+  }
+  @Post('profile')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Create a missing profile for the authenticated Student',
+  })
+  @ApiResponse({ status: 409, description: 'PROFILE_ALREADY_EXISTS' })
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateProfileDto,
+  ) {
+    return this.students.createProfile(user.id, dto);
+  }
+  @Patch('profile')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Update own career profile with optimistic concurrency',
+  })
+  @ApiResponse({ status: 409, description: 'PROFILE_VERSION_CONFLICT' })
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    return this.students.updateProfile(user.id, dto);
+  }
+  @Put('skills')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Replace own confirmed catalog skills atomically' })
+  @ApiResponse({ status: 409, description: 'PROFILE_VERSION_CONFLICT' })
+  skills(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ReplaceSkillsDto,
+  ) {
+    return this.students.replaceSkills(user.id, dto);
+  }
+}

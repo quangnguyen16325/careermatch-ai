@@ -153,6 +153,10 @@ model StudentProfile {
   biography      String?
   careerGoal     String?
   location       String?
+  education      Json           @default("[]")
+  experience     Json           @default("[]")
+  projects       Json           @default("[]")
+  version        Int            @default(0)
   graduationYear Int?
   skills         StudentSkill[]
   cvs            Cv[]
