@@ -28,7 +28,9 @@ export class AccountMailService {
         !(
           local &&
           origin.protocol === 'http:' &&
-          ['localhost', '127.0.0.1'].includes(origin.hostname)
+          (['localhost', '127.0.0.1'].includes(origin.hostname) ||
+            (this.config.get('AUTH_LOCAL_DEMO') === 'true' &&
+              origin.hostname === 'careermatch.test'))
         )) ||
       (local && !['mailpit', 'localhost', '127.0.0.1'].includes(host))
     )
