@@ -2,14 +2,18 @@ import hashlib
 import math
 import re
 
+MOCK_EMBEDDING_MODEL = "mock-embedding-v1"
+
 
 def generate_embedding(
     text: str,
     dimensions: int = 384,
-    model: str = "mock-embedding-v1",
+    model: str = MOCK_EMBEDDING_MODEL,
 ) -> list[float]:
     """Generate deterministic, L2-normalized embedding vector for input text."""
-    if not text:
+    if model != MOCK_EMBEDDING_MODEL:
+        raise ValueError("Unsupported embedding model")
+    if not text.strip():
         return [0.0] * dimensions
 
     tokens = re.findall(r"\w+", text.lower())
