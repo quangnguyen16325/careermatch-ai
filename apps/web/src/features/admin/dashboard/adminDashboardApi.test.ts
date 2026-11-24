@@ -59,6 +59,7 @@ describe("Admin dashboard API client", () => {
   it.each([
     [401, "Your session has expired. Sign in again to continue."],
     [403, "You do not have permission to view platform metrics."],
+    [429, "Dashboard requests are temporarily limited. Wait a moment and retry."],
     [500, "Platform metrics are temporarily unavailable. Try again shortly."],
   ])("maps HTTP %i to a safe user-facing error", async (status, message) => {
     fetchMock.mockResolvedValue(response({ code: "FORBIDDEN", message: "internal details" }, status));
@@ -71,5 +72,15 @@ describe("Admin dashboard API client", () => {
     fetchMock.mockResolvedValue(response({ users: { total: -1, detail: "secret" } }));
     await expect(getAdminDashboardMetrics()).rejects.toBeInstanceOf(AdminDashboardApiError);
     await expect(getAdminDashboardMetrics()).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+
+  it("does not call the API when the workspace session cannot be verified", async () => {
+    auth.getWorkspaceAccessToken.mockRejectedValueOnce(Object.assign(new Error("private"), { status: 401 }));
+    await expect(getAdminDashboardMetrics()).rejects.toMatchObject({
+      status: 401,
+      code: "AUTHENTICATION_REQUIRED",
+      message: "Your session has expired. Sign in again to continue.",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

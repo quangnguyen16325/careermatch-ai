@@ -34,6 +34,7 @@ function isActivity(value: unknown): boolean {
     typeof value.action === "string" &&
     typeof value.entity === "string" &&
     (value.entityId === null || typeof value.entityId === "string") &&
+    value.metadata !== undefined &&
     typeof value.createdAt === "string" &&
     Number.isFinite(Date.parse(value.createdAt)) &&
     validActor
