@@ -65,7 +65,7 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           {getDashboardMetricCards(metricState.data).map((metric) => (
             <Metric
               key={metric.key}
-              icon={metric.key === "companies" ? <Building2 /> : metric.key === "published-jobs" ? <BriefcaseBusiness /> : metric.key === "pending-jobs" ? <ClipboardCheck /> : metric.key === "open-reports" ? <CircleAlert /> : <Users />}
+              icon={metric.key === "pending-companies" ? <Building2 /> : metric.key === "published-jobs" ? <BriefcaseBusiness /> : metric.key === "pending-jobs" ? <ClipboardCheck /> : metric.key === "open-reports" ? <CircleAlert /> : <Users />}
               label={metric.label}
               value={metric.value}
               note={metric.note}
@@ -100,7 +100,7 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               <div className="flex items-center gap-2"><Activity className="text-emerald-700" size={18} /><h2 className="font-semibold text-slate-950" id="recent-activity-title">Recent activity</h2></div>
               <p className="mt-1 text-sm text-slate-500">Latest audit records returned by the Admin API</p>
               {metricState.data.recentActivities.length ? (
-                <ol className="mt-5 space-y-4">
+                <ol aria-label="Latest audit events" className="mt-5 space-y-4">
                   {mapDashboardActivities(metricState.data.recentActivities).map((activity) => (
                     <li className="flex items-start gap-3" key={activity.id}>
                       <span className="mt-1 size-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -142,7 +142,7 @@ function ReportAnalyticsPanel({ metrics, onNavigate }: { metrics: AdminDashboard
         <div><h2 className="font-semibold text-slate-950" id="report-analytics-title">Report analytics</h2><p className="mt-1 text-sm text-slate-500">Aggregate counts returned by the Admin metrics API</p></div>
         <button className="text-sm font-semibold text-emerald-800 hover:text-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600" onClick={() => onNavigate("Reports")} type="button">Open report triage <ArrowRight aria-hidden="true" className="ml-1 inline" size={15} /></button>
       </div>
-      <div aria-label="Report metrics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div aria-label="Report metrics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {reportMetrics.map((metric) => <Card as="article" key={metric.label} padding="sm"><p className="text-xs font-semibold text-slate-600 sm:text-sm">{metric.label}</p><p className="mt-3 text-2xl font-semibold tabular-nums text-slate-950">{metric.value}</p><p className="mt-1 text-xs text-slate-500">{metric.detail}</p></Card>)}
       </div>
       <div className="grid gap-4">

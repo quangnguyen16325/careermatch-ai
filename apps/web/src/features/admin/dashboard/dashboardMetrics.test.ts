@@ -16,7 +16,7 @@ describe("dashboard metric cards", () => {
     expect(getDashboardMetricCards(metrics)).toEqual(expect.arrayContaining([
       expect.objectContaining({ key: "users-total", value: 17, destination: "Users" }),
       expect.objectContaining({ key: "employers", value: 5, destination: "Users" }),
-      expect.objectContaining({ key: "companies", value: 4, note: "1 awaiting verification" }),
+      expect.objectContaining({ key: "pending-companies", value: 1, note: "4 companies total", destination: "Company verification" }),
       expect.objectContaining({ key: "published-jobs", value: 5 }),
       expect.objectContaining({ key: "pending-jobs", value: 2, destination: "Job moderation" }),
       expect.objectContaining({ key: "applications", value: 31 }),
