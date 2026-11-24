@@ -2,7 +2,7 @@ import type { AdminReport, ReportStatus, ReportTargetType } from "../types";
 import type { ReportAnalytics, ReportDataState, ReportFilterCriteria } from "./types";
 
 const reportStatuses: readonly ReportStatus[] = ["Open", "Reviewing", "Resolved", "Dismissed"];
-const reportTargetTypes: readonly ReportTargetType[] = ["Job", "Account"];
+const reportTargetTypes: readonly ReportTargetType[] = ["Job", "Company", "User", "Account"];
 
 function normalizeReportSearchTerm(value: string | null | undefined) {
   return (typeof value === "string" ? value : "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();

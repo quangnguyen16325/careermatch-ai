@@ -72,7 +72,7 @@ describe("buildReportAnalytics", () => {
       processedReports: 1,
       processedRatePercent: 33,
       statusCounts: { Open: 1, Reviewing: 1, Resolved: 1, Dismissed: 0 },
-      targetTypeCounts: { Job: 2, Account: 1 },
+      targetTypeCounts: { Job: 2, Company: 0, User: 0, Account: 1 },
       submissionsByDate: [
         { date: "2026-11-15", count: 1 },
         { date: "2026-11-17", count: 2 },
@@ -86,7 +86,7 @@ describe("buildReportAnalytics", () => {
       processedReports: 0,
       processedRatePercent: 0,
       statusCounts: { Open: 0, Reviewing: 0, Resolved: 0, Dismissed: 0 },
-      targetTypeCounts: { Job: 0, Account: 0 },
+      targetTypeCounts: { Job: 0, Company: 0, User: 0, Account: 0 },
       submissionsByDate: [],
     });
     expect(buildReportAnalytics([{ ...reports[0], submittedAt: "2026-02-30" }]).submissionsByDate).toEqual([]);
