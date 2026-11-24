@@ -26,6 +26,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Validate staging preparation templates
+        run: |
+          bash -n scripts/staging/compose.sh scripts/staging/backup.sh
+          python3 scripts/staging/smoke.py --help
+          STAGING_DOMAIN=staging.invalid ACME_EMAIL=ops@example.com POSTGRES_PASSWORD=nonsecretconfigfixture JWT_ACCESS_SECRET=nonsecret-access-config-fixture32bytes JWT_REFRESH_SECRET=nonsecret-refresh-configfixture32bytes docker compose -f docker-compose.yml -f docker-compose.staging.yml config --quiet
       - run: docker compose config --quiet
       - run: docker compose up -d --build --wait --wait-timeout 180
       - run: python3 scripts/smoke-stack.py
