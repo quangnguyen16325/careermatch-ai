@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getApplicantListHref,
   getApplicationIdFromSearch,
+  getCandidateDetailHref,
   getInterviewWorkspaceHref,
 } from "./candidateWorkflowLinks";
 
@@ -15,6 +16,16 @@ describe("Employer candidate workflow links", () => {
   it("returns to the applicant list for the same job", () => {
     expect(getApplicantListHref("job with space")).toBe(
       "/applicants.html?jobId=job%20with%20space",
+    );
+  });
+
+  it("preserves the list URL when opening a candidate and rejects unsafe return paths", () => {
+    const href = getCandidateDetailHref("app-1", "?jobId=job-1&page=2");
+    const params = new URLSearchParams(href.split("?")[1]);
+    expect(params.get("applicationId")).toBe("app-1");
+    expect(params.get("returnTo")).toBe("/applicants.html?jobId=job-1&page=2");
+    expect(getApplicantListHref("job-1", "//malicious.example")).toBe(
+      "/applicants.html?jobId=job-1",
     );
   });
 

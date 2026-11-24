@@ -99,7 +99,7 @@ function CandidateDetailPreviewPage() {
             <p className="text-sm text-slate-700">
               Candidate details are loaded from the authorized Applications API. CV downloads remain unavailable until an application-specific consent and attachment contract exists.
             </p>
-            <a className="mr-4 text-sm font-semibold text-emerald-800 underline" href={getApplicantListHref(state.data.jobId)}>Back to applicants</a>
+            <a className="mr-4 text-sm font-semibold text-emerald-800 underline" href={getApplicantListHref(state.data.jobId, new URLSearchParams(window.location.search).get("returnTo"))}>Back to applicants</a>
             {["SHORTLISTED", "INTERVIEW"].includes(state.data.applicationStatus ?? "") ? (
               <a
                 className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
