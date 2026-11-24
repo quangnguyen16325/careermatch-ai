@@ -10,7 +10,7 @@ import {
 export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
   const params = new URLSearchParams(location.search);
   const jobId = params.get("jobId");
-  const base = student ? "/student.html?section=jobs" : "/jobs.html?";
+  const base = student ? "/student.html?section=jobs" : "/jobs.html";
   const [form, setForm] = useState({
     search: params.get("search") ?? "",
     location: params.get("location") ?? "",
@@ -179,13 +179,13 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
           </p>
           <h4 className="mt-8 font-semibold">Skills</h4>
           <ul className="mt-3 flex flex-wrap gap-2">
-            {detail.skills.map(({ skill, isRequired }) => (
+            {detail.skills.map(({ skill, required }) => (
               <li
                 key={skill.id}
                 className="rounded-full bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
               >
                 {skill.name}
-                {isRequired ? " · Required" : ""}
+                {required ? " · Required" : ""}
               </li>
             ))}
           </ul>
@@ -227,7 +227,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                   <h3 className="mt-3 text-xl font-semibold">
                     <a
                       className="hover:text-emerald-800 hover:underline"
-                      href={`${base}&jobId=${encodeURIComponent(job.id)}`}
+                      href={`${base}${student ? "&" : "?"}jobId=${encodeURIComponent(job.id)}`}
                     >
                       {job.title}
                     </a>
@@ -240,7 +240,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                   </p>
                   <a
                     className="action-link mt-6 self-start"
-                    href={`${base}&jobId=${encodeURIComponent(job.id)}`}
+                    href={`${base}${student ? "&" : "?"}jobId=${encodeURIComponent(job.id)}`}
                   >
                     View job
                   </a>

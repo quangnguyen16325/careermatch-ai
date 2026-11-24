@@ -56,6 +56,14 @@ jobs:
           CV_ANALYSIS_WORKER_ENABLED=true docker compose up -d --no-deps --wait api
           docker compose restart web
           E2E_DISPOSABLE=1 E2E_ANALYSIS_WORKER_ENABLED=1 pnpm --filter web test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-browser-proof
+          path: |
+            apps/web/test-results/student-profile.png
+            apps/web/test-results/student-cv-analysis.png
+          if-no-files-found: warn
       - name: Restore controlled-worker mode for database regressions
         if: always()
         run: |

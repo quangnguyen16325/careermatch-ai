@@ -33,6 +33,8 @@ describe('session Origin allowlist', () => {
   });
   it('rejects the alias unless every local-only condition is present', () => {
     for (const override of [
+      { APP_ENV: 'production' },
+      { APP_ENV: 'staging' },
       { AUTH_LOCAL_DEMO: 'false' },
       { MAIL_MODE: 'smtp' },
       { AUTH_COOKIE_SECURE: 'true' },

@@ -8,6 +8,9 @@ export function isAllowedSessionOrigin(
   if (!origin) return false;
   if (origin === config.get('WEB_ORIGIN', 'http://localhost:5173')) return true;
   if (
+    !['development', 'test'].includes(
+      config.get('APP_ENV', 'development') ?? '',
+    ) ||
     config.get('AUTH_LOCAL_DEMO') !== 'true' ||
     config.get('MAIL_MODE') !== 'local' ||
     config.get('AUTH_COOKIE_SECURE') !== 'false'
