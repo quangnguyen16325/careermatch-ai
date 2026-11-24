@@ -7,7 +7,7 @@ backup_root=${1:?Usage: scripts/staging/backup.sh /absolute/private/backup-direc
 [[ "$backup_root" = /* ]] || { echo 'Use an absolute backup directory.' >&2; exit 1; }
 backup_dir="$backup_root/$(date -u +%Y%m%dT%H%M%SZ)-$$"
 mkdir -p "$backup_dir"
-compose=('./scripts/staging/compose.sh')
+compose=("${BACKUP_COMPOSE_SCRIPT:-./scripts/staging/compose.sh}")
 "${compose[@]}" config --quiet
 if ! "${compose[@]}" ps --status running --services | grep -qx api; then
   echo "API must be running before a maintenance backup." >&2
