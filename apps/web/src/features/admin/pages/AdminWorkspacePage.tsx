@@ -16,16 +16,13 @@ import { EmployerManagementPage } from "./EmployerManagementPage";
 import { JobModerationPage } from "./JobModerationPage";
 import { ReportManagementPage } from "./ReportManagementPage";
 import { UserManagementPage } from "./UserManagementPage";
-import { applyReportStatusAction } from "../reports/reportActions";
 import { getReportDataState } from "../reports/reportAnalytics";
 
 import type {
   AdminActivity,
   AdminEmployer,
-  AdminReport,
   AdminSection,
   ModerationJob,
-  ReportStatus,
   VerificationStatus,
 } from "../types";
 
@@ -43,7 +40,7 @@ function AdminWorkspacePage({
   const [employers, setEmployers] =
     useState<AdminEmployer[]>(mockAdminEmployers);
   const [jobs] = useState<ModerationJob[]>(mockModerationJobs);
-  const [reports, setReports] = useState<AdminReport[]>(mockAdminReports);
+  const reports = mockAdminReports;
   const [activities, setActivities] =
     useState<AdminActivity[]>(mockAdminActivities);
   const [notice, setNotice] = useState("");
@@ -84,30 +81,6 @@ function AdminWorkspacePage({
     );
   }
 
-  function updateReportStatus(
-    report: AdminReport,
-    status: ReportStatus,
-    note: string,
-  ) {
-    const result = applyReportStatusAction(reports, report.id, status, note);
-    if (!result.ok) return result;
-
-    setReports(result.reports);
-    setNotice(
-      `Preview only: report ${report.id} marked ${status.toLowerCase()}. This change is not saved to the server.`,
-    );
-    addActivity(
-      `Report ${status.toLowerCase()}`,
-      report.targetLabel,
-      status === "Resolved"
-        ? "emerald"
-        : status === "Dismissed"
-          ? "rose"
-          : "amber",
-    );
-    return result;
-  }
-
   let section: ReactNode;
   switch (activeSection) {
     case "Users":
@@ -132,12 +105,7 @@ function AdminWorkspacePage({
       );
       break;
     case "Reports":
-      section = (
-        <ReportManagementPage
-          onStatusChange={updateReportStatus}
-          reports={reports}
-        />
-      );
+      section = <ReportManagementPage />;
       break;
     case "Skills": section = <SkillCatalogPage />; break;
     case "Career categories": section = <CareerCategoriesPage />; break;
