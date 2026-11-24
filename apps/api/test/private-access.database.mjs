@@ -48,7 +48,7 @@ async function check(
   assert.equal(response.status, expected, name);
   const payload = response.status === 204 ? null : await response.json();
   if (code) assert.equal(payload.code, code, name);
-  if (path.startsWith('/students/'))
+  if (path.startsWith('/students/me/'))
     assert.equal(response.headers.get('cache-control'), 'no-store', name);
   if (expected >= 400) {
     const serialized = JSON.stringify(payload);

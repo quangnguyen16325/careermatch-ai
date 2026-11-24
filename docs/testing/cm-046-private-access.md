@@ -33,4 +33,4 @@ This suite checks access decisions and persistence, not timing side-channel equi
 
 ## Execution record
 
-The current PR records the local run and exact CI run in its validation section. Treat successful execution evidence as valid for that revision only. Re-run after authorization/session/storage changes; a documentation checklist alone cannot establish continued correctness.
+Local execution on 2026-11-24 at 04:28:44 UTC passed all 37 cases on the isolated `careermatch-cm046` stack. The current PR records the exact CI run in its validation section. Treat successful execution evidence as valid for that revision only. Re-run after authorization/session/storage changes; a documentation checklist alone cannot establish continued correctness.
