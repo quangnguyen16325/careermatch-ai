@@ -28,6 +28,8 @@ def normalize_skill(skill: str) -> str:
 
 
 def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> CvAnalysisResponse:
+    if provider != "mock":
+        raise ValueError("Mock extraction requires the explicit mock provider")
     normalized_text = text.lower()
     skills = [
         SkillEvidence(name=skill, confidence=0.9, evidence=f"Found '{skill}' in CV text")
