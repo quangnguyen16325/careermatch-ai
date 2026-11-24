@@ -1,7 +1,4 @@
-
-import {
-  apiClient,
-} from "../../../shared/api";
+import { apiClient } from "../../../shared/api";
 type StudentEducation = {
   institution: string;
   qualification: string;
@@ -97,74 +94,44 @@ type CvListResponse = {
 };
 
 function getMyProfile() {
-  return apiClient.get<StudentProfile>(
-    "/students/me/profile",
-  );
+  return apiClient.get<StudentProfile>("/students/me/profile");
 }
 
-function createMyProfile(
-  payload: CreateStudentProfileRequest,
-) {
-  return apiClient.post<StudentProfile>(
-    "/students/me/profile",
-    payload,
-  );
+function createMyProfile(payload: CreateStudentProfileRequest) {
+  return apiClient.post<StudentProfile>("/students/me/profile", payload);
 }
 
-function updateMyProfile(
-  payload: UpdateStudentProfileRequest,
-) {
-  return apiClient.patch<StudentProfile>(
-    "/students/me/profile",
-    payload,
-  );
+function updateMyProfile(payload: UpdateStudentProfileRequest) {
+  return apiClient.patch<StudentProfile>("/students/me/profile", payload);
 }
 
-function replaceMySkills(
-  payload: ReplaceStudentSkillsRequest,
-) {
-  return apiClient.put<StudentProfile>(
-    "/students/me/skills",
-    payload,
-  );
+function replaceMySkills(payload: ReplaceStudentSkillsRequest) {
+  return apiClient.put<StudentProfile>("/students/me/skills", payload);
 }
 
-function searchSkills(
-  search: string,
-  limit = 20,
-) {
+function searchSkills(search: string, limit = 20) {
   const query = new URLSearchParams({
     search,
     limit: String(limit),
   });
 
-  return apiClient.get<SkillCatalogItem[]>(
-    `/skills?${query.toString()}`,
-  );
+  return apiClient.get<SkillCatalogItem[]>(`/skills?${query.toString()}`);
 }
 
-function getMyCvs(
-  page = 1,
-  pageSize = 20,
-) {
+function getMyCvs(page = 1, pageSize = 20) {
   const query = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
   });
 
-  return apiClient.get<CvListResponse>(
-    `/students/me/cvs?${query.toString()}`,
-  );
+  return apiClient.get<CvListResponse>(`/students/me/cvs?${query.toString()}`);
 }
 
 function uploadMyCv(file: File) {
   const formData = new FormData();
   formData.append("file", file);
 
-  return apiClient.post<CvMetadata>(
-    "/students/me/cvs",
-    formData,
-  );
+  return apiClient.post<CvMetadata>("/students/me/cvs", formData);
 }
 function downloadMyCv(cvId: string) {
   return apiClient.getBlob(
@@ -172,9 +139,7 @@ function downloadMyCv(cvId: string) {
   );
 }
 function deleteMyCv(cvId: string) {
-  return apiClient.delete<void>(
-    `/students/me/cvs/${encodeURIComponent(cvId)}`,
-  );
+  return apiClient.delete<void>(`/students/me/cvs/${encodeURIComponent(cvId)}`);
 }
 
 export {
