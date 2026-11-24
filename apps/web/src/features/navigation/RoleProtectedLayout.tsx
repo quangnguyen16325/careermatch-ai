@@ -48,7 +48,8 @@ function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProp
     }
 
     function revalidateOnFocus() {
-      setSession({ status: "loading" });
+      // Keep the current form mounted during revalidation so switching windows
+      // does not discard unsaved edits. Invalid results still hide or redirect.
       setAttempt((current) => current + 1);
     }
 
