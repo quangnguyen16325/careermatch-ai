@@ -64,6 +64,12 @@ jobs:
             apps/web/test-results/student-profile.png
             apps/web/test-results/student-cv-analysis.png
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-homepage-proof
+          path: apps/web/test-results/product-home-*.png
+          if-no-files-found: warn
       - name: Restore controlled-worker mode for database regressions
         if: always()
         run: |
