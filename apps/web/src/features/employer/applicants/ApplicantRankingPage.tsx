@@ -73,13 +73,11 @@ function ApplicantRankingPage() {
     try {
       if (!jobId) return {status:"empty",source:"backend"};
       const applicantSource = await applicantSourcePromise;
-      const loadAllPages = filters.scoreBand !== "all" || filters.sort !== "newest";
       const result = await applicantSource.listForJob(jobId, {
         search: filters.query,
         status: filters.status,
-        page: loadAllPages ? 1 : page,
-        pageSize: loadAllPages ? 50 : pageSize,
-        loadAllPages,
+        page,
+        pageSize,
       }, signal);
       if (!result) {
         return { status: "empty", source: "backend" };
@@ -109,15 +107,13 @@ function ApplicantRankingPage() {
     if (
       result.status === "success" &&
       result.data.pagination &&
-      filters.scoreBand === "all" &&
-      filters.sort === "newest" &&
       page > Math.max(1, result.data.pagination.totalPages)
     ) {
       setPage(Math.max(1, result.data.pagination.totalPages));
       return;
     }
     setState(result);
-  }, [fetchApplicants, filters.scoreBand, filters.sort, page]);
+  }, [fetchApplicants, page]);
 
   const filteredApplicants = useMemo(
     () =>
@@ -126,8 +122,7 @@ function ApplicantRankingPage() {
         : [],
     [filters, state],
   );
-  const localProcessing = filters.scoreBand !== "all" || filters.sort !== "newest";
-  const pageResult = state.status === "success" && !localProcessing && state.data.pagination
+  const pageResult = state.status === "success" && state.data.pagination
     ? {
         items: filteredApplicants,
         page: state.data.pagination.page,
@@ -136,13 +131,12 @@ function ApplicantRankingPage() {
       }
     : paginateApplicants(filteredApplicants, page, pageSize);
   const resultCount =
-    !localProcessing && state.status === "success" && state.data.pagination
+    state.status === "success" && state.data.pagination
       ? state.data.pagination.total
       : filteredApplicants.length;
   const hasActiveFilters =
     Boolean(filters.query.trim()) ||
-    filters.status !== "all" ||
-    filters.scoreBand !== "all";
+    filters.status !== "all";
 
   function updateFilters(patch: Partial<ApplicantListFilters>) {
     setFilters((current) => ({ ...current, ...patch }));
@@ -165,8 +159,6 @@ function ApplicantRankingPage() {
       if (
         result.status === "success" &&
         result.data.pagination &&
-        filters.scoreBand === "all" &&
-        filters.sort === "newest" &&
         page > Math.max(1, result.data.pagination.totalPages)
       ) {
         setPage(Math.max(1, result.data.pagination.totalPages));
@@ -178,7 +170,7 @@ function ApplicantRankingPage() {
       gate.invalidate();
       controller.abort();
     };
-  }, [fetchApplicants, filters.scoreBand, filters.sort, page]);
+  }, [fetchApplicants, page]);
 
   return (
     <WorkspaceLayout className="space-y-6" header={<EmployerWorkspaceHeader />}>
@@ -256,7 +248,7 @@ function ApplicantRankingPage() {
           </div>
           <Card
             padding="sm"
-            className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+            className="grid min-w-0 gap-3 sm:grid-cols-2"
           >
             <label className="relative block min-w-0">
               <span className="sr-only">
@@ -299,42 +291,6 @@ function ApplicantRankingPage() {
                 ))}
               </select>
             </label>
-            <label className="block min-w-0">
-              <span className="sr-only">Filter by provided match score</span>
-              <select
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
-                onChange={(event) =>
-                  updateFilters({
-                    scoreBand: event.target
-                      .value as ApplicantListFilters["scoreBand"],
-                  })
-                }
-                value={filters.scoreBand}
-              >
-                <option value="all">Any score</option>
-                <option value="high">80% and above</option>
-                <option value="mid">60–79%</option>
-                <option value="low">Below 60%</option>
-                <option value="unavailable">Score unavailable</option>
-              </select>
-            </label>
-            <label className="block min-w-0">
-              <span className="sr-only">Sort applicants</span>
-              <select
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
-                onChange={(event) =>
-                  updateFilters({
-                    sort: event.target.value as ApplicantListFilters["sort"],
-                  })
-                }
-                value={filters.sort}
-              >
-                <option value="newest">Newest applications</option>
-                <option value="score-desc">
-                  Provided score: highest first
-                </option>
-              </select>
-            </label>
           </Card>
           {pageResult.items.length ? (
             <div className="space-y-3">
@@ -363,8 +319,6 @@ function ApplicantRankingPage() {
                   updateFilters({
                     query: "",
                     status: "all",
-                    scoreBand: "all",
-                    sort: "newest",
                   })
                 }
                 variant="secondary"

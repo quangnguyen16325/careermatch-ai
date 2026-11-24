@@ -5,7 +5,7 @@ import {
 } from "./applicantWorkflowUrlState";
 
 describe("applicant workflow URL state", () => {
-  it("restores job, search, status, local ranking filters and page", () => {
+  it("restores job, server filters and page", () => {
     expect(
       parseApplicantWorkflowUrlState(
         "?jobId=job-1&search=Ada&status=REVIEWING&scoreBand=high&sort=score-desc&page=3",
@@ -15,8 +15,8 @@ describe("applicant workflow URL state", () => {
       filters: {
         query: "Ada",
         status: "REVIEWING",
-        scoreBand: "high",
-        sort: "score-desc",
+        scoreBand: "all",
+        sort: "newest",
       },
       page: 3,
     });
@@ -34,7 +34,7 @@ describe("applicant workflow URL state", () => {
     });
   });
 
-  it("omits defaults when serializing and round trips non-default filters", () => {
+  it("persists only supported server filters and page state", () => {
     const state = {
       jobId: "job-1",
       filters: {
@@ -46,6 +46,11 @@ describe("applicant workflow URL state", () => {
       page: 2,
     };
     const serialized = serializeApplicantWorkflowUrlState(state);
-    expect(parseApplicantWorkflowUrlState(serialized)).toEqual(state);
+    expect(serialized).toBe("?jobId=job-1&search=Ada+Lovelace&status=REVIEWING&page=2");
+    expect(parseApplicantWorkflowUrlState(serialized)).toMatchObject({
+      jobId: state.jobId,
+      filters: { query: "Ada Lovelace", status: "REVIEWING" },
+      page: 2,
+    });
   });
 });
