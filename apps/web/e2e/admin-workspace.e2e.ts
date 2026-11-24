@@ -73,7 +73,9 @@ test("admin dashboard renders platform metrics and handles responsive viewport",
   const platformStats = page.getByRole("region", { name: "Platform statistics" });
   await expect(platformStats).toBeVisible();
   await expect(platformStats.getByText("Total users")).toBeVisible();
-  await expect(platformStats.getByText("Total jobs")).toBeVisible();
+  await expect(
+    platformStats.getByRole("button", { name: /Published jobs/ }),
+  ).toBeVisible();
 
   // Test responsive layout on mobile viewport
   await page.setViewportSize({ width: 390, height: 844 });
