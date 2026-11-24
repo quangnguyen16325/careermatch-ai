@@ -70,4 +70,20 @@ describe("Admin dashboard API contract", () => {
       }),
     ).toBe(false);
   });
+
+  it("rejects incomplete audit activity while preserving nullable metadata", () => {
+    const activity = {
+      id: "audit-1",
+      actorId: null,
+      action: "REPORT_STATUS_UPDATED",
+      entity: "Report",
+      entityId: null,
+      metadata: null,
+      createdAt: "2026-11-24T12:00:00.000Z",
+      actor: null,
+    };
+    expect(isAdminDashboardMetrics({ ...metrics, recentActivities: [activity] })).toBe(true);
+    expect(isAdminDashboardMetrics({ ...metrics, recentActivities: [{ ...activity, metadata: undefined }] })).toBe(false);
+    expect(isAdminDashboardMetrics({ ...metrics, recentActivities: [{ ...activity, actor: { id: "x", email: "a@b.test", role: "OWNER" } }] })).toBe(false);
+  });
 });
