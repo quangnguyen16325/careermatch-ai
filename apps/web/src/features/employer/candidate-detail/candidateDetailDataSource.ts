@@ -44,7 +44,7 @@ export class BackendCandidateDetailDataSource implements CandidateDetailDataSour
     if (!applicationId) throw new Error("Select an application from the applicant list first.");
     const record=await recruitmentRequest<ApplicationRecord>(`/applications/${encodeURIComponent(applicationId)}`);
     const match=record.student.matches?.[0];
-    return {applicationId:record.id,jobId:record.jobId,applicationStatus:record.status,
+    return {applicationId:record.id,jobId:record.jobId,jobTitle:record.job.title,submittedAt:record.submittedAt,applicationStatus:record.status,
       profile:{displayName:record.student.fullName,email:record.student.user.email,location:record.student.location,summary:record.student.biography || record.student.headline,skills:record.student.skills.map(item=>item.skill.name),education:[],experience:[]},
       cv:null,
       match:match?{score:match.score,matchedSkills:skillNames(match.matchedSkills),missingSkills:skillNames(match.missingSkills),explanation:match.explanation,engineVersion:match.engineVersion,calculatedAt:match.createdAt}:null,

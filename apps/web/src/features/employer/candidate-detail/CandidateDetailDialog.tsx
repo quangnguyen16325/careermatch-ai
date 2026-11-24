@@ -10,6 +10,7 @@ import {
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Modal } from "../../../components/ui/Modal";
+import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { ApplicationHistoryTimeline } from "./ApplicationHistoryTimeline";
 import { getAuthorizedCvHref } from "./candidateDetailView";
 import { MatchExplanationCard } from "./MatchExplanationCard";
@@ -107,6 +108,31 @@ function CandidateDetailDialog({
       </header>
       <div className="grid gap-4 p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-4">
+          <Card>
+            <h3 className="font-semibold">Application</h3>
+            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="text-slate-500">Job</dt>
+                <dd className="mt-1 break-words font-medium text-slate-900">
+                  {candidate.jobTitle || "Job title unavailable"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Status</dt>
+                <dd className="mt-1">
+                  <StatusBadge>{candidate.applicationStatus?.replaceAll("_", " ") ?? "Unknown"}</StatusBadge>
+                </dd>
+              </div>
+              {candidate.submittedAt && Number.isFinite(Date.parse(candidate.submittedAt)) ? (
+                <div>
+                  <dt className="text-slate-500">Submitted</dt>
+                  <dd className="mt-1 font-medium text-slate-900">
+                    {new Date(candidate.submittedAt).toLocaleDateString()}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </Card>
           <MatchExplanationCard match={candidate.match} />
           <ApplicationHistoryTimeline entries={candidate.history} />
           <Card>
