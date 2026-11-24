@@ -135,3 +135,5 @@ scripts/demo/compose.sh up -d --build --wait --wait-timeout 180
 Open `http://careermatch.test:8088`. See [domain setup, synthetic data, verification and recovery](docs/demo/local-domain-demo.md). Hosts-file setup is a one-time action on the browser machine; this is a local-only demo.
 
 - [Measurable non-functional requirements and required real-AI evaluation](docs/requirements/non-functional-requirements.md)
+
+- [Real Gemini provider setup and bounded failure handling](docs/ai-provider-integration.md) (live verification requires a private API key)
