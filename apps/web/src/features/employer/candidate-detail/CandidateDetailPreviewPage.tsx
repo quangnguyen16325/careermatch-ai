@@ -116,7 +116,6 @@ function CandidateDetailPreviewPage() {
           </Card>
           {isOpen ? (
             <CandidateDetailDialog
-              key={state.data.applicationId + state.data.history.length}
               candidate={state.data as CandidateDetailRecord}
               onShortlistChange={async (applicationId, shortlisted) => {
                 const mutation = await shortlistMutationPromise;

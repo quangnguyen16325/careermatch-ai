@@ -107,6 +107,7 @@ function CandidateDetailDialog({
         return;
       }
       setShortlisted(result.shortlisted);
+      if (result.shortlisted) setCurrentStatus("SHORTLISTED");
       setConfirming(false);
       setShortlistMessage(
         result.persisted
