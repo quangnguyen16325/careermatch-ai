@@ -1,3 +1,4 @@
+import type { StudentRegistrationResult } from "../studentAuthService";
 
 import {
   useId,
@@ -18,13 +19,7 @@ export interface StudentRegisterPayload {
   fullName: string;
 }
 
-export interface StudentRegisterResult {
-  id: string;
-  email: string;
-  role: "STUDENT" | "EMPLOYER";
-  status: "PENDING_VERIFICATION";
-  emailVerified: string | null;
-}
+export type StudentRegisterResult = StudentRegistrationResult;
 
 export interface StudentRegisterPageProps {
   onRegister: (
@@ -531,6 +526,7 @@ export default function StudentRegisterPage({
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [verificationRequested, setVerificationRequested] = useState(true);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -573,7 +569,7 @@ export default function StudentRegisterPage({
 
     if (!acceptedTerms) {
       nextErrors.terms =
-        "Bạn cần đồng ý với điều khoản sử dụng.";
+        "Vui lòng xác nhận đã đọc thông tin sử dụng AI và bảo vệ CV.";
     }
 
     Object.keys(nextErrors).forEach((key) => {
@@ -688,17 +684,9 @@ export default function StudentRegisterPage({
       };
 
       const result = await onRegister(payload);
-
-      if (
-        result.role !== "STUDENT" ||
-        result.status !== "PENDING_VERIFICATION"
-      ) {
-        throw new Error(
-          "Unexpected registration response.",
-        );
-      }
-
-      setRegisteredEmail(result.email);
+      setVerificationRequested(result.verificationRequested);
+      // Only show success after real account creation is acknowledged.
+      setRegisteredEmail(payload.email);
       setSubmitted(true);
     } catch (error) {
       setServerError(getRegisterErrorMessage(error));
@@ -742,6 +730,13 @@ export default function StudentRegisterPage({
                 tạo. Vui lòng kiểm tra email để xác minh
                 tài khoản trước khi đăng nhập.
               </p>
+
+              {!verificationRequested ? (
+                <p role="alert" style={styles.errorText}>
+                  Tài khoản đã được tạo nhưng chưa yêu cầu gửi được email xác minh. Vui lòng gửi lại bên dưới.
+                </p>
+              ) : null}
+              <a href="/resend-verification" style={styles.link}>Gửi lại email xác minh</a>
 
               <p
                 style={{
@@ -1164,13 +1159,13 @@ export default function StudentRegisterPage({
                 />
 
                 <span>
-                  Tôi đồng ý với{" "}
-                  <a href="/terms" style={styles.link}>
-                    Điều khoản sử dụng
+                  Tôi đã đọc{" "}
+                  <a href="/#principle" style={styles.link}>
+                    cách sử dụng AI
                   </a>{" "}
                   và{" "}
-                  <a href="/privacy" style={styles.link}>
-                    Chính sách bảo mật
+                  <a href="/#faq" style={styles.link}>
+                    thông tin bảo vệ CV
                   </a>{" "}
                   của CareerMatch AI.
                 </span>
