@@ -95,6 +95,15 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --wait --wait-timeout 180
           python3 scripts/demo/smoke.py
           DEMO_TEST_DISPOSABLE=1 pnpm --filter web exec node e2e/local-domain.smoke.mjs
+      - name: Verify local non-functional acceptance with redacted measurements
+        run: |
+          python3 scripts/demo/test_measure_nfr.py
+          python3 scripts/demo/measure-nfr.py --connect-loopback --with-demo-student --output artifacts/local-nfr-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-nfr-evidence
+          path: artifacts/local-nfr-results.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
