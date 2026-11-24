@@ -13,7 +13,7 @@ async function api(page:Page,token:string,path:string,method="GET",body?:object)
   return {status:response.status,body:await response.json().catch(()=>null)};
  },{token,path,method,body});
 }
-async function adminSection(page:Page,name:string){await page.goto("/admin.html");await page.getByRole("group",{name:"Admin sections"}).getByRole("button",{name,exact:true}).click();}
+async function adminSection(page:Page,name:string){await page.goto("/admin");await page.getByRole("group",{name:"Admin sections"}).getByRole("button",{name,exact:true}).click();}
 async function noOverflow(page:Page) {
  const diagnostics = await page.evaluate(() => {
   const viewportWidth = window.innerWidth;
@@ -57,10 +57,10 @@ async function noOverflow(page:Page) {
 }
 
 test("workspace guards reject anonymous and wrong-role users",async({page})=>{
- await page.goto("/admin.html");
- await expect(page).toHaveURL(/\/sign-in\.html\?workspace=admin$/);
+ await page.goto("/admin");
+ await expect(page).toHaveURL(/\/sign-in\?workspace=admin$/);
  await expect(page.getByRole("heading",{name:"Sign in to your account",exact:true})).toBeVisible();
- await login(page,"employer");await page.goto("/admin.html");await expect(page.getByRole("heading",{name:"Access not permitted"})).toBeVisible();
+ await login(page,"employer");await page.goto("/admin");await expect(page.getByRole("heading",{name:"Access not permitted"})).toBeVisible();
 });
 
 test("company verification persists and survives concurrent StrictMode reads",async({page})=>{
@@ -107,7 +107,7 @@ test("catalog CRUD handles duplicate names and protects linked skills",async({pa
 });
 
 test("persisted jobs, moderation, apply, shortlist, interview response and human outcome",async({page})=>{
- await login(page,"employer");await page.goto("/employer.html");const title=`E2E engineer ${Date.now()}`;
+ await login(page,"employer");await page.goto("/employer");const title=`E2E engineer ${Date.now()}`;
  await page.getByRole("button",{name:"Create job",exact:true}).click();await page.getByRole("textbox",{name:/^Job title/}).fill(title);
  await page.getByLabel("Job description").fill("A synthetic test job for an authorized end to end hiring workflow.");
  await page.getByLabel("Career category").selectOption({label:"Software Development"});await page.getByLabel("Work mode").selectOption("HYBRID");
@@ -127,15 +127,15 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  await page.getByRole("button",{name:"Close listing",exact:true}).click();await page.getByRole("alertdialog").getByRole("button",{name:"Close listing",exact:true}).click();
  await expect(page.getByText(/The decision outcome could not be confirmed/)).toBeVisible();expect(attempts).toBe(1);await expect(page.getByText(/The API confirmed this decision/)).toHaveCount(0);await page.unroute("**/admin/jobs/*/moderate");
  const studentToken=await login(page,"student");const application=await api(page,studentToken,"/applications","POST",{jobId:job.id,coverLetter:"Synthetic application created by the disposable browser regression."});expect(application.status).toBe(201);const appId=application.body.id as string;
- await login(page,"employer");await page.goto(`/candidates.html?jobId=${job.id}`);await expect(page.getByRole("heading",{name:"Applicants and ranking",exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel("Match score unavailable",{exact:true})).toBeVisible();
+ await login(page,"employer");await page.goto(`/candidates?jobId=${job.id}`);await expect(page.getByRole("heading",{name:"Applicants and ranking",exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel("Match score unavailable",{exact:true})).toBeVisible();
  await page.getByRole("link",{name:"View candidate",exact:true}).click();await page.getByRole("button",{name:"Start review",exact:true}).click();await page.getByRole("button",{name:"Confirm action",exact:true}).click();await expect(page.getByText("Application updated to REVIEWING.",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Add to shortlist",exact:true}).click();await page.getByRole("button",{name:"Confirm",exact:true}).click();await expect(page.getByRole("dialog").locator("dl").getByText("SHORTLISTED",{exact:true})).toBeVisible();
- await page.reload();await expect(page.getByRole("dialog").locator("dl").getByText("SHORTLISTED",{exact:true})).toBeVisible();await page.getByRole("button",{name:"Close candidate details",exact:true}).click();await page.getByRole("link",{name:"Open interview workspace",exact:true}).click();await expect(page).toHaveURL(new RegExp(`/interviews\\.html\\?applicationId=${appId}`));await expect(page.getByRole("combobox").first()).toHaveValue(appId);
+ await page.reload();await expect(page.getByRole("dialog").locator("dl").getByText("SHORTLISTED",{exact:true})).toBeVisible();await page.getByRole("button",{name:"Close candidate details",exact:true}).click();await page.getByRole("link",{name:"Open interview workspace",exact:true}).click();await expect(page).toHaveURL(new RegExp(`/interviews\\?applicationId=${appId}`));await expect(page.getByRole("combobox").first()).toHaveValue(appId);
  const date=new Date(Date.now()+2*86400000);const local=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
  await page.getByLabel("Date and time (local)",{exact:true}).fill(local);await page.getByLabel("Duration (minutes)",{exact:true}).fill("45");await page.getByLabel("Location (optional)",{exact:true}).fill("Synthetic test meeting room");
  const invitationPromise=page.waitForResponse(r=>r.url().endsWith(`/applications/${appId}/interviews`)&&r.request().method()==="POST");await page.getByRole("button",{name:"Send invitation",exact:true}).click();const invitation=await invitationPromise;expect(invitation.status()).toBe(201);const interview=await invitation.json() as {id:string};
  const student=await login(page,"student");expect((await api(page,student,`/interviews/${interview.id}/accept`,"POST")).status).toBe(200);
- await login(page,"employer");await page.goto("/interviews.html");
+ await login(page,"employer");await page.goto("/interviews");
  const row=page.locator('section[aria-labelledby="interview-list-heading"] > div').filter({hasText:title+" updated"});await expect(row.getByText("Accepted by candidate",{exact:true})).toBeVisible();
  await row.getByRole("button",{name:"Record hiring outcome",exact:true}).click();await row.getByLabel("Outcome (entered by Employer)").selectOption("ACCEPTED");await row.getByLabel("Notes (optional)",{exact:true}).fill("Human decision entered after reviewing the candidate and interview evidence.");await row.getByRole("button",{name:"Review hiring decision",exact:true}).click();await page.getByRole("dialog",{name:"Confirm hiring outcome"}).getByRole("button",{name:"Confirm",exact:true}).click();
  await expect(row.getByText(/Outcome:\s*ACCEPTED/)).toBeVisible();await page.reload();await expect(row.getByText(/Outcome:\s*ACCEPTED/)).toBeVisible();await expect(row.getByRole("button",{name:"Record hiring outcome",exact:true})).toHaveCount(0);
@@ -143,7 +143,7 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
 });
 
 test("backend match evidence is advisory and filters have real empty states",async({page})=>{
- await login(page,"employer");await page.goto("/applicants.html");await page.getByLabel("Select job").selectOption({label:"Backend Developer Intern"});
+ await login(page,"employer");await page.goto("/applicants");await page.getByLabel("Select job").selectOption({label:"Backend Developer Intern"});
  await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel("Provided match score 91 percent",{exact:true})).toBeVisible();
  const statusRequest=page.waitForRequest(request=>{const url=new URL(request.url());return url.pathname.endsWith("/applications")&&url.searchParams.get("status")==="SUBMITTED";});
  await page.getByLabel("Filter by application status").selectOption("SUBMITTED");

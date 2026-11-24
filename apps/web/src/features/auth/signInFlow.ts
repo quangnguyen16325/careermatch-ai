@@ -57,9 +57,9 @@ export async function completeSignIn(
     status: "ready",
     destination:
       role === "ADMIN"
-        ? "/admin.html"
+        ? "/admin"
         : role === "STUDENT"
-          ? "/student.html"
-          : "/employer.html",
+          ? "/student"
+          : "/employer",
   };
 }

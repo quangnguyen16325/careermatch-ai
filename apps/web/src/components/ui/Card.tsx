@@ -20,7 +20,7 @@ function Card({
 }: CardProps) {
   return (
     <Element
-      className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${paddingClasses[padding]} ${className}`}
+      className={`cm-surface-card rounded-2xl ${paddingClasses[padding]} ${className}`}
       {...props}
     >
       {children}

@@ -9,13 +9,13 @@ import {
 describe("Employer candidate workflow links", () => {
   it("encodes identifiers when linking to the interview workspace", () => {
     expect(getInterviewWorkspaceHref("application/with space")).toBe(
-      "/interviews.html?applicationId=application%2Fwith%20space",
+      "/interviews?applicationId=application%2Fwith%20space",
     );
   });
 
   it("returns to the applicant list for the same job", () => {
     expect(getApplicantListHref("job with space")).toBe(
-      "/applicants.html?jobId=job%20with%20space",
+      "/applicants?jobId=job%20with%20space",
     );
   });
 
@@ -23,9 +23,12 @@ describe("Employer candidate workflow links", () => {
     const href = getCandidateDetailHref("app-1", "?jobId=job-1&page=2");
     const params = new URLSearchParams(href.split("?")[1]);
     expect(params.get("applicationId")).toBe("app-1");
-    expect(params.get("returnTo")).toBe("/applicants.html?jobId=job-1&page=2");
+    expect(params.get("returnTo")).toBe("/applicants?jobId=job-1&page=2");
     expect(getApplicantListHref("job-1", "//malicious.example")).toBe(
-      "/applicants.html?jobId=job-1",
+      "/applicants?jobId=job-1",
+    );
+    expect(getApplicantListHref("job-1", "/applicants.html?jobId=job-1")).toBe(
+      "/applicants?jobId=job-1",
     );
   });
 

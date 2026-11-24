@@ -72,7 +72,7 @@ test("Admin dashboard displays live metrics and navigates to management sections
     await route.fulfill({ json: metrics });
   });
 
-  await page.goto("/admin.html");
+  await page.goto("/admin");
   await expect(
     page.getByRole("heading", { name: "Admin dashboard" }),
   ).toBeVisible();
@@ -121,7 +121,7 @@ test("Admin dashboard offers retry after metrics API failure", async ({
     await route.fulfill({ json: metrics });
   });
 
-  await page.goto("/admin.html");
+  await page.goto("/admin");
   await expect(page.getByRole("alert")).toContainText(
     "Platform metrics could not be loaded",
   );

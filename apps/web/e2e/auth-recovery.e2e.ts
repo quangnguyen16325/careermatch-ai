@@ -32,7 +32,7 @@ test("password recovery and verification pages show generic API acknowledgements
     });
   });
 
-  await page.goto("/forgot-password.html");
+  await page.goto("/forgot-password");
   await page
     .getByLabel("Email address", { exact: true })
     .fill("person@example.com");
@@ -41,7 +41,7 @@ test("password recovery and verification pages show generic API acknowledgements
     .click();
   await expect(page.getByRole("status")).toContainText("not email delivery");
 
-  await page.goto("/resend-verification.html");
+  await page.goto("/resend-verification");
   await page
     .getByLabel("Email address", { exact: true })
     .fill("person@example.com");
@@ -65,8 +65,8 @@ test("account tokens are removed from URLs before verification and password rese
     await route.fulfill({ status: 204 });
   });
 
-  await page.goto(`/verify-email.html#token=${token}`);
-  await expect(page).toHaveURL(/\/verify-email\.html$/);
+  await page.goto(`/verify-email#token=${token}`);
+  await expect(page).toHaveURL(/\/verify-email$/);
   await expect(page.getByRole("status")).toContainText(
     "Your email has been verified.",
   );
@@ -77,8 +77,8 @@ test("account tokens are removed from URLs before verification and password rese
     )
     .toEqual([0, 0]);
 
-  await page.goto(`/reset-password.html#token=${token}`);
-  await expect(page).toHaveURL(/\/reset-password\.html$/);
+  await page.goto(`/reset-password#token=${token}`);
+  await expect(page).toHaveURL(/\/reset-password$/);
   await page
     .getByLabel("New password", { exact: true })
     .fill("new-password-123");

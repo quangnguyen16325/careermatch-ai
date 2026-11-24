@@ -14,11 +14,11 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();
-  await page.goto(origin + '/sign-in.html');
+  await page.goto(origin + '/sign-in');
   await page.getByLabel('Email address', { exact: true }).fill('recruiter.techcorp@careermatch.local');
   await page.getByLabel('Password', { exact: true }).fill('Password123!');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL(origin + '/employer.html');
+  await page.waitForURL(origin + '/employer');
   await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
   const cookies = await context.cookies(origin + '/api/v1/auth/refresh');
   const refresh = cookies.find(cookie => cookie.path === '/api/v1/auth' && cookie.httpOnly);
@@ -98,7 +98,7 @@ try {
   });
   assert.equal(cvRoundTrip, true);
   await studentContext.close();
-  await page.goto(origin + '/sign-in.html');
+  await page.goto(origin + '/sign-in');
   await page.evaluate(async () => { await fetch('/api/v1/auth/logout', { method: 'POST' }); });
   const afterLogout = await page.evaluate(async () => (await fetch('/api/v1/auth/refresh', { method: 'POST' })).status);
   assert.equal(afterLogout, 401);

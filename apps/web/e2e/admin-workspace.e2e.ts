@@ -64,7 +64,7 @@ async function noOverflow(page: Page) {
 
 test("admin dashboard renders platform metrics and handles responsive viewport", async ({ page }) => {
   await login(page, "admin");
-  await page.goto("/admin.html");
+  await page.goto("/admin");
 
   // Verify dashboard header and platform summary metrics
   await expect(page.getByRole("heading", { name: "Admin dashboard" })).toBeVisible();
@@ -84,7 +84,7 @@ test("admin dashboard renders platform metrics and handles responsive viewport",
 
 test("admin section switcher seamlessly navigates between administrative views", async ({ page }) => {
   await login(page, "admin");
-  await page.goto("/admin.html");
+  await page.goto("/admin");
 
   const nav = page.getByRole("group", { name: "Admin sections" });
   await expect(nav).toBeVisible();
