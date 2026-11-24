@@ -81,10 +81,10 @@ test("company verification persists and survives concurrent StrictMode reads",as
   const rejectDialog=page.getByRole("alertdialog");
   await rejectDialog.getByRole("button",{name:"Confirm Reject",exact:true}).click();
   await expect(rejectDialog.getByRole("alert")).toHaveText("Enter a reason before rejecting.");
-  await rejectDialog.getByLabel("Reason",{exact:true}).fill("short");
+  await rejectDialog.getByRole("textbox",{name:/Reason/}).fill("short");
   await rejectDialog.getByRole("button",{name:"Confirm Reject",exact:true}).click();
   await expect(rejectDialog.getByRole("alert")).toContainText("at least 10 characters");
-  await rejectDialog.getByLabel("Reason",{exact:true}).fill("Documents need review");
+  await rejectDialog.getByRole("textbox",{name:/Reason/}).fill("Documents need review");
   await rejectDialog.getByRole("button",{name:"Cancel",exact:true}).click();
   await approve.first().click();await page.getByRole("alertdialog").getByRole("button",{name:"Confirm Approve",exact:true}).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
