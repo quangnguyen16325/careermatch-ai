@@ -9,6 +9,9 @@ type AdminActionDialogProps = {
   tone?: ButtonVariant;
   requireReason?: boolean;
   showReason?: boolean;
+  confirmDisabled?: boolean;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
   reasonLabel?: string;
   reasonPlaceholder?: string;
   feedbackMessage?: string;
@@ -28,6 +31,9 @@ function AdminActionDialog({
   processingLabel = "Processing...",
   requireReason = false,
   showReason = requireReason,
+  confirmDisabled = false,
+  secondaryActionLabel,
+  onSecondaryAction,
   title,
   tone = "danger",
 }: AdminActionDialogProps) {
@@ -74,7 +80,8 @@ function AdminActionDialog({
         ) : null}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button disabled={isProcessing} onClick={onCancel} variant="secondary">Cancel</Button>
-          <Button aria-live="polite" disabled={isProcessing} onClick={confirm} variant={tone}>{isProcessing ? processingLabel : confirmLabel}</Button>
+          {onSecondaryAction && secondaryActionLabel ? <Button disabled={isProcessing} onClick={onSecondaryAction} variant="secondary">{secondaryActionLabel}</Button> : null}
+          <Button aria-live="polite" disabled={isProcessing || confirmDisabled} onClick={confirm} variant={tone}>{isProcessing ? processingLabel : confirmLabel}</Button>
         </div>
       </Modal>
     </div>
