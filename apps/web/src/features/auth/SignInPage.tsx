@@ -85,7 +85,7 @@ function SignInPage() {
         </a>
         <Card className="border-white/70 shadow-2xl shadow-black/20" padding="lg">
           <div className="mb-7">
-            <p className="text-sm font-semibold text-emerald-800">Employer and Admin workspace</p>
+            <p className="text-sm font-semibold text-emerald-800">Student, Employer and Admin workspaces</p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Sign in to your account</h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">Your account role is verified securely before opening a workspace.</p>
           </div>
@@ -154,6 +154,7 @@ function SignInPage() {
             </Button>
           </form>
 
+          <p className="mt-6 text-center text-sm text-slate-600">New to CareerMatch? <a className="font-semibold text-emerald-900 underline" href={`/register.html${requestedWorkspace === "EMPLOYER" ? "?role=EMPLOYER" : ""}`}>Create an account</a></p>
           <p className="mt-6 border-t border-slate-100 pt-5 text-center text-xs leading-5 text-slate-500">Admin access is assigned by the organization. This page does not provide Admin registration or role selection.</p>
         </Card>
         <p className="mt-5 text-center text-xs text-slate-400">Protected workspace access is also enforced by the backend APIs.</p>

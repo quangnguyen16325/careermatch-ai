@@ -32,6 +32,7 @@ export type ResetPasswordRequest = AccountTokenRequest & {
 export type RecoveryAcknowledgement = { message: string };
 
 export type AuthApiErrorCode =
+  | "EMAIL_ALREADY_EXISTS"
   | "ACCOUNT_SUSPENDED"
   | "EMAIL_NOT_VERIFIED"
   | "FORBIDDEN"

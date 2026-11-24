@@ -89,6 +89,7 @@ function errorCode(payload: unknown, status: number): AuthApiErrorCode {
     return "UNKNOWN";
   }
   const knownCodes: AuthApiErrorCode[] = [
+    "EMAIL_ALREADY_EXISTS",
     "ACCOUNT_SUSPENDED",
     "EMAIL_NOT_VERIFIED",
     "FORBIDDEN",
@@ -115,6 +116,8 @@ export function mapAuthApiError(error: unknown): AuthErrorMessage {
   }
 
   const messages: Record<AuthApiErrorCode, string> = {
+    EMAIL_ALREADY_EXISTS:
+      "An account already uses this email. Sign in or recover your password.",
     ACCOUNT_SUSPENDED:
       "Tài khoản đã bị tạm ngưng. Vui lòng liên hệ bộ phận hỗ trợ.",
     EMAIL_NOT_VERIFIED:
@@ -284,3 +287,32 @@ export async function resetPassword(
 }
 
 export { apiBaseUrl };
+
+export type RegisterRequest = {
+  fullName: string;
+  email: string;
+  password: string;
+  role: "STUDENT" | "EMPLOYER";
+};
+export async function register(
+  input: RegisterRequest,
+  fetcher: Fetcher = fetch,
+): Promise<void> {
+  assertValidAuthInput(validateLoginRequest(input));
+  if (
+    !input.fullName.trim() ||
+    input.fullName.trim().length > 120 ||
+    !["STUDENT", "EMPLOYER"].includes(input.role)
+  ) {
+    throw new AuthApiError(400, "VALIDATION_ERROR");
+  }
+  await postJson(
+    "/auth/register",
+    {
+      ...input,
+      fullName: input.fullName.trim(),
+      email: normalizeEmail(input.email),
+    },
+    fetcher,
+  );
+}
