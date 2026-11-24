@@ -20,6 +20,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: "index.html",
+        register: "register.html",
         jobs: "jobs.html",
         employer: "employer.html",
         candidates: "candidates.html",

@@ -2,7 +2,7 @@ import { clearWorkspaceSession, getWorkspaceSession } from "./workspaceSession";
 import { login } from "./authApi";
 import type { LoginRequest } from "./authTypes";
 
-export type SignInWorkspace = "EMPLOYER" | "ADMIN";
+export type SignInWorkspace = "STUDENT" | "EMPLOYER" | "ADMIN";
 export type SignInResult =
   | { status: "ready"; destination: string }
   | { status: "forbidden" }
@@ -24,9 +24,15 @@ const defaultDependencies: SignInDependencies = {
   readSession: getWorkspaceSession,
 };
 
-export function requestedSignInWorkspace(search: string): SignInWorkspace | null {
+export function requestedSignInWorkspace(
+  search: string,
+): SignInWorkspace | null {
   const requested = new URLSearchParams(search).get("workspace")?.toUpperCase();
-  return requested === "EMPLOYER" || requested === "ADMIN" ? requested : null;
+  return requested === "STUDENT" ||
+    requested === "EMPLOYER" ||
+    requested === "ADMIN"
+    ? requested
+    : null;
 }
 
 export async function completeSignIn(
@@ -42,12 +48,18 @@ export async function completeSignIn(
   if (session.status !== "authenticated") return { status: session.status };
 
   const role = session.role.toUpperCase();
-  if (role !== "EMPLOYER" && role !== "ADMIN") return { status: "forbidden" };
+  if (role !== "STUDENT" && role !== "EMPLOYER" && role !== "ADMIN")
+    return { status: "forbidden" };
   if (requestedWorkspace && requestedWorkspace !== role) {
     return { status: "forbidden" };
   }
   return {
     status: "ready",
-    destination: role === "ADMIN" ? "/admin.html" : "/employer.html",
+    destination:
+      role === "ADMIN"
+        ? "/admin.html"
+        : role === "STUDENT"
+          ? "/student.html"
+          : "/employer.html",
   };
 }
