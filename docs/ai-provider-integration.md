@@ -35,7 +35,7 @@ PYTHONPATH=. .venv/bin/python -m scripts.check_live_provider \
   --output ../../artifacts/live-provider-check.json
 ```
 
-This makes **one** provider call with fixed synthetic text, using the configured account quota. It is never invoked automatically in CI, and was not run with a real key during this implementation. Without the flag, key, model or opt-in it fails before a valid external call. Output contains timestamp/provider/model/modelVersion/promptVersion and a validated skill count, not key, document text, correlation IDs or raw provider payloads. A successful probe proves connectivity/schema validation only; even zero extracted skills is not a quality result. Run the [CM-035 quality protocol](requirements/non-functional-requirements.md) before claiming evaluation passed.
+This makes **one** provider call with fixed synthetic text, using the configured account quota. It is never invoked automatically in CI, and was not run with a real key during this implementation. Without the flag, key, model or opt-in it fails before a valid external call. Output contains a passed flag plus timestamp/provider/model/modelVersion/promptVersion and a validated skill count, not key, document text, correlation IDs or raw provider payloads. A failed configured probe writes passed=false so an old success is not reused. Treat a nonzero command exit as failure even if report storage is unavailable. A successful probe proves connectivity/schema validation only; even zero extracted skills is not a quality result. Run the [CM-035 quality protocol](requirements/non-functional-requirements.md) before claiming evaluation passed.
 
 ## Runtime contract
 
@@ -63,7 +63,7 @@ Errors use safe `error_code`/`message` and no-store; Retry-After appears only wh
 
 ## Verification and integration handoff
 
-Local Ruff and 53 pytest cases passed, including the existing 13 tests and 40 new provider/config/HTTP failure cases. Provider responses in those tests use an injected HTTP transport, not a paid/live model. Runtime image build/health and domain host-routing smoke passed; a separate runtime process confirmed disabled opt-in returns configuration failure without a network call. CI remains deterministic and makes no real-provider calls.
+Local Ruff and 55 pytest cases passed, including the existing 13 tests and 42 new provider/config/HTTP failure cases. Provider responses in those tests use an injected HTTP transport, not a paid/live model. Runtime image build/health and domain host-routing smoke passed; a separate runtime process confirmed disabled opt-in returns configuration failure without a network call. CI remains deterministic and makes no real-provider calls.
 
 Nest analysis integration must independently enforce owned CV access, parse privately stored bytes, obtain data-use consent, take the same Cv row lock as deletion when queueing, persist model/prompt versions and terminal failures, and expose progress without overwriting confirmed Student skills. Keep #105/#111 and pipeline parent tasks open until their own persistence/real-quality evidence exists. CM-106's code boundary is delivered, but its live account smoke remains pending credentials; do not record live AI as verified yet.
 

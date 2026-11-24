@@ -9,6 +9,7 @@ from .provider import GeminiProvider, ProviderFailure
 from .schemas import (
     CvAnalysisRequest,
     CvAnalysisResponse,
+    ErrorResponse,
     HealthResponse,
     MatchRequest,
     MatchResponse,
@@ -67,7 +68,11 @@ def health() -> HealthResponse:
     )
 
 
-@app.post("/v1/cv/analyze", response_model=CvAnalysisResponse)
+@app.post(
+    "/v1/cv/analyze",
+    response_model=CvAnalysisResponse,
+    responses={status: {"model": ErrorResponse} for status in (422, 429, 502, 503, 504)},
+)
 async def cv_analysis(
     request: CvAnalysisRequest,
     response: Response,
@@ -83,6 +88,8 @@ async def cv_analysis(
     return analyze_cv(request.text, "mock", request.correlation_id)
 
 
-@app.post("/v1/matches/calculate", response_model=MatchResponse)
+@app.post(
+    "/v1/matches/calculate", response_model=MatchResponse, responses={422: {"model": ErrorResponse}}
+)
 def match(request: MatchRequest) -> MatchResponse:
     return calculate_match(request)
