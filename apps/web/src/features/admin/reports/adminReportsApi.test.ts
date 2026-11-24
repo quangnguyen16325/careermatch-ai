@@ -63,6 +63,16 @@ describe("Admin reports API client", () => {
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: "PATCH", body: JSON.stringify({ status: "RESOLVED", resolutionNotes: "Reviewed and resolved" }) });
   });
 
+  it.each(["OPEN", "REVIEWING", "RESOLVED", "DISMISSED"] as const)("accepts the backend-supported status %s", async (status) => {
+    fetchMock.mockResolvedValue(response({ ...report, status }));
+    await expect(updateAdminReportStatus(report.id, { status })).resolves.toMatchObject({ status });
+  });
+
+  it("rejects an unsupported status before making a mutation request", async () => {
+    await expect(updateAdminReportStatus(report.id, { status: "PENDING" as "OPEN" })).rejects.toMatchObject({ code: "INVALID_STATUS" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("maps auth, permission and not-found failures to safe messages", async () => {
     fetchMock.mockResolvedValue(response({ code: "FORBIDDEN", message: "internal details" }, 403));
     await expect(getAdminReports({})).rejects.toMatchObject({ status: 403, message: "You do not have permission to manage reports." });

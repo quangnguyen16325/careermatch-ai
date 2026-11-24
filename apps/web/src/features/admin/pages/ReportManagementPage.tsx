@@ -1,5 +1,5 @@
 import { Modal } from "../../../components/ui/Modal";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, Flag, Search, ShieldAlert, X } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -9,7 +9,7 @@ import { AdminActionDialog } from "../components/AdminActionDialog";
 import { filterAndSortReports } from "../reports/reportAnalytics";
 import type { ReportFilterCriteria, ReportSortOrder } from "../reports/types";
 import type { AdminReport, ReportStatus } from "../types";
-import { getAdminReports, updateAdminReportStatus } from "../reports/adminReportsApi";
+import { AdminReportsApiError, getAdminReports, updateAdminReportStatus } from "../reports/adminReportsApi";
 import { mapAdminReport } from "../reports/reportMapping";
 import type { AdminReportStatus, AdminReportTargetType } from "../reports/apiTypes";
 import { toAdminReportsQuery } from "../reports/reportQuery";
@@ -42,6 +42,11 @@ function ReportManagementPage() {
   const [detailReloadVersion, setDetailReloadVersion] = useState(0);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
+  const [mutationNeedsRefreshId, setMutationNeedsRefreshId] = useState<string | null>(null);
+  const [mutationSubmitting, setMutationSubmitting] = useState(false);
+  const mutationInFlight = useRef(false);
+  const refreshAfterMutation = useRef(false);
+  const mutationNeedsRefreshIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -51,9 +56,12 @@ function ReportManagementPage() {
       setReports(page.items.map(mapAdminReport));
       setTotal(page.total);
       setTotalPages(page.totalPages);
+      refreshAfterMutation.current = false;
     }).catch((error: unknown) => {
       if (!active || (error instanceof DOMException && error.name === "AbortError")) return;
-      setLoadError(error instanceof Error ? error.message : "Could not load reports.");
+      setLoadError(refreshAfterMutation.current
+        ? "The status was saved by the server, but this list could not be refreshed. Retry loading to sync the current page."
+        : error instanceof Error ? error.message : "Could not load reports.");
     }).finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; controller.abort(); };
   }, [pageNumber, reloadVersion, status, targetType]);
@@ -63,7 +71,14 @@ function ReportManagementPage() {
     let active = true;
     const controller = new AbortController();
     void getAdminReportDetails(selectedId, controller.signal).then((record) => {
-      if (active) setSelectedReport(mapAdminReport(record));
+      if (active) {
+        setSelectedReport(mapAdminReport(record));
+        if (mutationNeedsRefreshIdRef.current === record.id) {
+          mutationNeedsRefreshIdRef.current = null;
+          setMutationNeedsRefreshId(null);
+          setActionError("");
+        }
+      }
     }).catch((error: unknown) => {
       if (!active || (error instanceof DOMException && error.name === "AbortError")) return;
       setDetailError(error instanceof Error ? error.message : "Could not load report details.");
@@ -133,7 +148,9 @@ function ReportManagementPage() {
   }
 
   async function saveReportStatus(nextStatus: ReportStatus, notes: string): Promise<boolean> {
-    if (!selectedReport) return false;
+    if (!selectedReport || mutationInFlight.current) return false;
+    mutationInFlight.current = true;
+    setMutationSubmitting(true);
     setActionError("");
     try {
       const updated = await updateAdminReportStatus(selectedReport.id, {
@@ -141,13 +158,36 @@ function ReportManagementPage() {
         ...(notes.trim() ? { resolutionNotes: notes } : {}),
       });
       setSelectedReport(mapAdminReport(updated));
+      mutationNeedsRefreshIdRef.current = null;
+      setMutationNeedsRefreshId(null);
       setNotice(`Report status saved as ${nextStatus} by the server.`);
+      refreshAfterMutation.current = true;
+      setIsLoading(true);
+      setLoadError("");
       setReloadVersion((version) => version + 1);
       return true;
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "The report update could not be confirmed.");
+      if (error instanceof AdminReportsApiError && error.outcomeUnknown) {
+        mutationNeedsRefreshIdRef.current = selectedReport.id;
+        setMutationNeedsRefreshId(selectedReport.id);
+      }
       return false;
+    } finally {
+      mutationInFlight.current = false;
+      setMutationSubmitting(false);
     }
+  }
+
+  function reconcileUncertainMutation() {
+    if (!selectedId) return;
+    setDetailLoading(true);
+    setDetailError("");
+    setSelectedReport(null);
+    setLoadError("");
+    setIsLoading(true);
+    setDetailReloadVersion((version) => version + 1);
+    setReloadVersion((version) => version + 1);
   }
 
   return (
@@ -166,7 +206,7 @@ function ReportManagementPage() {
       {isLoading ? <Card aria-live="polite" className="py-12 text-center" role="status"><p className="text-sm text-slate-600">Loading reports...</p></Card> : loadError ? null : !reports.length && !hasFilters ? <EmptyReports /> : filtered.length ? <ReportResults onView={(report) => openReport(report.id)} reports={filtered} /> : <Card className="py-12 text-center"><Flag className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No matching reports on this page</h3><p className="mt-2 text-sm text-slate-600">Adjust the search or reset filters to see reports.</p><Button className="mt-4" disabled={!hasFilters && sortOrder === "newest"} onClick={resetFilters} variant="secondary">Reset filters</Button></Card>}
       {!isLoading && !loadError && totalPages > 1 ? <nav aria-label="Report pages" className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">Page {pageNumber} of {totalPages}</p><div className="flex gap-2"><Button disabled={pageNumber <= 1} onClick={() => goToPage(pageNumber - 1)} variant="secondary">Previous</Button><Button disabled={pageNumber >= totalPages} onClick={() => goToPage(pageNumber + 1)} variant="secondary">Next</Button></div></nav> : null}
 
-      {selectedId ? detailLoading ? <ReportDialogState title="Loading report details" onClose={closeReport}><p role="status">Loading report details...</p></ReportDialogState> : detailError ? <ReportDialogState title="Report details unavailable" onClose={closeReport}><p aria-live="assertive" className="text-sm text-rose-700" role="alert">{detailError}</p><div className="mt-5 flex justify-end gap-2"><Button onClick={closeReport} variant="secondary">Close</Button><Button onClick={retryReportDetails} variant="primary">Retry</Button></div></ReportDialogState> : selectedReport ? <ReportDetailsDialog actionError={actionError} clearActionError={() => setActionError("")} onChangeStatus={saveReportStatus} onClose={closeReport} report={selectedReport} /> : null : null}
+      {selectedId ? detailLoading ? <ReportDialogState title="Loading report details" onClose={closeReport}><p role="status">Loading report details...</p></ReportDialogState> : detailError ? <ReportDialogState title="Report details unavailable" onClose={closeReport}><p aria-live="assertive" className="text-sm text-rose-700" role="alert">{detailError}</p><div className="mt-5 flex justify-end gap-2"><Button onClick={closeReport} variant="secondary">Close</Button><Button onClick={retryReportDetails} variant="primary">Retry</Button></div></ReportDialogState> : selectedReport ? <ReportDetailsDialog actionError={actionError} clearActionError={() => setActionError("")} isSaving={mutationSubmitting} mutationOutcomeUnknown={mutationNeedsRefreshId === selectedReport.id} onReconcile={reconcileUncertainMutation} onChangeStatus={saveReportStatus} onClose={closeReport} report={selectedReport} /> : null : null}
     </div>
   );
 }
@@ -205,12 +245,12 @@ function ReportRow({ report, onView }: { report: AdminReport; onView: () => void
   );
 }
 
-function ReportDetailsDialog({ report, onClose, onChangeStatus, actionError, clearActionError }: { report: AdminReport; onClose: () => void; onChangeStatus: (status: ReportStatus, notes: string) => Promise<boolean>; actionError: string; clearActionError: () => void }) {
+function ReportDetailsDialog({ report, onClose, onChangeStatus, actionError, clearActionError, mutationOutcomeUnknown, onReconcile, isSaving }: { report: AdminReport; onClose: () => void; onChangeStatus: (status: ReportStatus, notes: string) => Promise<boolean>; actionError: string; clearActionError: () => void; mutationOutcomeUnknown: boolean; onReconcile: () => void; isSaving: boolean }) {
   const [action, setAction] = useState<ReportStatus | null>(null);
   const history = Array.isArray(report.history) ? report.history.filter((entry) => entry && typeof entry === "object") : [];
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-4" onClick={onClose}>
-      <Modal onClose={onClose} aria-labelledby="report-detail-title" aria-modal="true" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7" onClick={(event) => event.stopPropagation()} role="dialog">
+      <Modal onClose={() => { if (!isSaving) onClose(); }} aria-labelledby="report-detail-title" aria-modal="true" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7" onClick={(event) => event.stopPropagation()} role="dialog">
         <div className="flex flex-wrap items-center gap-2"><ReportStatusBadge status={report.status} /><span className="text-xs text-slate-500">Report {report.id} · Submitted {formatDate(report.submittedAt)}</span></div>
         <h2 className="mt-3 text-xl font-semibold text-slate-950" id="report-detail-title">{report.targetLabel}</h2>
         <p className="mt-1 text-sm text-slate-600">{report.targetType} report · {report.reason}</p>
@@ -221,11 +261,11 @@ function ReportDetailsDialog({ report, onClose, onChangeStatus, actionError, cle
           {history.length ? <ol className="mt-3 space-y-3">{history.map((entry, index) => <li className="flex gap-3" key={`${entry.status}-${entry.date}-${index}`}><span className="mt-1.5 size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" /><div><p className="text-sm font-medium text-slate-800">{entry.status} <span className="font-normal text-slate-400">· {formatDate(entry.date)}</span></p><p className="mt-0.5 text-xs text-slate-600">{entry.note}</p></div></li>)}</ol> : <p className="mt-3 text-sm text-slate-500">No handling history is available.</p>}
         </div>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button onClick={onClose} variant="secondary">Close</Button>
-          {getReportStatusChoices(report.status.toUpperCase() as AdminReportStatus).map((status) => { const label = reportStatusLabels[status]; return <Button key={status} onClick={() => { clearActionError(); setAction(label); }} variant={status === "DISMISSED" ? "danger" : "primary"}>Set {label}</Button>; })}
+          <Button disabled={isSaving} onClick={onClose} variant="secondary">Close</Button>
+          {getReportStatusChoices(report.status.toUpperCase() as AdminReportStatus).map((status) => { const label = reportStatusLabels[status]; return <Button disabled={isSaving} key={status} onClick={() => { clearActionError(); setAction(label); }} variant={status === "DISMISSED" ? "danger" : "primary"}>Set {label}</Button>; })}
         </div>
       </Modal>
-      {action ? <AdminActionDialog confirmLabel={`Set ${action}`} description={`The Admin API will update report ${report.id} from ${report.status} to ${action}.`} feedbackMessage={actionError || undefined} onCancel={() => setAction(null)} onConfirm={async (notes) => { if (await onChangeStatus(action, notes)) setAction(null); }} processingLabel="Saving..." reasonLabel="Audit notes (optional)" reasonPlaceholder="Add an optional note for this status update..." showReason title="Confirm report status change" tone={action === "Dismissed" ? "danger" : "primary"} /> : null}
+      {action ? <AdminActionDialog confirmDisabled={mutationOutcomeUnknown} confirmLabel={`Set ${action}`} description={`The Admin API will update report ${report.id} from ${report.status} to ${action}.`} feedbackMessage={actionError || undefined} onCancel={() => setAction(null)} onConfirm={async (notes) => { if (await onChangeStatus(action, notes)) setAction(null); }} onSecondaryAction={mutationOutcomeUnknown ? onReconcile : undefined} secondaryActionLabel={mutationOutcomeUnknown ? "Refresh status before retrying" : undefined} processingLabel="Saving..." reasonLabel="Audit notes (optional)" reasonPlaceholder="Add an optional note for this status update..." showReason title="Confirm report status change" tone={action === "Dismissed" ? "danger" : "primary"} /> : null}
     </div>
   );
 }
