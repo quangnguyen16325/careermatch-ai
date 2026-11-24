@@ -71,6 +71,21 @@ export type ShortlistMutationResult =
   | { ok: true; shortlisted: boolean; persisted: boolean }
   | { ok: false; message: string };
 
+export type CandidateWorkflowAction = "review" | "shortlist" | "accept" | "reject";
+
+export type CandidateWorkflowActionResult =
+  | { ok: true; status: string; persisted: true; refreshWarning?: string }
+  | { ok: false; message: string };
+
+export interface CandidateWorkflowMutation {
+  perform(
+    applicationId: string,
+    currentStatus: string,
+    action: CandidateWorkflowAction,
+    note?: string,
+  ): Promise<CandidateWorkflowActionResult>;
+}
+
 export interface CandidateDetailDataSource {
   get(applicationId: string): Promise<CandidateDetailRecord | null>;
 }
