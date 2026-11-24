@@ -241,6 +241,13 @@ function SignInPage() {
           Create an account
         </a>
       </p>
+      {requestedWorkspace === "STUDENT" ? (
+        <p className="mt-4 text-center text-sm">
+          <a className="font-semibold text-[#006b4e] underline" href="/student?auth=login">
+            Open Student sign-in
+          </a>
+        </p>
+      ) : null}
       <p className="mt-6 border-t border-slate-200/80 pt-5 text-center text-xs leading-5 text-slate-500">
         Admin access is assigned by the organization. This page does not provide
         Admin registration or role selection.
