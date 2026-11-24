@@ -6,14 +6,19 @@ from fastapi.responses import JSONResponse
 
 from .config import settings
 from .document_api import router as document_router
+from .embeddings import calculate_semantic_similarity, generate_embedding
 from .provider import GeminiProvider, ProviderFailure
 from .schemas import (
     CvAnalysisRequest,
     CvAnalysisResponse,
+    EmbeddingRequest,
+    EmbeddingResponse,
     ErrorResponse,
     HealthResponse,
     MatchRequest,
     MatchResponse,
+    SemanticSimilarityRequest,
+    SemanticSimilarityResponse,
 )
 from .services import analyze_cv, calculate_match
 
@@ -103,3 +108,37 @@ async def cv_analysis(
 )
 def match(request: MatchRequest) -> MatchResponse:
     return calculate_match(request)
+
+
+@app.post(
+    "/v1/embeddings",
+    response_model=EmbeddingResponse,
+    responses={422: {"model": ErrorResponse}},
+)
+def create_embedding(request: EmbeddingRequest) -> EmbeddingResponse:
+    vector = generate_embedding(
+        text=request.text,
+        dimensions=request.dimensions,
+        model=request.model,
+    )
+    return EmbeddingResponse(
+        vector=vector,
+        dimensions=len(vector),
+        model=request.model,
+        correlation_id=request.correlation_id,
+    )
+
+
+@app.post(
+    "/v1/matches/semantic",
+    response_model=SemanticSimilarityResponse,
+    responses={422: {"model": ErrorResponse}},
+)
+def compute_semantic_similarity(
+    request: SemanticSimilarityRequest,
+) -> SemanticSimilarityResponse:
+    similarity = calculate_semantic_similarity(request.text_a, request.text_b)
+    return SemanticSimilarityResponse(
+        similarity=similarity,
+        correlation_id=request.correlation_id,
+    )
