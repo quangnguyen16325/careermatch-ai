@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RecruitmentApiError, listRecruitmentApplicationsPage } from "./recruitmentApi";
+import { listRecruitmentApplicationsPage } from "./recruitmentApi";
 
 vi.mock("../auth/workspaceSession", () => ({
   getWorkspaceAccessToken: vi.fn().mockResolvedValue("memory-token"),
@@ -75,7 +75,11 @@ describe("Recruitment API applicant-list contract", () => {
 
     await expect(
       listRecruitmentApplicationsPage({ jobId: "job-1" }),
-    ).rejects.toBeInstanceOf(RecruitmentApiError);
+    ).rejects.toMatchObject({
+      name: "RecruitmentApiError",
+      status: 403,
+      code: "FORBIDDEN",
+    });
   });
 
   it.each([400, 401, 403, 404, 500])(
@@ -88,9 +92,9 @@ describe("Recruitment API applicant-list contract", () => {
         ),
       );
 
-      await expect(
-        listRecruitmentApplicationsPage({ jobId: "job-1" }),
-      ).rejects.toMatchObject({ status });
+    await expect(
+      listRecruitmentApplicationsPage({ jobId: "job-1" }),
+    ).rejects.toMatchObject({ status, code: "REQUEST_FAILED" });
     },
   );
 
@@ -99,7 +103,7 @@ describe("Recruitment API applicant-list contract", () => {
 
     await expect(
       listRecruitmentApplicationsPage({ jobId: "job-1" }),
-    ).rejects.toMatchObject({ status: 0 });
+    ).rejects.toMatchObject({ status: 0, code: "NETWORK_ERROR" });
   });
 
   it("forwards request cancellation to fetch", async () => {
