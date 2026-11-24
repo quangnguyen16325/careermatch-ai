@@ -1,3 +1,4 @@
+import { analysisResponseSchema } from './cv-analysis.schema.js';
 import {
   Body,
   Controller,
@@ -14,6 +15,7 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiPropertyOptional,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -28,6 +30,12 @@ import {
 import { StudentValidationFilter } from '../students/student-validation.filter.js';
 import { CvAnalysisService } from './cv-analysis.service.js';
 class StartAnalysisDto {
+  @ApiPropertyOptional({
+    type: Boolean,
+    example: true,
+    description:
+      'Per-analysis permission for external AI processing; required true for Gemini.',
+  })
   @ValidateIf((_object, value) => value !== undefined)
   @IsBoolean()
   consentToExternalProcessing?: boolean;
@@ -54,6 +62,7 @@ export class CvAnalysisController {
   @ApiResponse({
     status: 202,
     description: 'Durably queued; poll the owned analysis URL',
+    schema: analysisResponseSchema,
   })
   @ApiResponse({ status: 409, description: 'CV_ANALYSIS_IN_PROGRESS' })
   start(
@@ -68,6 +77,7 @@ export class CvAnalysisController {
     );
   }
   @Get(':analysisId')
+  @ApiResponse({ status: 200, schema: analysisResponseSchema })
   @Header('Cache-Control', 'no-store')
   get(
     @CurrentUser() user: AuthenticatedUser,
