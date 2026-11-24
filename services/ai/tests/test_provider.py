@@ -280,7 +280,9 @@ def test_http_dispatch_safe_errors_and_validation(monkeypatch):
     app.dependency_overrides[get_gemini_provider] = lambda: provider
     try:
         with TestClient(app) as client:
-            response = client.post("/v1/cv/analyze", json={"text": SOURCE})
+            response = client.post(
+                "/v1/cv/analyze", json={"text": SOURCE, "consent_to_external_processing": True}
+            )
             assert response.status_code == 429
             assert response.json()["error_code"] == "AI_RATE_LIMITED"
             assert response.headers["Retry-After"] == "12"
@@ -302,10 +304,17 @@ def test_http_real_success_and_unknown_provider_fail_closed(monkeypatch):
     )
     try:
         with TestClient(app) as client:
-            result = client.post("/v1/cv/analyze", json={"text": SOURCE})
+            result = client.post(
+                "/v1/cv/analyze", json={"text": SOURCE, "consent_to_external_processing": True}
+            )
             assert result.status_code == 200 and result.json()["provider"] == "gemini"
             monkeypatch.setattr(settings, "llm_provider", "unknown")
-            assert client.post("/v1/cv/analyze", json={"text": SOURCE}).status_code == 503
+            assert (
+                client.post(
+                    "/v1/cv/analyze", json={"text": SOURCE, "consent_to_external_processing": True}
+                ).status_code
+                == 503
+            )
     finally:
         app.dependency_overrides.clear()
 
@@ -344,7 +353,9 @@ def test_private_validation_does_not_echo_unknown_fields(monkeypatch):
         response = client.post("/v1/cv/analyze", json={"text": SOURCE, "accountSecret": KEY})
         assert response.status_code == 422
         assert KEY not in response.text and SOURCE not in response.text
-        result = client.post("/v1/cv/analyze", json={"text": SOURCE})
+        result = client.post(
+            "/v1/cv/analyze", json={"text": SOURCE, "consent_to_external_processing": True}
+        )
         assert result.headers["Cache-Control"] == "no-store"
 
 
@@ -377,3 +388,25 @@ def test_failed_live_probe_overwrites_stale_success_without_export(tmp_path, mon
     assert main() == 1
     assert json.loads(output.read_text())["passed"] is False
     assert KEY not in output.read_text() + capsys.readouterr().out
+
+
+def test_http_consent_and_expected_provider_are_checked_before_export(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
+
+    class MustNotCall:
+        async def analyze(self, *_args):
+            raise AssertionError("External export must not occur")
+
+    app.dependency_overrides[get_gemini_provider] = lambda: MustNotCall()
+    try:
+        with TestClient(app) as client:
+            assert client.post("/v1/cv/analyze", json={"text": SOURCE}).status_code == 403
+            for extra in [
+                {"expected_provider": "mock"},
+                {"expected_model": "other-model", "consent_to_external_processing": True},
+            ]:
+                response = client.post("/v1/cv/analyze", json={"text": SOURCE, **extra})
+                assert response.status_code == 503
+                assert response.json()["error_code"] == "AI_CONFIGURATION_ERROR"
+    finally:
+        app.dependency_overrides.clear()
