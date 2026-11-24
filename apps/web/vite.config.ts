@@ -15,6 +15,7 @@ export default defineConfig({
       },
     },
   },
+
   build: {
     rollupOptions: {
       input: {
@@ -30,6 +31,9 @@ export default defineConfig({
         resendVerification: "resend-verification.html",
         verifyEmail: "verify-email.html",
         resetPassword: "reset-password.html",
+
+      // CM-051: Student workspace
+      student: "student.html",
       },
     },
   },
