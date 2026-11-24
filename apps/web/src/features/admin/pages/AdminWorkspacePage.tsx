@@ -113,7 +113,6 @@ function AdminWorkspacePage({
       section = (
         <AdminDashboard
           activities={activities}
-          employers={employers}
           jobs={jobs}
           onNavigate={setActiveSection}
           reportDataState={getReportDataState(reports, {
