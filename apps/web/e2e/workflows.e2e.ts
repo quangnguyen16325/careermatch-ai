@@ -72,6 +72,17 @@ test("company verification persists and survives concurrent StrictMode reads",as
  const approve=page.getByRole("button",{name:"Approve",exact:true});
  await expect(page.getByText(/\d+ compan(?:y|ies) found/)).toBeVisible();
  if(await approve.count()){
+  await page.getByRole("button",{name:"View details",exact:true}).first().click();
+  const details=page.getByRole("dialog");
+  await expect(details.getByText("Company verification details",{exact:true})).toBeVisible();
+  await expect(details.getByText("Employer accounts",{exact:true})).toBeVisible();
+  await details.getByRole("button",{name:/Close details for/}).click();
+  await page.getByRole("button",{name:"Reject",exact:true}).first().click();
+  const rejectDialog=page.getByRole("alertdialog");
+  await rejectDialog.getByRole("button",{name:"Confirm Reject",exact:true}).click();
+  await expect(rejectDialog.getByRole("alert")).toContainText("at least 10 characters");
+  await rejectDialog.getByLabel("Reason",{exact:true}).fill("Documents need review");
+  await rejectDialog.getByRole("button",{name:"Cancel",exact:true}).click();
   await approve.first().click();await page.getByRole("alertdialog").getByRole("button",{name:"Confirm Approve",exact:true}).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
  }
