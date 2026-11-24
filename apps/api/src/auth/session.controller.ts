@@ -166,6 +166,9 @@ export class SessionController {
     } finally {
       this.cookie(res, '');
     }
+    // Only confirmed, origin-validated logout clears this origin's data. The
+    // refresh cookie is expired explicitly above without domain-wide clearing.
+    res.setHeader('Clear-Site-Data', '"storage", "cache"');
   }
 
   @Get('me')
