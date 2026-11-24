@@ -1,0 +1,119 @@
+import math
+
+from fastapi.testclient import TestClient
+
+from app.embeddings import (
+    calculate_semantic_similarity,
+    compute_cosine_similarity,
+    generate_embedding,
+)
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_generate_embedding_l2_normalized():
+    text = "Senior Python developer experienced in FastAPI and PostgreSQL"
+    vector = generate_embedding(text, dimensions=128)
+
+    assert len(vector) == 128
+    # L2 magnitude should be approximately 1.0
+    magnitude = math.sqrt(sum(x * x for x in vector))
+    assert abs(magnitude - 1.0) < 1e-3
+
+
+def test_generate_embedding_deterministic():
+    text = "Building scalable microservices with Docker and Redis"
+    v1 = generate_embedding(text, dimensions=64)
+    v2 = generate_embedding(text, dimensions=64)
+    assert v1 == v2
+
+
+def test_generate_embedding_empty_text():
+    vector = generate_embedding("", dimensions=32)
+    assert len(vector) == 32
+    assert all(x == 0.0 for x in vector)
+
+
+def test_compute_cosine_similarity_bounds():
+    v1 = [1.0, 0.0, 0.0]
+    v2 = [1.0, 0.0, 0.0]
+    assert compute_cosine_similarity(v1, v2) == 1.0
+
+    v_zero = [0.0, 0.0, 0.0]
+    assert compute_cosine_similarity(v1, v_zero) == 0.0
+
+
+def test_semantic_similarity_relative_ordering():
+    backend_cv = "Experienced backend engineer building Python REST APIs with PostgreSQL."
+    backend_jd = "Seeking a Backend Developer proficient in Python, SQL databases and APIs."
+    culinary_jd = "Pastry chef needed for French bakery specializing in croissants and cakes."
+
+    sim_relevant = calculate_semantic_similarity(backend_cv, backend_jd)
+    sim_irrelevant = calculate_semantic_similarity(backend_cv, culinary_jd)
+
+    assert 0.0 <= sim_relevant <= 1.0
+    assert 0.0 <= sim_irrelevant <= 1.0
+    assert sim_relevant > sim_irrelevant
+
+
+def test_embeddings_api_endpoint():
+    response = client.post(
+        "/v1/embeddings",
+        json={
+            "text": "NestJS backend with PostgreSQL",
+            "dimensions": 64,
+            "model": "test-mock-v1",
+            "correlation_id": "embed-test-1",
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["dimensions"] == 64
+    assert len(data["vector"]) == 64
+    assert data["model"] == "test-mock-v1"
+    assert data["correlation_id"] == "embed-test-1"
+
+
+def test_semantic_similarity_api_endpoint():
+    response = client.post(
+        "/v1/matches/semantic",
+        json={
+            "text_a": "React and TypeScript web frontend",
+            "text_b": "Frontend Developer with React expertise",
+            "correlation_id": "sem-test-1",
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert 0.0 <= data["similarity"] <= 1.0
+    assert data["engine_version"] == "cosine-v1"
+    assert data["correlation_id"] == "sem-test-1"
+
+
+def test_hybrid_matching_calculation():
+    response = client.post(
+        "/v1/matches/calculate",
+        json={
+            "student_skills": ["Python", "FastAPI"],
+            "required_skills": ["Python", "FastAPI", "Docker"],
+            "preferred_skills": [],
+            "student_experience": (
+                "Built FastAPI microservices and backend data pipelines in Python."
+            ),
+            "job_description": "Junior Backend Engineer to develop Python FastAPI REST services.",
+            "include_semantic": True,
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["engine_version"] == "hybrid-v1"
+    assert data["semantic_score"] is not None
+    assert 0.0 <= data["semantic_score"] <= 100.0
+    assert data["skill_score"] == 60.0  # 2 of 3 required skills * 0.9 = 60.0%
+    # Composite score: 60% skills + 40% semantic
+    expected_composite = round(0.60 * data["skill_score"] + 0.40 * data["semantic_score"], 2)
+    assert abs(data["score"] - expected_composite) < 0.05
+    assert "Semantic similarity:" in data["explanation"]
+    assert data["advisory_only"] is True
