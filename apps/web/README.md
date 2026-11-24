@@ -12,7 +12,18 @@ React, TypeScript, Vite and Tailwind frontend. Use the root [development guide](
 - `/admin.html`: Admin workspace with live company verification, job moderation and skill/category catalogs.
 - `/candidates.html`: legacy URL alias for the API-backed Applicant Workflow; Employer navigation uses a single “Candidates” entry at `/applicants.html`.
 
-There is no frontend sign-in form yet. For a local demo, establish a session with `POST /api/v1/auth/login` in Swagger served through the frontend origin (`http://localhost:5173/docs`), then open the role workspace in the same browser. See [demo accounts](../../docs/demo/sample-data.md). The HttpOnly cookie is used only by session endpoints; bearer tokens are held in memory. Route guards and API adapters share in-flight refresh work, reuse an unexpired bearer and revalidate current identity/role. API authorization remains mandatory.
+Employer and Admin sign in at `/sign-in.html`; the `workspace` query parameter is only a navigation hint. The UI verifies the role from the backend session before routing and does not offer Admin registration or role selection. Backend APIs remain responsible for authorization. See [demo accounts](../../docs/demo/sample-data.md) for the disposable demo setup.
+
+## Authentication and account access
+
+- `POST /api/v1/auth/login` accepts normalized email and a 12–128 character password. A successful response supplies an access token and sets the rotating refresh token as an HttpOnly cookie. Login, refresh and logout require the configured frontend `Origin`.
+- `POST /api/v1/auth/refresh` uses the cookie and no request body; `GET /api/v1/auth/me` verifies the current bearer identity and role. Workspace guards revalidate direct navigation and restored pages. Concurrent guards and API adapters share the same refresh request. Access tokens stay in memory; the frontend does not persist access or refresh tokens in local or session storage.
+- `POST /api/v1/auth/logout` revokes the cookie-backed session. The UI clears the in-memory token before the request and redirects to sign in even when the server cannot confirm logout. A later protected-route visit rechecks the backend session.
+- `/forgot-password.html` calls `POST /api/v1/auth/forgot-password`; `/resend-verification.html` calls `POST /api/v1/auth/resend-verification`. Their generic acknowledgement means the request was accepted, not that an email was delivered.
+- Email links use `/verify-email#token=...` and `/reset-password#token=...` (the `.html` entry points are also recognized). The frontend reads the single-use token from the URL fragment and immediately removes the fragment from browser history before calling `POST /api/v1/auth/verify-email` or displaying the reset form for `POST /api/v1/auth/reset-password`.
+- Backend registration exists for Student and Employer accounts, but this frontend has no registration form. Admin accounts are provisioned by the organization; there is no Admin self-registration. Recovery endpoints are rate-limited by the API. The frontend maps authentication failures to safe messages without exposing backend details.
+
+Roles are read from `/auth/me`, never selected by the user. Employer and Admin workspaces reject anonymous and mismatched roles. A browser guard improves navigation but is not a security boundary; every protected API operation must enforce its own role and ownership rules.
 
 ## Integrated business flows
 
@@ -42,6 +53,8 @@ Student designs are delivered as a separate [interactive wireframe artifact](../
 
 ## Commands
 
+Requirements declared by the root package: Node.js `>=24.15.0` and pnpm `>=11` (the package manager field is `pnpm@11.25.0`). Install dependencies from the repository root with `pnpm install --frozen-lockfile`. The root Vite configuration uses `VITE_API_URL` when set and otherwise defaults to same-origin `/api/v1`; local Vite proxies that prefix to `http://localhost:3000`. For Docker, use the root [Docker setup](../../docs/docker.md) so the browser and API share the configured origin and cookie policy.
+
 From the repository root:
 
 ```bash
@@ -51,6 +64,8 @@ pnpm --filter web lint
 pnpm --filter web test
 pnpm --filter web build
 ```
+
+These are the actual `apps/web` scripts (`typecheck`, `lint`, `test`, `build`). There is no separate web integration-test script; API contract behavior is covered by Vitest client tests and browser workflows.
 
 The Vite development proxy forwards `/api/v1` to API port 3000. In Docker, Nginx serves the built multi-entry application and proxies API/Swagger through the same origin. Configure `VITE_API_URL`, Compose `WEB_PORT` and backend `WEB_ORIGIN` consistently; do not use Docker service names in browser URLs.
 
@@ -62,6 +77,8 @@ E2E_DISPOSABLE=1 pnpm --filter web test:e2e
 ```
 
 Set `E2E_BASE_URL` for another localhost web port. An optional `PLAYWRIGHT_CHROMIUM_EXECUTABLE` selects an installed browser. Browser tests mutate synthetic data, require the disposable flag and produce ignored failure artifacts in `test-results/` and `playwright-report/`. CI runs web unit tests plus the browser scenarios against the built full stack.
+
+To list browser tests without launching a browser, run `E2E_DISPOSABLE=1 pnpm --filter web exec playwright test --list`. For a failure, inspect the error context and trace under `apps/web/test-results/`; use `pnpm --filter web exec playwright show-trace <path-to-trace.zip>` when browser tooling is available. E2E runtime is verified only after the browser tests actually complete. Responsive and keyboard checks not explicitly represented by an automated test still require manual browser verification at representative mobile, tablet and desktop widths.
 
 The Admin User Management E2E uses a real Admin session for route protection and stubs only `/api/v1/admin/users` responses so its lock/unlock workflow does not mutate seeded account data. The Admin Reports E2E uses a real Admin session and stubs `/api/v1/admin/reports` to verify list filters, pagination, details and server-confirmed status updates without changing seeded reports. The Admin Dashboard E2E stubs `/api/v1/admin/dashboard/metrics` to verify KPI mapping, recent activity, navigation and retry without changing database records.
 
