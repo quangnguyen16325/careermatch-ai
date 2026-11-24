@@ -49,6 +49,8 @@ export type CandidateDetailRecord = {
   applicationStatus?: string;
   applicationId: string;
   jobId: string;
+  jobTitle?: string;
+  submittedAt?: string | null;
   profile: CandidateProfile;
   cv: CandidateCvMetadata | null;
   match: CandidateMatchExplanation | null;
