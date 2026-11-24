@@ -158,6 +158,14 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await page
     .getByLabel("Headline", { exact: true })
     .fill("Unsaved conflict edit");
+  const revalidated = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/auth/me"),
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await revalidated;
+  await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
+    "Unsaved conflict edit",
+  );
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("alert")).toContainText("another session");
   await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
