@@ -9,7 +9,7 @@ Use only an isolated local/demo database and synthetic CVs. This checklist exten
 - Record `git rev-parse HEAD` on reviewed develop and the successful CI run. Check the [evidence index](report-evidence-index.md) and current limitations.
 - Start `docker compose up -d --build --wait --wait-timeout 180`, then `python3 scripts/smoke-stack.py`. On an explicitly disposable demo instance, follow [sample-data](sample-data.md) for synthetic seed setup. Avoid `SEED_RESET`, `SEED_DISPOSABLE` and `down -v` on useful/shared data.
 - Confirm frontend `http://localhost:5173`, Swagger through `http://localhost:5173/docs`, Mailpit `http://localhost:8025` and AI docs `http://localhost:8001/docs`. Mailpit catches mail locally; AI docs are a service boundary, not the user app.
-- Use the seeded Admin/Employer/Student identities and demo-only password from [sample-data](sample-data.md). Use sign-in at `/sign-in.html` for supported Employer/Admin workspace navigation. For Student profile/CV API steps, authorize in same-origin Swagger with that Student's bearer token; do not project/capture the token.
+- Use the seeded Admin/Employer/Student identities and demo-only password from [sample-data](sample-data.md). Use sign-in at `/sign-in.html` for supported Student/Employer/Admin workspace navigation. Student profile, CV analysis and public job discovery also have integrated screens; see [the Student manual](student-user-manual.md). For Student profile/CV API steps, authorize in same-origin Swagger with that Student's bearer token; do not project/capture the token.
 - Confirm synthetic `cv.pdf`/`cv.docx` is available. Do not upload a real member's CV to create report evidence.
 
 ## Student — profile, CV and privacy (3 minutes)
