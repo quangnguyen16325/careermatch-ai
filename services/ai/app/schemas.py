@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -14,6 +15,10 @@ class HealthResponse(BaseModel):
 
 class AiErrorCode(StrEnum):
     CV_TEXT_EMPTY = "CV_TEXT_EMPTY"
+    CV_DOCUMENT_LIMIT_EXCEEDED = "CV_DOCUMENT_LIMIT_EXCEEDED"
+    CV_PARSE_TIMEOUT = "CV_PARSE_TIMEOUT"
+    FILE_TOO_LARGE = "FILE_TOO_LARGE"
+    UNSUPPORTED_CV_TYPE = "UNSUPPORTED_CV_TYPE"
     CV_TEXT_TOO_LONG = "CV_TEXT_TOO_LONG"
     CV_TEXT_UNREADABLE = "CV_TEXT_UNREADABLE"
     AI_TIMEOUT = "AI_TIMEOUT"
@@ -23,6 +28,7 @@ class AiErrorCode(StrEnum):
     AI_RATE_LIMITED = "AI_RATE_LIMITED"
     AI_BUSY = "AI_BUSY"
     AI_INVALID_REQUEST = "AI_INVALID_REQUEST"
+    AI_CONSENT_REQUIRED = "AI_CONSENT_REQUIRED"
 
 
 class SkillEvidence(BaseModel):
@@ -56,6 +62,9 @@ class ProjectEntry(BaseModel):
 
 class CvAnalysisRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    expected_provider: Literal["mock", "gemini"] | None = None
+    expected_model: str | None = Field(default=None, max_length=120, pattern=r"^[A-Za-z0-9._-]+$")
+    consent_to_external_processing: bool = Field(default=False, strict=True)
 
     text: str = Field(
         min_length=1,

@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .config import settings
+from .document_api import router as document_router
 from .provider import GeminiProvider, ProviderFailure
 from .schemas import (
     CvAnalysisRequest,
@@ -22,6 +23,8 @@ app = FastAPI(
     description="Structured, explainable AI assistance. Hiring decisions remain human decisions.",
 )
 
+
+app.include_router(document_router)
 
 gemini_provider = GeminiProvider(settings)
 
@@ -71,7 +74,7 @@ def health() -> HealthResponse:
 @app.post(
     "/v1/cv/analyze",
     response_model=CvAnalysisResponse,
-    responses={status: {"model": ErrorResponse} for status in (422, 429, 502, 503, 504)},
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
 )
 async def cv_analysis(
     request: CvAnalysisRequest,
@@ -81,7 +84,14 @@ async def cv_analysis(
     response.headers["Cache-Control"] = "no-store"
     if not request.text.strip():
         raise ProviderFailure("CV_TEXT_EMPTY", 422)
+    actual_model = "mock-keyword" if settings.llm_provider == "mock" else settings.llm_model
+    if (
+        request.expected_provider is not None and request.expected_provider != settings.llm_provider
+    ) or (request.expected_model is not None and request.expected_model != actual_model):
+        raise ProviderFailure("AI_CONFIGURATION_ERROR")
     if settings.llm_provider == "gemini":
+        if not request.consent_to_external_processing:
+            raise ProviderFailure("AI_CONSENT_REQUIRED", 403)
         return await provider.analyze(request.text, request.correlation_id)
     if settings.llm_provider != "mock":
         raise ProviderFailure("AI_CONFIGURATION_ERROR")
