@@ -23,3 +23,31 @@ button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
+
+@layer components {
+  .field {
+    @apply min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-base text-slate-950 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/15 disabled:bg-slate-100;
+  }
+  .action-link {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100;
+  }
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

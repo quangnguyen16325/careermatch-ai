@@ -20,6 +20,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: "index.html",
+        jobs: "jobs.html",
         employer: "employer.html",
         candidates: "candidates.html",
         applicants: "applicants.html",
@@ -32,8 +33,8 @@ export default defineConfig({
         verifyEmail: "verify-email.html",
         resetPassword: "reset-password.html",
 
-      // CM-051: Student workspace
-      student: "student.html",
+        // CM-051: Student workspace
+        student: "student.html",
       },
     },
   },
