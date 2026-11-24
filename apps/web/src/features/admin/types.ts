@@ -1,7 +1,6 @@
 export type AdminSection =
   | "Dashboard"
   | "Users"
-  | "Employers"
   | "Company verification"
   | "Job moderation"
   | "Reports"
@@ -10,7 +9,6 @@ export type AdminSection =
 
 export type AdminRole = "Student" | "Employer" | "Admin";
 export type AccountStatus = "Active" | "Suspended" | "Pending";
-export type VerificationStatus = "Pending" | "Verified" | "Rejected";
 export type ModerationStatus = "Pending" | "Approved" | "Rejected" | "Flagged";
 export type ReportStatus = "Open" | "Reviewing" | "Resolved" | "Dismissed";
 export type ReportTargetType = "Job" | "Company" | "User" | "Account";
@@ -23,21 +21,6 @@ export type AdminUser = {
   registeredAt: string;
   status: AccountStatus;
   location: string;
-};
-
-export type AdminEmployer = {
-  id: string;
-  company: string;
-  contactName: string;
-  email: string;
-  website: string;
-  logoUrl: string;
-  industry: string;
-  size: string;
-  registeredAt: string;
-  status: VerificationStatus;
-  verificationNote?: string;
-  description: string;
 };
 
 export type ModerationJob = {

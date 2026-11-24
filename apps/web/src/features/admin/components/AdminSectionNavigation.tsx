@@ -11,7 +11,6 @@ import type { AdminSection } from "../types";
 const navigation: { label: AdminSection; icon: typeof LayoutDashboard }[] = [
   { label: "Dashboard", icon: LayoutDashboard },
   { label: "Users", icon: Users },
-  { label: "Employers", icon: Building2 },
   { label: "Company verification", icon: ShieldCheck },
   { label: "Job moderation", icon: ClipboardCheck },
   { label: "Reports", icon: Flag },
