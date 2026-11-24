@@ -1,3 +1,4 @@
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import {
   INestApplication,
@@ -75,6 +76,19 @@ describe('Owned CV analysis HTTP boundary', () => {
       },
     );
   }
+  it('documents consent and the persisted analysis response in live Swagger', () => {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    );
+    const route = document.paths['/api/v1/students/me/cvs/{cvId}/analyses'];
+    expect(JSON.stringify(route?.post?.responses['202'])).toContain(
+      'catalogSkills',
+    );
+    expect(
+      JSON.stringify(document.components?.schemas?.StartAnalysisDto),
+    ).toContain('consentToExternalProcessing');
+  });
   it('queues without a body for mock and resolves owner from the session', async () => {
     await request(app.getHttpServer())
       .post(path)

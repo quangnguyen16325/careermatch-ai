@@ -62,7 +62,7 @@ A worker-disabled deployment accepts durable jobs but cannot complete them until
 4. Show provider/model/versions and result suggestions, unchanged confirmed profile, catalog mappings and completion inbox notification. A 202 is acceptance, not success. A mock completion is clearly labeled mock, not real AI quality.
 5. Test a duplicate start while pending (409), wrong-owner GET (404), malformed document (FAILED) and a completed rerun with a new ID. Do not demonstrate with a real CV until external consent/data-use policy is approved.
 
-Local checks: 410 API unit tests, 158 HTTP tests and 64 AI tests passed. The real PostgreSQL/file regression passed full PDF/DOCX extraction + mock analysis, durable restart, conflict/index, two-worker race, foreign access/parent mismatch, metadata/catalog proposal persistence, unchanged profile/skills, consent/quota, suspension and stale completion after delete. Provider faults/races use controlled clients; live Google quality remains pending credentials/evaluation.
+Local checks after rebasing current develop: 444 API unit tests, 159 HTTP tests and 64 AI tests passed. The real PostgreSQL/file regression passed full PDF/DOCX extraction + mock analysis, durable restart, conflict/index, two-worker race, foreign access/parent mismatch, metadata/catalog proposal persistence, unchanged profile/skills, consent/quota, suspension and stale completion after delete. Provider faults/races use controlled clients; live Google quality remains pending credentials/evaluation.
 
 Run only on an isolated stack with `CV_ANALYSIS_WORKER_ENABLED=false` for deterministic setup:
 
