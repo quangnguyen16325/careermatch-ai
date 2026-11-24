@@ -15,6 +15,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: careermatch-ci
       LLM_PROVIDER: mock
+      CV_ANALYSIS_WORKER_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -67,6 +68,8 @@ jobs:
         run: docker compose exec -T -e STUDENT_PROFILE_TEST_DISPOSABLE=1 api node test/student-profile.database.mjs
       - name: Verify private CV storage, ownership and cleanup recovery
         run: docker compose exec -T -e CV_STORAGE_TEST_DISPOSABLE=1 api node test/cv-storage.database.mjs
+      - name: Verify durable owned CV analysis and recovery
+        run: docker compose exec -T -e CV_ANALYSIS_TEST_DISPOSABLE=1 api node test/cv-analysis.database.mjs
       - name: Verify admin management and metrics against PostgreSQL
         run: docker compose exec -T -e ADMIN_TEST_DISPOSABLE=1 api node test/admin.database.mjs
       - name: Verify signed tokens and private-data access with evidence

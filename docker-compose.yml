@@ -103,6 +103,9 @@ services:
       DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-careermatch}:${POSTGRES_PASSWORD:-careermatch_local}@postgres:5432/${POSTGRES_DB:-careermatch}?schema=public}
       REDIS_URL: redis://redis:6379
       AI_SERVICE_URL: http://ai:8001
+      CV_ANALYSIS_PROVIDER: ${LLM_PROVIDER:-mock}
+      CV_ANALYSIS_MODEL: ${LLM_MODEL:-}
+      CV_ANALYSIS_WORKER_ENABLED: ${CV_ANALYSIS_WORKER_ENABLED:-true}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-demo-access-secret-change-before-sharing}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-local-demo-refresh-secret-change-before-sharing}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
