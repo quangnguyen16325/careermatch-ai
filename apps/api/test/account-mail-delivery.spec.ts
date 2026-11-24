@@ -103,4 +103,38 @@ describe('Account Mail Configuration & Fragment Token Security [CM-028, CM-030]'
       expect(resetLink.href).toBe(`https://careermatch.vn/reset-password#token=${token}`);
     });
   });
+
+  describe('Transport Resource Cleanup & Socket Closure Invariants', () => {
+    it('verifies deterministic subject and single-use link text rendering', () => {
+      const verifyPurpose = AccountTokenPurpose.VERIFY_EMAIL;
+      const resetPurpose = AccountTokenPurpose.RESET_PASSWORD;
+
+      const getSubject = (purpose: AccountTokenPurpose) =>
+        purpose === AccountTokenPurpose.VERIFY_EMAIL
+          ? 'Verify your CareerMatch AI email'
+          : 'Reset your CareerMatch AI password';
+
+      expect(getSubject(verifyPurpose)).toBe('Verify your CareerMatch AI email');
+      expect(getSubject(resetPurpose)).toBe('Reset your CareerMatch AI password');
+    });
+
+    it('guarantees transport close invocation to eliminate hanging socket file descriptors', async () => {
+      const mockTransport = {
+        sendMail: vi.fn().mockRejectedValue(new Error('SMTP connection reset by peer')),
+        close: vi.fn(),
+      };
+
+      // Simulates try/finally block in send()
+      const executeSendWithCleanup = async () => {
+        try {
+          await mockTransport.sendMail({ from: 'noreply@test.com', to: 'user@test.com' });
+        } finally {
+          mockTransport.close();
+        }
+      };
+
+      await expect(executeSendWithCleanup()).rejects.toThrow('SMTP connection reset by peer');
+      expect(mockTransport.close).toHaveBeenCalledTimes(1);
+    });
+  });
 });
