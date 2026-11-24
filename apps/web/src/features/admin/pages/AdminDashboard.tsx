@@ -1,14 +1,17 @@
+import { useEffect, useState } from "react";
 import { Activity, ArrowRight, BriefcaseBusiness, Building2, CircleAlert, ClipboardCheck, Users } from "lucide-react";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { getAdminDashboardMetrics } from "../dashboard/adminDashboardApi";
+import { getDashboardMetricCards } from "../dashboard/dashboardMetrics";
+import type { AdminDashboardMetrics } from "../dashboard/types";
 import { buildReportAnalytics, getReportDataState } from "../reports/reportAnalytics";
 import type { ReportDataState } from "../reports/types";
-import type { AdminActivity, AdminEmployer, AdminReport, AdminSection, AdminUser, ModerationJob } from "../types";
+import type { AdminActivity, AdminReport, AdminSection, AdminUser, ModerationJob } from "../types";
 
 type AdminDashboardProps = {
   users: AdminUser[];
-  employers: AdminEmployer[];
   jobs: ModerationJob[];
   reports: AdminReport[];
   reportDataState?: ReportDataState;
@@ -16,11 +19,28 @@ type AdminDashboardProps = {
   onNavigate: (section: AdminSection) => void;
 };
 
-function AdminDashboard({ activities, employers, jobs, onNavigate, reportDataState, reports, users }: AdminDashboardProps) {
+function AdminDashboard({ activities, jobs, onNavigate, reportDataState, reports, users }: AdminDashboardProps) {
+  const [metricState, setMetricState] = useState<
+    | { status: "loading" }
+    | { status: "error"; message: string }
+    | { status: "success"; data: AdminDashboardMetrics }
+  >({ status: "loading" });
+  const [retryVersion, setRetryVersion] = useState(0);
+
+  useEffect(() => {
+    void getAdminDashboardMetrics()
+      .then((data) => setMetricState({ status: "success", data }))
+      .catch((error: unknown) => {
+        setMetricState({
+          status: "error",
+          message: error instanceof Error
+            ? error.message
+            : "Could not load platform metrics.",
+        });
+      });
+  }, [retryVersion]);
+
   const pendingJobs = jobs.filter((job) => job.status === "Pending").length;
-  const reportedJobs = reports.filter((report) => report && report.targetType === "Job" && report.status !== "Resolved" && report.status !== "Dismissed").length;
-  const pendingEmployers = employers.filter((employer) => employer.status === "Pending").length;
-  const students = users.filter((user) => user.role === "Student").length;
   const adminUsers = users.filter((user) => user.role === "Admin").length;
   const recentUsers = [...users].sort((a, b) => b.registeredAt.localeCompare(a.registeredAt)).slice(0, 4);
 
@@ -32,14 +52,30 @@ function AdminDashboard({ activities, employers, jobs, onNavigate, reportDataSta
         title="Admin dashboard"
       />
 
-      <section aria-label="Platform statistics" className="grid grid-cols-2 gap-3 xl:grid-cols-3 2xl:grid-cols-6">
-        <Metric icon={<Users />} label="Total users" value={users.length} note={`${users.filter((user) => user.status === "Active").length} active`} tone="slate" onClick={() => onNavigate("Users")} />
-        <Metric icon={<Building2 />} label="Employers" value={employers.length} note={`${pendingEmployers} awaiting verification`} tone="violet" onClick={() => onNavigate("Employers")} />
-        <Metric icon={<Users />} label="Candidates" value={students} note={`${users.filter((user) => user.role === "Student" && user.status === "Active").length} active`} tone="sky" onClick={() => onNavigate("Users")} />
-        <Metric icon={<BriefcaseBusiness />} label="Total jobs" value={jobs.length} note={`${jobs.filter((job) => job.status === "Approved").length} approved`} tone="emerald" onClick={() => onNavigate("Job moderation")} />
-        <Metric icon={<ClipboardCheck />} label="Pending approvals" value={pendingJobs} note="Jobs awaiting review" tone="amber" onClick={() => onNavigate("Job moderation")} />
-        <Metric icon={<CircleAlert />} label="Reported jobs" value={reportedJobs} note="Open or under review" tone="rose" onClick={() => onNavigate("Reports")} />
-      </section>
+      {metricState.status === "loading" ? (
+        <Card aria-busy="true" aria-label="Platform statistics" className="py-8 text-center">
+          <p role="status" className="text-sm text-slate-600">Loading live platform metrics...</p>
+        </Card>
+      ) : metricState.status === "error" ? (
+        <Card aria-label="Platform statistics" className="flex flex-col gap-3 border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p role="alert" className="text-sm text-rose-800">Platform metrics could not be loaded: {metricState.message}</p>
+          <button className="min-h-10 rounded-lg border border-rose-300 px-3 text-sm font-semibold text-rose-900 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700" onClick={() => setRetryVersion((version) => version + 1)} type="button">Retry</button>
+        </Card>
+      ) : (
+        <section aria-label="Platform statistics" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+          {getDashboardMetricCards(metricState.data).map((metric) => (
+            <Metric
+              key={metric.key}
+              icon={metric.key === "companies" ? <Building2 /> : metric.key === "published-jobs" ? <BriefcaseBusiness /> : metric.key === "pending-jobs" ? <ClipboardCheck /> : metric.key === "open-reports" ? <CircleAlert /> : <Users />}
+              label={metric.label}
+              value={metric.value}
+              note={metric.note}
+              tone={metric.tone}
+              onClick={metric.destination ? () => onNavigate(metric.destination!) : undefined}
+            />
+          ))}
+        </section>
+      )}
 
       <ReportAnalyticsPanel dataState={reportDataState ?? getReportDataState(reports)} onNavigate={onNavigate} />
 
@@ -187,7 +223,7 @@ function PreviewLabel() {
   return <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Preview data</span>;
 }
 
-function Metric({ icon, label, value, note, tone, onClick }: { icon: React.ReactNode; label: string; value: number; note: string; tone: "slate" | "violet" | "sky" | "emerald" | "amber" | "rose"; onClick: () => void }) {
+function Metric({ icon, label, value, note, tone, onClick }: { icon: React.ReactNode; label: string; value: number; note: string; tone: "slate" | "violet" | "sky" | "emerald" | "amber" | "rose"; onClick?: () => void }) {
   const toneClasses = {
     slate: "bg-slate-100 text-slate-600",
     violet: "bg-violet-100 text-violet-700",
@@ -196,16 +232,19 @@ function Metric({ icon, label, value, note, tone, onClick }: { icon: React.React
     amber: "bg-amber-100 text-amber-700",
     rose: "bg-rose-100 text-rose-700",
   };
-  return (
-    <button className="rounded-2xl text-left outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20" onClick={onClick} type="button">
-      <Card as="div" padding="sm" className="h-full transition hover:-translate-y-0.5 hover:shadow-md">
-        <span className={`grid size-9 place-items-center rounded-xl ${toneClasses[tone]}`} aria-hidden="true">{icon}</span>
-        <p className="mt-4 text-2xl font-semibold tabular-nums text-slate-950">{value}</p>
-        <p className="mt-1 text-xs font-semibold text-slate-600 sm:text-sm">{label}</p>
-        <p className="mt-1 line-clamp-1 text-[11px] text-slate-400 sm:text-xs">{note}</p>
-      </Card>
-    </button>
+  const content = (
+    <Card as="div" padding="sm" className="h-full transition hover:-translate-y-0.5 hover:shadow-md">
+      <span className={`grid size-9 place-items-center rounded-xl ${toneClasses[tone]}`} aria-hidden="true">{icon}</span>
+      <p className="mt-4 text-2xl font-semibold tabular-nums text-slate-950">{value}</p>
+      <p className="mt-1 text-xs font-semibold text-slate-600 sm:text-sm">{label}</p>
+      <p className="mt-1 line-clamp-1 text-[11px] text-slate-400 sm:text-xs">{note}</p>
+    </Card>
   );
+  return onClick ? (
+    <button className="rounded-2xl text-left outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20" onClick={onClick} type="button">
+      {content}
+    </button>
+  ) : content;
 }
 
 function StatusCount({ label, count, tone }: { label: string; count: number; tone: "warning" | "success" | "danger" | "neutral" }) {
