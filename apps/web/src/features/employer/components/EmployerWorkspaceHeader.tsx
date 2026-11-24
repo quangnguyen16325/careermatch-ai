@@ -5,16 +5,11 @@ import {
   UsersRound,
   TrendingUp,
 } from "lucide-react";
-import { getActiveNavigationItem } from "../../navigation/navigationUtils";
-import type { WorkspaceNavigationItem } from "../../navigation/types";
 import { WorkspaceSignOutButton } from "../../auth/WorkspaceSignOutButton";
-
-const employerNavigation: readonly WorkspaceNavigationItem[] = [
-  { id: "company", label: "Company & jobs", href: "/employer.html" },
-  { id: "candidates", label: "Candidates", href: "/candidates.html" },
-  { id: "applicants", label: "Applicant ranking", href: "/applicants.html" },
-  { id: "interviews", label: "Interviews", href: "/interviews.html" },
-];
+import {
+  employerNavigation,
+  getEmployerActiveNavigationItem,
+} from "./employerNavigation";
 
 type EmployerWorkspaceHeaderProps = {
   companyName?: string;
@@ -23,10 +18,7 @@ type EmployerWorkspaceHeaderProps = {
 function EmployerWorkspaceHeader({
   companyName = "Your company",
 }: EmployerWorkspaceHeaderProps) {
-  const activeItem = getActiveNavigationItem(
-    window.location.pathname,
-    employerNavigation,
-  );
+  const activeItem = getEmployerActiveNavigationItem(window.location.pathname);
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
@@ -58,11 +50,11 @@ function EmployerWorkspaceHeader({
         {employerNavigation.map((item) => {
           const isActive = activeItem?.id === item.id;
           const Icon =
-            item.id === "candidates"
+            item.id === "applicants"
               ? UsersRound
-              : item.id === "applicants"
-                ? TrendingUp
-                : BriefcaseBusiness;
+              : item.id === "company"
+                ? BriefcaseBusiness
+                : TrendingUp;
 
           return (
             <a
