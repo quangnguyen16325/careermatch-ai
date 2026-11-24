@@ -11,10 +11,10 @@ test("product homepage preserves working application entry points", async ({
   );
   const routes = [
     ["Sign in", "/sign-in"],
-    ["Build your profile", "/student"],
+    ["Build your profile", "/sign-in?workspace=student"],
     ["Browse jobs", "/jobs"],
     ["Create an account", "/register"],
-    ["Post a role", "/employer"],
+    ["Post a role", "/sign-in?workspace=employer"],
     ["Open Student workspace", "/student"],
     ["Open Employer workspace", "/employer"],
     ["Open Admin workspace", "/admin"],
