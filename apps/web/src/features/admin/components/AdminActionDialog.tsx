@@ -8,6 +8,7 @@ type AdminActionDialogProps = {
   confirmLabel: string;
   tone?: ButtonVariant;
   requireReason?: boolean;
+  showReason?: boolean;
   reasonLabel?: string;
   reasonPlaceholder?: string;
   feedbackMessage?: string;
@@ -26,6 +27,7 @@ function AdminActionDialog({
   feedbackMessage,
   processingLabel = "Processing...",
   requireReason = false,
+  showReason = requireReason,
   title,
   tone = "danger",
 }: AdminActionDialogProps) {
@@ -63,10 +65,10 @@ function AdminActionDialog({
         <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
         {feedbackMessage ? <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800" role="alert">{feedbackMessage}</p> : null}
         {operationError ? <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800" role="alert">{operationError}</p> : null}
-        {requireReason ? (
+        {showReason ? (
           <label className="mt-4 block text-sm font-medium text-slate-700">
-            {reasonLabel}<span className="text-rose-600"> *</span>
-            <textarea aria-describedby={error ? "action-reason-error" : undefined} aria-invalid={Boolean(error)} className={`mt-1.5 min-h-24 w-full resize-y rounded-xl border px-3.5 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 ${error ? "border-rose-400" : "border-slate-200"}`} maxLength={500} onChange={(event) => { setReason(event.target.value); setError(""); }} placeholder={reasonPlaceholder} value={reason} />
+            {reasonLabel}{requireReason ? <span className="text-rose-600"> *</span> : null}
+            <textarea aria-describedby={error ? "action-reason-error" : undefined} aria-invalid={Boolean(error)} className={`mt-1.5 min-h-24 w-full resize-y rounded-xl border px-3.5 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 ${error ? "border-rose-400" : "border-slate-200"}`} onChange={(event) => { setReason(event.target.value); setError(""); }} placeholder={reasonPlaceholder} value={reason} />
             {error ? <span className="mt-1 block text-xs text-rose-700" id="action-reason-error">{error}</span> : null}
           </label>
         ) : null}

@@ -5,13 +5,22 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge, type StatusTone } from "../../../components/ui/StatusBadge";
+import { AdminActionDialog } from "../components/AdminActionDialog";
 import { filterAndSortReports } from "../reports/reportAnalytics";
 import type { ReportFilterCriteria, ReportSortOrder } from "../reports/types";
 import type { AdminReport, ReportStatus } from "../types";
-import { getAdminReports } from "../reports/adminReportsApi";
+import { getAdminReports, updateAdminReportStatus } from "../reports/adminReportsApi";
 import { mapAdminReport } from "../reports/reportMapping";
-import type { AdminReportTargetType } from "../reports/apiTypes";
+import type { AdminReportStatus, AdminReportTargetType } from "../reports/apiTypes";
 import { toAdminReportsQuery } from "../reports/reportQuery";
+import { getReportStatusChoices } from "../reports/reportStatusChoices";
+
+const reportStatusLabels: Record<AdminReportStatus, ReportStatus> = {
+  OPEN: "Open",
+  REVIEWING: "Reviewing",
+  RESOLVED: "Resolved",
+  DISMISSED: "Dismissed",
+};
 import { getAdminReportDetails } from "../reports/adminReportsApi";
 
 function ReportManagementPage() {
@@ -31,6 +40,8 @@ function ReportManagementPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [detailReloadVersion, setDetailReloadVersion] = useState(0);
+  const [actionError, setActionError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,6 +110,7 @@ function ReportManagementPage() {
   function openReport(id: string) {
     setSelectedReport(null);
     setDetailError("");
+    setActionError("");
     setDetailLoading(true);
     setSelectedId(id);
   }
@@ -108,6 +120,7 @@ function ReportManagementPage() {
     setSelectedReport(null);
     setDetailError("");
     setDetailLoading(false);
+    setActionError("");
   }
 
   function retryReportDetails() {
@@ -117,9 +130,28 @@ function ReportManagementPage() {
     setDetailReloadVersion((version) => version + 1);
   }
 
+  async function saveReportStatus(nextStatus: ReportStatus, notes: string): Promise<boolean> {
+    if (!selectedReport) return false;
+    setActionError("");
+    try {
+      const updated = await updateAdminReportStatus(selectedReport.id, {
+        status: nextStatus.toUpperCase() as AdminReportStatus,
+        ...(notes.trim() ? { resolutionNotes: notes } : {}),
+      });
+      setSelectedReport(mapAdminReport(updated));
+      setNotice(`Report status saved as ${nextStatus} by the server.`);
+      setReloadVersion((version) => version + 1);
+      return true;
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "The report update could not be confirmed.");
+      return false;
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader description="Review reports returned by the Admin API. Reporter profiles and target labels are not included in the current response." eyebrow="Trust and safety · Live API" title="Reports" />
+      {notice ? <p aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{notice}</p> : null}
       {loadError ? <Card className="flex flex-col gap-3 border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between"><p aria-live="assertive" className="text-sm text-rose-800" role="alert">{loadError}</p><Button onClick={() => { setIsLoading(true); setLoadError(""); setReloadVersion((version) => version + 1); }} size="sm" variant="secondary">Retry loading</Button></Card> : null}
       <Card as="div" padding="sm" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_repeat(3,minmax(8rem,0.55fr))_auto]">
         <label className="relative block min-w-0"><span className="sr-only">Search current report page</span><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" /><input className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => setQuery(event.target.value)} placeholder="Search this page" type="search" value={query} /></label>
@@ -132,7 +164,7 @@ function ReportManagementPage() {
       {isLoading ? <Card aria-live="polite" className="py-12 text-center" role="status"><p className="text-sm text-slate-600">Loading reports...</p></Card> : loadError ? null : !reports.length ? <EmptyReports /> : filtered.length ? <ReportResults onView={(report) => openReport(report.id)} reports={filtered} /> : <Card className="py-12 text-center"><Flag className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No matching reports on this page</h3><p className="mt-2 text-sm text-slate-600">Adjust the search or reset filters to see reports.</p><Button className="mt-4" disabled={!hasFilters && sortOrder === "newest"} onClick={resetFilters} variant="secondary">Reset filters</Button></Card>}
       {!isLoading && !loadError && totalPages > 1 ? <nav aria-label="Report pages" className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">Page {pageNumber} of {totalPages}</p><div className="flex gap-2"><Button disabled={pageNumber <= 1} onClick={() => goToPage(pageNumber - 1)} variant="secondary">Previous</Button><Button disabled={pageNumber >= totalPages} onClick={() => goToPage(pageNumber + 1)} variant="secondary">Next</Button></div></nav> : null}
 
-      {selectedId ? detailLoading ? <ReportDialogState title="Loading report details" onClose={closeReport}><p role="status">Loading report details...</p></ReportDialogState> : detailError ? <ReportDialogState title="Report details unavailable" onClose={closeReport}><p aria-live="assertive" className="text-sm text-rose-700" role="alert">{detailError}</p><div className="mt-5 flex justify-end gap-2"><Button onClick={closeReport} variant="secondary">Close</Button><Button onClick={retryReportDetails} variant="primary">Retry</Button></div></ReportDialogState> : selectedReport ? <ReportDetailsDialog onClose={closeReport} report={selectedReport} /> : null : null}
+      {selectedId ? detailLoading ? <ReportDialogState title="Loading report details" onClose={closeReport}><p role="status">Loading report details...</p></ReportDialogState> : detailError ? <ReportDialogState title="Report details unavailable" onClose={closeReport}><p aria-live="assertive" className="text-sm text-rose-700" role="alert">{detailError}</p><div className="mt-5 flex justify-end gap-2"><Button onClick={closeReport} variant="secondary">Close</Button><Button onClick={retryReportDetails} variant="primary">Retry</Button></div></ReportDialogState> : selectedReport ? <ReportDetailsDialog actionError={actionError} clearActionError={() => setActionError("")} onChangeStatus={saveReportStatus} onClose={closeReport} report={selectedReport} /> : null : null}
     </div>
   );
 }
@@ -171,7 +203,8 @@ function ReportRow({ report, onView }: { report: AdminReport; onView: () => void
   );
 }
 
-function ReportDetailsDialog({ report, onClose }: { report: AdminReport; onClose: () => void }) {
+function ReportDetailsDialog({ report, onClose, onChangeStatus, actionError, clearActionError }: { report: AdminReport; onClose: () => void; onChangeStatus: (status: ReportStatus, notes: string) => Promise<boolean>; actionError: string; clearActionError: () => void }) {
+  const [action, setAction] = useState<ReportStatus | null>(null);
   const history = Array.isArray(report.history) ? report.history.filter((entry) => entry && typeof entry === "object") : [];
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-4" onClick={onClose}>
@@ -187,8 +220,10 @@ function ReportDetailsDialog({ report, onClose }: { report: AdminReport; onClose
         </div>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button onClick={onClose} variant="secondary">Close</Button>
+          {getReportStatusChoices(report.status.toUpperCase() as AdminReportStatus).map((status) => { const label = reportStatusLabels[status]; return <Button key={status} onClick={() => { clearActionError(); setAction(label); }} variant={status === "DISMISSED" ? "danger" : "primary"}>Set {label}</Button>; })}
         </div>
       </Modal>
+      {action ? <AdminActionDialog confirmLabel={`Set ${action}`} description={`The Admin API will update report ${report.id} from ${report.status} to ${action}.`} feedbackMessage={actionError || undefined} onCancel={() => setAction(null)} onConfirm={async (notes) => { if (await onChangeStatus(action, notes)) setAction(null); }} processingLabel="Saving..." reasonLabel="Audit notes (optional)" reasonPlaceholder="Add an optional note for this status update..." showReason title="Confirm report status change" tone={action === "Dismissed" ? "danger" : "primary"} /> : null}
     </div>
   );
 }
