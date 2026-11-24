@@ -14,7 +14,7 @@ describe('Candidate Data Retention & Privacy Compliance Invariants [CM-025, CM-0
         id: userId,
         email: 'candidate.nguyen@university.edu.vn',
         passwordHash: '$2b$12$eX4mpL3H45hV4Lu3S3cur3P455w0rdH4sh1ngS41t',
-        status: AccountStatus.ACTIVE,
+        status: AccountStatus.ACTIVE as AccountStatus,
         role: 'STUDENT',
       },
       profile: {
