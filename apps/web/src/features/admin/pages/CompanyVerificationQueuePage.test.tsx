@@ -60,6 +60,33 @@ describe("CompanyVerificationDetailDialog", () => {
     expect(markup).not.toContain("A company description");
     expect(markup).not.toContain("TAX-001");
   });
+
+  it("shows the backend verification timestamp when one is present", () => {
+    const markup = renderToStaticMarkup(
+      createElement(CompanyVerificationDetailDialog, {
+        company: {
+          ...company,
+          verificationStatus: "VERIFIED",
+          verifiedAt: "2026-11-20T12:00:00.000Z",
+        },
+        onClose: vi.fn(),
+      }),
+    );
+
+    expect(markup).toContain("Verified");
+    expect(markup).toContain("Nov 20, 2026");
+  });
+
+  it("does not show a verification timestamp when the backend has none", () => {
+    const markup = renderToStaticMarkup(
+      createElement(CompanyVerificationDetailDialog, {
+        company,
+        onClose: vi.fn(),
+      }),
+    );
+
+    expect(markup).not.toContain(">Verified</dt>");
+  });
 });
 
 describe("CompanyVerificationDecisionDialog", () => {

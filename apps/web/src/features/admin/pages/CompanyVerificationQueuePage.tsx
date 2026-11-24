@@ -686,6 +686,9 @@ function CompanyVerificationDetailDialog({
         <DetailField label="Location" value={company.location} />
         <DetailField label="Website" value={company.website} />
         <DetailField label="Created" value={formatDate(company.createdAt)} />
+        {company.verifiedAt ? (
+          <DetailField label="Verified" value={formatDate(company.verifiedAt)} />
+        ) : null}
         <DetailField
           label="Employer accounts"
           value={String(company._count.employers)}
