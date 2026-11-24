@@ -22,3 +22,8 @@ def load_matching_benchmarks() -> list[dict]:
 def load_edge_case_fixtures() -> dict:
     with open(FIXTURES_DIR / "edge_case_fixtures.json", encoding="utf-8") as f:
         return json.load(f)
+
+
+def load_demo_personas() -> list[dict]:
+    with open(FIXTURES_DIR / "demo_personas.json", encoding="utf-8") as f:
+        return json.load(f)["personas"]
