@@ -27,3 +27,5 @@ services/ai/**/*.pyc
 
 apps/web/test-results/
 apps/web/playwright-report/
+
+artifacts/
