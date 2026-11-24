@@ -44,7 +44,7 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   }, [retryVersion]);
 
   return (
-    <div className="space-y-7 sm:space-y-8">
+    <div className="min-w-0 space-y-7 sm:space-y-8">
       <PageHeader
         description="A quick view of platform activity, onboarding, and content that needs attention."
         eyebrow="Platform operations"
@@ -79,8 +79,8 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       {metricState.status === "success" ? (
         <>
           <ReportAnalyticsPanel metrics={metricState.data} onNavigate={onNavigate} />
-          <div className="grid gap-5 2xl:grid-cols-[1.15fr_.85fr]">
-            <Card>
+          <div className="grid min-w-0 gap-5 2xl:grid-cols-[1.15fr_.85fr]">
+            <Card className="min-w-0">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2"><ClipboardCheck className="text-emerald-700" size={18} /><h2 className="font-semibold text-slate-950">Job approval overview</h2></div>
@@ -88,7 +88,7 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 </div>
                 <button className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-800 hover:text-emerald-950" onClick={() => onNavigate("Job moderation")} type="button">Review queue <ArrowRight size={15} /></button>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="mt-6 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
                 <StatusCount label="Pending approval" count={metricState.data.jobs.pendingApproval} tone="warning" />
                 <StatusCount label="Published" count={metricState.data.jobs.published} tone="success" />
                 <StatusCount label="Rejected" count={metricState.data.jobs.rejected} tone="neutral" />
@@ -96,7 +96,7 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               {metricState.data.jobs.pendingApproval === 0 ? <p className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">The API reports no jobs awaiting approval.</p> : null}
             </Card>
 
-            <Card aria-labelledby="recent-activity-title">
+            <Card aria-labelledby="recent-activity-title" className="min-w-0">
               <div className="flex items-center gap-2"><Activity className="text-emerald-700" size={18} /><h2 className="font-semibold text-slate-950" id="recent-activity-title">Recent activity</h2></div>
               <p className="mt-1 text-sm text-slate-500">Latest audit records returned by the Admin API</p>
               {metricState.data.recentActivities.length ? (
