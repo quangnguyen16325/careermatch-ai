@@ -1,92 +1,54 @@
-# AI System Limitations, Provider Boundaries & Engineering Handover
+# AI limitations and engineering handover
 
-**Document Version:** 1.0.0  
-**Date:** 2026-11-24  
-**Author:** Noooark (`acekhoi2005@gmail.com`)  
-**Target Milestone:** Epic #24 — Job Recommendation, Evaluation & Limitations  
-**Associated Issues:** [CM-024] (#112 - AI Limitations, Demo Scenarios & Technical Handover)
+Updated 2026-11-25 for the embeddings PR review.
 
----
+## Actual provider boundaries
 
-## 1. Executive Overview
+- CV extraction supports configured `LLM_PROVIDER=mock` or `gemini`; real Gemini
+  processing additionally requires model/key configuration, external processing
+  opt-in and request consent. See `.env.example` and the real-provider runbook.
+- The embeddings and similarity endpoints always use local
+  `mock-embedding-v1`. Changing the CV provider does not change embeddings.
+  Unsupported embedding model names return 422.
+- Embeddings use position-weighted SHA-256 token hashing and L2 normalization,
+  **384 dimensions by default** (request range 16–3072). There is no character
+  n-gram implementation, learned model or vector database in this PR.
+- Hybrid matching is opt-in; existing callers keep rule-based matching. The
+  backend remains the system of record. An end-to-end backend/UI switch to
+  hybrid ranking is separate work and is not completed by these endpoints.
 
-CareerMatch AI (`services/ai`) provides intelligent resume parsing, skill normalization, vector embedding generation, and hybrid matching score formulation for internships and entry-level positions.
+## Limitations
 
-To ensure test repeatability, cost predictability, and zero external dependency risk during CI/CD evaluation, the current MVP release employs deterministic, boundary-enforced mock implementations and local vector representations.
+Feature hashing measures token overlap and collisions, not learned semantics.
+The similarity formula maps cosine zero to 0.5; scores are not probabilities.
+Blank text has no semantic evidence. An empty required-skills set preserves the
+existing zero-score rule. Responses do not make hiring decisions.
 
-This document outlines the operational boundaries, known system limitations, defensive constraints, and the strategic handover roadmap for Phase 2 production rollout.
+Mock extraction is limited to `KNOWN_SKILLS`. It does not prove real-provider
+quality, resist all prompt attacks, normalize every Unicode obfuscation, or
+understand negation/context. PDF/DOCX parsing lacks OCR and can interleave text
+in multi-column CVs. Resource and error behavior are defined by the parser and
+provider regression tests; inspect their configuration before changing limits.
 
----
+Only `/v1/matches/calculate` returns the full advisory match response;
+`/v1/matches/semantic` returns a standalone similarity value. Correlation fields
+on the new endpoints echo the request body value; they do not automatically
+create a UUID or propagate an incoming header.
 
-## 2. Current Architecture & Provider Boundaries
+## Evidence and remaining work
 
-### 2.1 Provider Architecture
-The FastAPI microservice is designed around a decoupled provider architecture:
-- **`mock` Provider:** Deterministic, regex-anchored skill extraction and hashing-based vector embeddings. Used in automated testing, development, and offline demo environments.
-- **Provider Isolation:** Provider logic is isolated within `services/ai/app/provider.py`, `services/ai/app/embeddings.py`, and `services/ai/app/parsers.py`. Switching provider implementations requires no modifications to the REST API contracts or client schemas.
+See `testing/ai-evaluation-and-quality-report.md` and the generated
+`testing/ai-mock-evaluation.json`. These measure 8 synthetic mock cases, not
+production accuracy. Regenerate from `services/ai` with:
 
-### 2.2 Security & Resource Constraints
-- **Document Ingestion Limits:**
-  - Maximum PDF pages: 20 pages.
-  - Maximum DOCX paragraphs: 500 paragraphs.
-  - Maximum extracted text length: 100,000 characters.
-  - Malformed documents, encrypted PDFs, ZIP bombs, and external XML entity expansions (XXE) are safely aborted with HTTP 422.
-- **Memory & Process Isolation:**
-  - Document parsing executes in isolated worker subprocesses to prevent parser vulnerabilities or native library memory leaks from affecting the primary API server.
+```sh
+.venv/bin/python -m scripts.evaluate_mock > ../../docs/testing/ai-mock-evaluation.json
+.venv/bin/pytest -q
+.venv/bin/ruff check app tests scripts
+```
 
----
-
-## 3. Known Limitations
-
-### 3.1 Document Parsing & OCR Scope
-- **Scanned Resumes / Image-Only PDFs:** The current parser extracts native digital text streams (`pypdf` / `python-docx`). Scanned PDFs (pure bitmap images without an embedded text layer) return an error code `CV_TEXT_UNREADABLE`.
-  - *Mitigation in Phase 2:* Introduce an asynchronous OCR worker pipeline (using Tesseract or Google Cloud Vision API) for documents lacking native text streams.
-- **Complex Multi-Column Layouts:** Complex graphic design CVs (multi-column sidebars, infograms) may experience text stream interleaving during linear extraction.
-
-### 3.2 Skill Extraction & Normalization Taxonomy
-- **Vocabulary Bounds:** Skill extraction operates against a curated taxonomy (`KNOWN_SKILLS`). While common technologies (`python`, `fastapi`, `react`, `docker`, `postgresql`, `redis`, etc.) are recognized and normalized, emerging frameworks or obscure library names not in the dictionary will not be extracted under the mock engine.
-- **Contextual Disambiguation:** Certain polysemous terms (e.g., "Go" as a programming language vs. "go" as an English verb) require sentence-level part-of-speech context.
-
-### 3.3 Semantic Embeddings Formulation
-- **Feature-Hashed Vectorization:** The deterministic embedding generator computes 64-dimensional normalized vector representations via token hashing and character n-gram distribution.
-  - *Accuracy:* Sufficient for capturing structural similarity, keyword frequency correlation, and semantic overlap in deterministic CI environments.
-  - *Limitation:* Does not capture deep contextual nuances or latent conceptual reasoning that large transformer-based models (e.g. Gemini `text-embedding-004` or `sentence-transformers`) provide.
-
-### 3.4 Strict Human Advisory Invariant
-- **Non-Automated Hiring:** The system strictly enforces `advisory_only: true` on all match recommendations.
-- **Compliance Constraint:** Match scores and explanations are designed as advisory recommendations to assist recruiters and students. The system must never be configured to automatically reject or eliminate applicants without human review.
-
----
-
-## 4. Phase 2 Technical Handover Roadmap
-
-### 4.1 Production Vector Database Integration (pgvector)
-- **Objective:** Enable sub-second k-NN nearest-neighbor similarity search across tens of thousands of active job vacancies.
-- **Implementation Steps:**
-  1. Enable the `vector` extension in the PostgreSQL database (`CREATE EXTENSION IF NOT EXISTS vector;`).
-  2. Add an `embedding vector(768)` or `vector(1536)` column to the `jobs` and `cv_profiles` tables.
-  3. Create an HNSW (`hierarchical navigable small world`) index on the vector columns for fast cosine similarity queries (`<=>`).
-  4. Update the NestJS backend to query matches directly via SQL vector operations before calling the AI scoring service for detailed breakdown.
-
-### 4.2 Live Transformer Embeddings Integration
-- **Objective:** Replace feature-hashing embeddings with real deep learning embeddings.
-- **Candidate Models:**
-  - **Cloud:** Google Cloud Vertex AI / Gemini API (`text-embedding-004`, 768 dimensions).
-  - **Self-Hosted:** Ollama (`nomic-embed-text` or `bge-large-en-v1.5`) running on private GPU nodes for data sovereignty and zero per-token cost.
-- **Configuration Switch:** Controlled via `AI_PROVIDER=gemini` or `AI_PROVIDER=ollama` environment variables in `services/ai/app/config.py`.
-
-### 4.3 Generative Feedback & Upskilling Recommendations
-- **Gap Bridging:** For candidates with moderate or low matches, prompt generative LLMs to synthesize targeted upskilling recommendations:
-  - Suggest specific online courses, projects, or certifications to acquire missing required skills.
-  - Provide constructive feedback on CV phrasing to improve clarity and section structure.
-
----
-
-## 5. Verification Checklist for Maintainers
-
-When deploying updates or extending the AI service, verify:
-- [x] All unit and integration tests pass: `pnpm ai:test` (78+ passing tests).
-- [x] Ruff lint and code style pass: `pnpm ai:lint` (0 warnings).
-- [x] Advisory guardrail is preserved: `res.advisory_only === true` across all matching endpoints.
-- [x] Correlation IDs propagate from incoming request headers down to service responses.
-- [x] Safe error handlers return structured JSON with domain error codes rather than unhandled 500 stack traces.
+Before calling real AI evaluation complete, configure the real provider and
+measure a separately reviewed held-out corpus. CM-106 and CM-111 remain subject
+to their own acceptance criteria. Planned follow-ups include learned embeddings,
+backend hybrid-ranking integration, pgvector retrieval and OCR. Ollama is a
+future option; it is not a supported provider configuration today.
