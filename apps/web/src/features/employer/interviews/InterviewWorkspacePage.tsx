@@ -13,6 +13,7 @@ import { Modal } from "../../../components/ui/Modal";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
+import { getApplicationIdFromSearch } from "../components/candidateWorkflowLinks";
 import { BackendInterviewWorkspace } from "./interviewDataSource";
 import type {
   CreateInterviewInvitationInput,
@@ -214,7 +215,7 @@ function InterviewWorkspacePage() {
           </section>
         </>
       ) : null}
-      {state.status === "success" || state.status === "empty" ? <InterviewInvitationForm invitations={applicationOptions} onSubmit={createInvitation} saving={saving} /> : null}
+      {state.status === "success" || state.status === "empty" ? <InterviewInvitationForm invitations={applicationOptions} initialApplicationId={getApplicationIdFromSearch(window.location.search)} onSubmit={createInvitation} saving={saving} /> : null}
       {message ? (
         <p aria-live="polite" className="text-sm text-slate-700" role="status">
           {message}
@@ -473,14 +474,16 @@ function HiringOutcomePanel({
 
 function InterviewInvitationForm({
   invitations,
+  initialApplicationId,
   onSubmit,
   saving,
 }: {
   invitations: Pick<InterviewInvitation,"applicationId"|"candidateName"|"jobTitle">[];
+  initialApplicationId: string;
   onSubmit: (input: CreateInterviewInvitationInput) => Promise<boolean>;
   saving: boolean;
 }) {
-  const [applicationId, setApplicationId] = useState("");
+  const [applicationId, setApplicationId] = useState(initialApplicationId);
   const [scheduledAt, setScheduledAt] = useState("");
   const [durationMin, setDurationMin] = useState("30");
   const [meetingUrl, setMeetingUrl] = useState("");
