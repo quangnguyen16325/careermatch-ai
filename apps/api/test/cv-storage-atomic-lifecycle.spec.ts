@@ -90,6 +90,46 @@ describe('Private CV Storage Atomic Lifecycle & Concurrency Invariants [CM-044, 
       const writtenKey = mockStorage.write.mock.calls[0][0];
       expect(mockStorage.remove).toHaveBeenCalledWith(writtenKey);
     });
+
+    it('throws ServiceUnavailableException when physical disk storage write encounters IO errors', async () => {
+      const validPdfBuffer = Buffer.from(
+        '%PDF-1.7\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n',
+      );
+      const cvUpload = {
+        originalname: 'Resume.pdf',
+        mimetype: 'application/pdf',
+        buffer: validPdfBuffer,
+        size: validPdfBuffer.length,
+      };
+
+      // Mock storage write IO failure (e.g. disk full, read-only filesystem)
+      mockStorage.write.mockRejectedValueOnce(new Error('ENOSPC: no space left on device'));
+
+      await expect(service.upload(userId, cvUpload)).rejects.toMatchObject({
+        status: 503,
+        response: { code: 'CV_STORAGE_UNAVAILABLE' },
+      });
+    });
+
+    it('throws NotFoundException when candidate user has no registered student profile', async () => {
+      const validPdfBuffer = Buffer.from(
+        '%PDF-1.7\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n',
+      );
+      const cvUpload = {
+        originalname: 'Resume.pdf',
+        mimetype: 'application/pdf',
+        buffer: validPdfBuffer,
+        size: validPdfBuffer.length,
+      };
+
+      // Mock student profile not found
+      mockDb.client.studentProfile.findUnique.mockResolvedValueOnce(null);
+
+      await expect(service.upload(userId, cvUpload)).rejects.toMatchObject({
+        status: 404,
+        response: { code: 'RESOURCE_NOT_FOUND' },
+      });
+    });
   });
 
   describe('Concurrent Deletion vs Active AI Analysis Conflict Protection', () => {
