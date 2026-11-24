@@ -7,34 +7,41 @@ import { PageHeader } from "../../../components/ui/PageHeader";
 import { StatusBadge, type StatusTone } from "../../../components/ui/StatusBadge";
 import { filterAndSortReports } from "../reports/reportAnalytics";
 import type { ReportFilterCriteria, ReportSortOrder } from "../reports/types";
-import type { AdminReport, ReportStatus, ReportTargetType } from "../types";
+import type { AdminReport, ReportStatus } from "../types";
 import { getAdminReports } from "../reports/adminReportsApi";
 import { mapAdminReport } from "../reports/reportMapping";
+import type { AdminReportTargetType } from "../reports/apiTypes";
+import { toAdminReportsQuery } from "../reports/reportQuery";
 
 function ReportManagementPage() {
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadVersion, setReloadVersion] = useState(0);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<ReportStatus | "All statuses">("All statuses");
-  const [targetType, setTargetType] = useState<ReportTargetType | "All types">("All types");
+  const [targetType, setTargetType] = useState<AdminReportTargetType | "All types">("All types");
   const [sortOrder, setSortOrder] = useState<ReportSortOrder>("newest");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = selectedId ? reports.find((report) => report && report.id === selectedId) ?? null : null;
 
   useEffect(() => {
     const controller = new AbortController();
-    void getAdminReports({ page: 1, limit: 100 }, controller.signal).then((page) => {
+    void getAdminReports(toAdminReportsQuery({ page: pageNumber, limit: 20, status, targetType }), controller.signal).then((page) => {
       setReports(page.items.map(mapAdminReport));
+      setTotal(page.total);
+      setTotalPages(page.totalPages);
     }).catch((error: unknown) => {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setLoadError(error instanceof Error ? error.message : "Could not load reports.");
     }).finally(() => setIsLoading(false));
     return () => controller.abort();
-  }, [reloadVersion]);
+  }, [pageNumber, reloadVersion, status, targetType]);
 
-  const filtered = useMemo(() => filterAndSortReports(reports, { query, status, targetType, sortOrder } satisfies ReportFilterCriteria), [query, reports, sortOrder, status, targetType]);
+  const filtered = useMemo(() => filterAndSortReports(reports, { query, sortOrder } satisfies ReportFilterCriteria), [query, reports, sortOrder]);
   const hasFilters = Boolean(query.trim()) || status !== "All statuses" || targetType !== "All types";
 
   function resetFilters() {
@@ -42,6 +49,32 @@ function ReportManagementPage() {
     setStatus("All statuses");
     setTargetType("All types");
     setSortOrder("newest");
+    if (pageNumber !== 1 || status !== "All statuses" || targetType !== "All types") {
+      setIsLoading(true);
+      setLoadError("");
+      setPageNumber(1);
+    }
+  }
+
+  function updateStatus(next: ReportStatus | "All statuses") {
+    setStatus(next);
+    setPageNumber(1);
+    setIsLoading(true);
+    setLoadError("");
+  }
+
+  function updateTargetType(next: AdminReportTargetType | "All types") {
+    setTargetType(next);
+    setPageNumber(1);
+    setIsLoading(true);
+    setLoadError("");
+  }
+
+  function goToPage(next: number) {
+    if (next < 1 || next > totalPages || next === pageNumber) return;
+    setPageNumber(next);
+    setIsLoading(true);
+    setLoadError("");
   }
 
   return (
@@ -49,14 +82,15 @@ function ReportManagementPage() {
       <PageHeader description="Review reports returned by the Admin API. Reporter profiles and target labels are not included in the current response." eyebrow="Trust and safety · Live API" title="Reports" />
       {loadError ? <Card className="flex flex-col gap-3 border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between"><p aria-live="assertive" className="text-sm text-rose-800" role="alert">{loadError}</p><Button onClick={() => { setIsLoading(true); setLoadError(""); setReloadVersion((version) => version + 1); }} size="sm" variant="secondary">Retry loading</Button></Card> : null}
       <Card as="div" padding="sm" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_repeat(3,minmax(8rem,0.55fr))_auto]">
-        <label className="relative block min-w-0"><span className="sr-only">Search loaded reports</span><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" /><input className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => setQuery(event.target.value)} placeholder="Search loaded reports" type="search" value={query} /></label>
-        <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Status</span><select className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => setStatus(event.target.value as ReportStatus | "All statuses")} value={status}>{(["All statuses", "Open", "Reviewing", "Resolved", "Dismissed"] as const).map((item) => <option key={item}>{item}</option>)}</select></label>
-        <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Report type</span><select className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => setTargetType(event.target.value as ReportTargetType | "All types")} value={targetType}>{(["All types", "Job", "Company", "User", "Account"] as const).map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label className="relative block min-w-0"><span className="sr-only">Search current report page</span><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" /><input className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => setQuery(event.target.value)} placeholder="Search this page" type="search" value={query} /></label>
+        <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Status</span><select className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => updateStatus(event.target.value as ReportStatus | "All statuses")} value={status}>{(["All statuses", "Open", "Reviewing", "Resolved", "Dismissed"] as const).map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Report type</span><select className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => updateTargetType(event.target.value as AdminReportTargetType | "All types")} value={targetType}><option value="All types">All types</option><option value="JOB">Job</option><option value="COMPANY">Company</option><option value="USER">User</option></select></label>
         <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Sort by date</span><select className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" onChange={(event) => setSortOrder(event.target.value as ReportSortOrder)} value={sortOrder}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
         <div className="flex items-end"><Button className="w-full sm:w-auto" disabled={!hasFilters && sortOrder === "newest"} icon={<X size={16} aria-hidden="true" />} onClick={resetFilters} variant="secondary">Reset filters</Button></div>
       </Card>
-      <div aria-live="polite" role="status"><h2 className="font-semibold text-slate-950">Community reports</h2><p className="mt-1 text-sm text-slate-500">{isLoading ? "Loading report records..." : `Showing ${filtered.length} of ${reports.length} loaded reports`}</p></div>
-      {isLoading ? <Card aria-live="polite" className="py-12 text-center" role="status"><p className="text-sm text-slate-600">Loading reports...</p></Card> : loadError ? null : !reports.length ? <EmptyReports /> : filtered.length ? <ReportResults onView={(report) => setSelectedId(report.id)} reports={filtered} /> : <Card className="py-12 text-center"><Flag className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No matching reports</h3><p className="mt-2 text-sm text-slate-600">Adjust or reset the search and filters to see reports.</p><Button className="mt-4" disabled={!hasFilters && sortOrder === "newest"} onClick={resetFilters} variant="secondary">Reset filters</Button></Card>}
+      <div aria-live="polite" role="status"><h2 className="font-semibold text-slate-950">Community reports</h2><p className="mt-1 text-sm text-slate-500">{isLoading ? "Loading report records..." : `Showing ${filtered.length} of ${reports.length} reports on page ${pageNumber} (${total} matching reports total)`}</p><p className="mt-1 text-xs text-slate-500">Status and type filters are server-side. Search and date ordering apply to the current page because the API does not expose search or sort parameters.</p></div>
+      {isLoading ? <Card aria-live="polite" className="py-12 text-center" role="status"><p className="text-sm text-slate-600">Loading reports...</p></Card> : loadError ? null : !reports.length ? <EmptyReports /> : filtered.length ? <ReportResults onView={(report) => setSelectedId(report.id)} reports={filtered} /> : <Card className="py-12 text-center"><Flag className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No matching reports on this page</h3><p className="mt-2 text-sm text-slate-600">Adjust the search or reset filters to see reports.</p><Button className="mt-4" disabled={!hasFilters && sortOrder === "newest"} onClick={resetFilters} variant="secondary">Reset filters</Button></Card>}
+      {!isLoading && !loadError && totalPages > 1 ? <nav aria-label="Report pages" className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">Page {pageNumber} of {totalPages}</p><div className="flex gap-2"><Button disabled={pageNumber <= 1} onClick={() => goToPage(pageNumber - 1)} variant="secondary">Previous</Button><Button disabled={pageNumber >= totalPages} onClick={() => goToPage(pageNumber + 1)} variant="secondary">Next</Button></div></nav> : null}
 
       {selected ? <ReportDetailsDialog onClose={() => setSelectedId(null)} report={selected} /> : null}
     </div>
