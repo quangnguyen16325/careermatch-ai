@@ -626,6 +626,14 @@
 .product-scene--story[data-phase="2"] .cv-sheet--back {
   opacity: 0;
 }
+.product-scene--story[data-phase="2"] .cv-sheet--middle {
+  transform: translate3d(0, 3px, -83px) rotateX(10deg) rotateY(18deg)
+    rotateZ(-16deg) scale(0.83);
+}
+.product-scene--story[data-phase="2"] .cv-sheet--back {
+  transform: translate3d(0, 5px, -98px) rotateX(10deg) rotateY(18deg)
+    rotateZ(-16deg) scale(0.83);
+}
 .product-scene--story[data-phase="2"] .scene-skill--one {
   opacity: 0;
   transform: translate3d(-140px, 10px, -20px);

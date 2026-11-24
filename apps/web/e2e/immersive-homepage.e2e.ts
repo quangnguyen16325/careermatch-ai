@@ -27,7 +27,10 @@ test("product homepage preserves working application entry points", async ({
   await expect(
     page.getByText("Illustrative product preview", { exact: false }),
   ).toBeVisible();
-  await page.screenshot({ path: "test-results/product-home-desktop.png" });
+  await page.screenshot({
+    animations: "disabled",
+    path: "test-results/product-home-desktop.png",
+  });
   expect(errors).toEqual([]);
 });
 
@@ -50,7 +53,17 @@ test("desktop scrolling advances the CV, evidence and opportunity chapters", asy
         .getByRole("button", { pressed: true }),
     ).toHaveCount(1);
   }
-  await page.screenshot({ path: "test-results/product-home-story.png" });
+  await expect
+    .poll(() =>
+      scene
+        .locator(".scene-job")
+        .evaluate((element) => getComputedStyle(element).opacity),
+    )
+    .toBe("1");
+  await page.screenshot({
+    animations: "disabled",
+    path: "test-results/product-home-story.png",
+  });
 });
 
 test("preview is keyboard operable and never sends illustrative data to an API", async ({
@@ -152,10 +165,14 @@ test("mobile, tablet and landscape layouts keep controls and entry points availa
     );
     if (viewport.width === 375) {
       await page.screenshot({
+        animations: "disabled",
         path: "test-results/product-home-mobile-story.png",
       });
       await page.goto("/");
-      await page.screenshot({ path: "test-results/product-home-mobile.png" });
+      await page.screenshot({
+        animations: "disabled",
+        path: "test-results/product-home-mobile.png",
+      });
     }
   }
 });
