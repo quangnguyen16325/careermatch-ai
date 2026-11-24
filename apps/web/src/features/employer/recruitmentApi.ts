@@ -2,7 +2,13 @@ import { getWorkspaceAccessToken } from "../auth/workspaceSession";
 import { serializeApplicantApiQuery, type ApplicantApiQuery } from "./applicants/applicantQuery";
 export class RecruitmentApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) { super(message); this.name="RecruitmentApiError"; this.status=status; }
+  readonly code?: string;
+  constructor(status: number, message: string, code?: string) {
+    super(message);
+    this.name = "RecruitmentApiError";
+    this.status = status;
+    this.code = code;
+  }
 }
 export type MatchRecord = {score:number; matchedSkills:unknown; missingSkills:unknown; explanation:string; engineVersion:string; createdAt:string};
 export type ApplicationRecord = {
@@ -21,11 +27,11 @@ export async function recruitmentRequest<T>(path:string, init:RequestInit={}):Pr
  const token=await getWorkspaceAccessToken();
  let response:Response;
  try {response=await fetch(`${(import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/,"")}${path}`,{...init,cache:"no-store",headers:{Authorization:`Bearer ${token}`,...(init.body?{"Content-Type":"application/json"}:{}),...init.headers}});}
- catch(error){if(error instanceof DOMException&&error.name==="AbortError")throw error;throw new RecruitmentApiError(0,"Could not connect. The outcome of a submitted change is unknown; reload before retrying.");}
+ catch(error){if(error instanceof DOMException&&error.name==="AbortError")throw error;throw new RecruitmentApiError(0,"Could not connect. The outcome of a submitted change is unknown; reload before retrying.","NETWORK_ERROR");}
  const payload:unknown=await response.json().catch(()=>null);
  if(!response.ok){const code=payload && typeof payload==="object" && "code" in payload? String(payload.code):"";
  const message=response.status===401?"Sign in to continue.":response.status===403?"You do not have access to this record.":response.status===404?"This record was not found.":response.status===400||response.status===409?`This action could not be completed (${code || "invalid or stale state"}). Reload and review the current state.`:"The service is unavailable. Reload before retrying a change.";
- throw new RecruitmentApiError(response.status,message);}
+ throw new RecruitmentApiError(response.status,message,code || undefined);}
  if(!payload || typeof payload!=="object")throw new RecruitmentApiError(502,"The service returned an invalid response. Reload to confirm any submitted change.");
  return payload as T;
 }
