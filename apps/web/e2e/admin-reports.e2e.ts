@@ -122,7 +122,9 @@ test("Admin reports uses API list/detail/status responses and keeps decisions se
     .getByRole("button", { name: "Set Reviewing", exact: true })
     .click();
   await expect((await patchResponse).ok()).toBe(true);
-  await expect(detail.getByText("Reviewing", { exact: true })).toBeVisible();
+  await expect(
+    detail.getByText("Reviewing", { exact: true }).first(),
+  ).toBeVisible();
   await expect(
     page
       .getByRole("status")
@@ -140,7 +142,6 @@ test("Admin reports sends server filters and pagination and scopes text search t
     targetId: "e8b8b5c2-ec47-40fb-b9fd-57c3b7a4ce62",
     reason: "Duplicate listing",
   };
-  const requests: URL[] = [];
   await loginAsAdmin(page);
   await mockReportsApi(page, async (route) => {
     const url = new URL(route.request().url());
@@ -151,7 +152,6 @@ test("Admin reports sends server filters and pagination and scopes text search t
       await route.fulfill({ status: 404, json: { code: "REPORT_NOT_FOUND" } });
       return;
     }
-    requests.push(url);
     const currentPage = Number(url.searchParams.get("page") ?? 1);
     const filtered =
       url.searchParams.get("status") === "RESOLVED" ||
@@ -175,15 +175,35 @@ test("Admin reports sends server filters and pagination and scopes text search t
 
   await openReports(page);
   await expect(page.getByText(/21 matching reports total/)).toBeVisible();
+  const statusFilterRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      request.method() === "GET" &&
+      url.pathname.endsWith("/admin/reports") &&
+      url.searchParams.get("status") === "REVIEWING"
+    );
+  });
   await page.getByLabel("Status").selectOption("Reviewing");
-  const filteredRequest = requests.at(-1);
-  expect(filteredRequest?.searchParams.get("status")).toBe("REVIEWING");
+  const filteredRequest = await statusFilterRequest;
+  expect(new URL(filteredRequest.url()).searchParams.get("status")).toBe(
+    "REVIEWING",
+  );
   await expect(
     page.getByText("Misleading role details", { exact: true }),
   ).toBeVisible();
 
+  const secondPageRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      request.method() === "GET" &&
+      url.pathname.endsWith("/admin/reports") &&
+      url.searchParams.get("page") === "2"
+    );
+  });
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  expect(requests.at(-1)?.searchParams.get("page")).toBe("2");
+  expect(
+    new URL((await secondPageRequest).url()).searchParams.get("page"),
+  ).toBe("2");
   await expect(
     page.getByText("Duplicate listing", { exact: true }),
   ).toBeVisible();
@@ -194,8 +214,18 @@ test("Admin reports sends server filters and pagination and scopes text search t
     page.getByRole("heading", { name: "No matching reports on this page" }),
   ).toBeVisible();
 
+  const targetTypeRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      request.method() === "GET" &&
+      url.pathname.endsWith("/admin/reports") &&
+      url.searchParams.get("targetType") === "COMPANY"
+    );
+  });
   await page.getByLabel("Report type").selectOption("COMPANY");
-  expect(requests.at(-1)?.searchParams.get("targetType")).toBe("COMPANY");
+  expect(
+    new URL((await targetTypeRequest).url()).searchParams.get("targetType"),
+  ).toBe("COMPANY");
   await expect(
     page.getByRole("heading", { name: "No matching reports on this page" }),
   ).toBeVisible();
