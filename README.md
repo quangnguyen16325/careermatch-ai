@@ -120,3 +120,6 @@ covers all 28 source work packages and 112 tracked Issues. See the
 that still require verification against actual project records.
 
 - [Private CV upload/download/deletion API (CM-045)](docs/cv-storage-api.md)
+
+- [Final report evidence index](docs/demo/report-evidence-index.md) and [three-role demo checklist](docs/demo/final-three-role-checklist.md)
+- [Staging preparation and recovery](docs/staging-operations.md) (public deployment pending)
