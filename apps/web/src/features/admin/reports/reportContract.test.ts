@@ -30,6 +30,7 @@ describe("Admin reports API response contract", () => {
 
   it("accepts the paginated backend response envelope", () => {
     expect(isAdminReportsPage({ items: [report], total: 1, page: 1, limit: 20, totalPages: 1 })).toBe(true);
+    expect(isAdminReportsPage({ items: [], total: 0, page: 1, limit: 20, totalPages: 1 })).toBe(true);
   });
 
   it("rejects inconsistent pagination fields and invalid list items", () => {

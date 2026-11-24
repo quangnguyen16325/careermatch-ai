@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminReportsApiError, getAdminReportDetails, getAdminReports, serializeAdminReportsQuery, updateAdminReportStatus } from "./adminReportsApi";
+import type { AdminReportsQuery } from "./apiTypes";
 
 const auth = vi.hoisted(() => ({ getWorkspaceAccessToken: vi.fn() }));
 vi.mock("../../auth/workspaceSession", () => auth);
@@ -36,6 +37,11 @@ describe("Admin reports API client", () => {
       .toBe("page=2&limit=40&status=REVIEWING&targetType=COMPANY");
   });
 
+  it("does not send frontend-only search or sort fields to the backend", () => {
+    const query = { page: 1, limit: 20, search: "billing", sortBy: "createdAt" } as unknown as AdminReportsQuery;
+    expect(serializeAdminReportsQuery(query)).toBe("page=1&limit=20");
+  });
+
   it("loads paginated reports using bearer authentication", async () => {
     const payload = { items: [report], total: 1, page: 1, limit: 20, totalPages: 1 };
     fetchMock.mockResolvedValue(response(payload));
@@ -55,6 +61,13 @@ describe("Admin reports API client", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("passes cancellation signals through to list requests", async () => {
+    fetchMock.mockResolvedValue(response({ items: [], total: 0, page: 1, limit: 20, totalPages: 1 }));
+    const controller = new AbortController();
+    await getAdminReports({ page: 1, limit: 20 }, controller.signal);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ signal: controller.signal });
+  });
+
   it("patches status and trimmed optional resolution notes", async () => {
     const updated = { ...report, status: "RESOLVED" };
     fetchMock.mockResolvedValue(response(updated));
@@ -70,6 +83,11 @@ describe("Admin reports API client", () => {
 
   it("rejects an unsupported status before making a mutation request", async () => {
     await expect(updateAdminReportStatus(report.id, { status: "PENDING" as "OPEN" })).rejects.toMatchObject({ code: "INVALID_STATUS" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does not send an update when the report ID is malformed", async () => {
+    await expect(updateAdminReportStatus("bad-id", { status: "RESOLVED" })).rejects.toMatchObject({ code: "INVALID_REPORT_ID" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
