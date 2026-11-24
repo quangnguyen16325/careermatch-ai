@@ -13,6 +13,11 @@ import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
 import { BackendApplicantDataSource } from "./applicantDataSource";
+import { getCandidateDetailHref } from "../components/candidateWorkflowLinks";
+import {
+  parseApplicantWorkflowUrlState,
+  serializeApplicantWorkflowUrlState,
+} from "./applicantWorkflowUrlState";
 import {
   filterApplicants,
   paginateApplicants,
@@ -39,7 +44,8 @@ const statuses = [
 ] as const;
 
 function ApplicantRankingPage() {
-  const [jobId,setJobId]=useState(new URLSearchParams(window.location.search).get("jobId") || "");
+  const [initialUrlState] = useState(() => parseApplicantWorkflowUrlState(window.location.search));
+  const [jobId,setJobId]=useState(initialUrlState.jobId);
   const [jobOptions,setJobOptions]=useState<{id:string;title:string}[]>([]);
   const [jobsError,setJobsError]=useState("");
   const [jobsLoading,setJobsLoading]=useState(true);
@@ -56,13 +62,8 @@ function ApplicantRankingPage() {
   const [state, setState] = useState<ApplicantDataState<ApplicantListResult>>({
     status: "loading",
   });
-  const [filters, setFilters] = useState<ApplicantListFilters>({
-    query: "",
-    status: "all",
-    scoreBand: "all",
-    sort: "newest",
-  });
-  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<ApplicantListFilters>(initialUrlState.filters);
+  const [page, setPage] = useState(initialUrlState.page);
   const requestGate = useRef(new LatestRequestGate());
   const activeRequest = useRef<AbortController | null>(null);
 
@@ -147,6 +148,11 @@ function ApplicantRankingPage() {
     setFilters((current) => ({ ...current, ...patch }));
     setPage(1);
   }
+
+  useEffect(() => {
+    const search = serializeApplicantWorkflowUrlState({ jobId, filters, page });
+    window.history.replaceState(null, "", `${window.location.pathname}${search}`);
+  }, [filters, jobId, page]);
 
   useEffect(() => {
     const gate = requestGate.current;
@@ -264,8 +270,9 @@ function ApplicantRankingPage() {
               <input
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
                 onChange={(event) =>
-                  updateFilters({ query: event.target.value })
+                  updateFilters({ query: event.target.value.slice(0, 100) })
                 }
+                maxLength={100}
                 placeholder="Search applicants"
                 type="search"
                 value={filters.query}
@@ -424,7 +431,7 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
         </p>
       </div>
       <div className="shrink-0 text-left sm:text-right">
-        <a className="mb-3 inline-block rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-emerald-800" href={`/candidate-detail-preview.html?applicationId=${encodeURIComponent(applicant.applicationId)}`}>View candidate</a>
+        <a className="mb-3 inline-block rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-emerald-800" href={getCandidateDetailHref(applicant.applicationId, window.location.search)}>View candidate</a>
         <p className="text-xs text-slate-500">Provided match score</p>
         <p
           className="text-xl font-semibold tabular-nums"
