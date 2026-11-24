@@ -30,8 +30,7 @@ work. Correct credentials are required before revealing unverified/suspended sta
 
 Errors use safe codes and no-store headers. Pre-routing JSON/body-size failures
 still use Nest's framework format. Sending refresh credentials or access tokens in
-logs/URLs is not supported. Use localhost consistently rather than mixing it with
-127.0.0.1 for browser cookies.
+logs/URLs is not supported. Use one configured origin consistently rather than mixing hostnames for browser cookies. The selected [local demo](demo/local-domain-demo.md) uses `careermatch.test:8088`.
 
 ## Configuration and storage
 
@@ -61,8 +60,7 @@ unrelated sessions. Login locks User and rechecks credentials/status before
 creating a session. Password reset takes that User lock and revokes every session
 atomically. Future suspension writes must coordinate using the same lock.
 
-Session login/refresh and registration use separate bounded in-process quotas
-(10 per socket address per minute each). Password verification allows two active
+Registration/recovery use separate bounded in-process quotas of 10 per socket address per minute. Login and refresh each have a separate 60-per-minute quota. Password verification allows two active
 jobs per process. Behind Nginx clients share the proxy socket quota; distributed
 limiting and trusted-proxy handling remain production prerequisites. Database
 outages fail closed rather than bypassing session validation.
