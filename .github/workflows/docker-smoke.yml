@@ -88,9 +88,22 @@ jobs:
         run: |
           docker compose up -d --wait --wait-timeout 180
           python3 scripts/smoke-stack.py
+      - name: Verify local demo domains in the real browser
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+          bash -n scripts/demo/*.sh
+          docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --wait --wait-timeout 180
+          python3 scripts/demo/smoke.py
+          DEMO_TEST_DISPOSABLE=1 pnpm --filter web exec node e2e/local-domain.smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-domain-demo-proof
+          path: apps/web/test-results/local-domain-employer.png
+          if-no-files-found: warn
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color --tail=100
       - name: Stop disposable CI stack
         if: always()
-        run: docker compose down --volumes
+        run: docker compose -f docker-compose.yml -f docker-compose.demo.yml down --volumes
