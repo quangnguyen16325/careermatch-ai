@@ -70,6 +70,22 @@ describe("Admin reports API client", () => {
     await expect(getAdminReportDetails(report.id)).rejects.toMatchObject({ status: 404 });
   });
 
+  it.each([
+    [400, "The report update was not accepted. Review the status and notes, then try again."],
+    [401, "Your session has expired. Sign in again to continue."],
+    [403, "You do not have permission to manage reports."],
+    [429, "Too many report requests. Wait a moment and try again."],
+    [500, "Report management is temporarily unavailable. Try again shortly."],
+  ])("maps HTTP %i to a safe retry message", async (status, message) => {
+    fetchMock.mockResolvedValue(response({ message: "internal exception stack" }, status));
+    await expect(getAdminReports({})).rejects.toMatchObject({ status, message, outcomeUnknown: false });
+  });
+
+  it("maps list network failures to a retryable non-mutation error", async () => {
+    fetchMock.mockRejectedValue(new TypeError("network"));
+    await expect(getAdminReports({})).rejects.toMatchObject({ status: null, code: "NETWORK_ERROR", outcomeUnknown: false });
+  });
+
   it("marks mutation network failure as outcome unknown and preserves aborts", async () => {
     fetchMock.mockRejectedValue(new TypeError("network"));
     await expect(updateAdminReportStatus(report.id, { status: "DISMISSED" })).rejects.toMatchObject({ status: null, code: "NETWORK_ERROR", outcomeUnknown: true });

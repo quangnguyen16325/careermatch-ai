@@ -44,16 +44,18 @@ function ReportManagementPage() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    let active = true;
     const controller = new AbortController();
     void getAdminReports(toAdminReportsQuery({ page: pageNumber, limit: 20, status, targetType }), controller.signal).then((page) => {
+      if (!active) return;
       setReports(page.items.map(mapAdminReport));
       setTotal(page.total);
       setTotalPages(page.totalPages);
     }).catch((error: unknown) => {
-      if (error instanceof DOMException && error.name === "AbortError") return;
+      if (!active || (error instanceof DOMException && error.name === "AbortError")) return;
       setLoadError(error instanceof Error ? error.message : "Could not load reports.");
-    }).finally(() => setIsLoading(false));
-    return () => controller.abort();
+    }).finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; controller.abort(); };
   }, [pageNumber, reloadVersion, status, targetType]);
 
   useEffect(() => {
@@ -161,7 +163,7 @@ function ReportManagementPage() {
         <div className="flex items-end"><Button className="w-full sm:w-auto" disabled={!hasFilters && sortOrder === "newest"} icon={<X size={16} aria-hidden="true" />} onClick={resetFilters} variant="secondary">Reset filters</Button></div>
       </Card>
       <div aria-live="polite" role="status"><h2 className="font-semibold text-slate-950">Community reports</h2><p className="mt-1 text-sm text-slate-500">{isLoading ? "Loading report records..." : `Showing ${filtered.length} of ${reports.length} reports on page ${pageNumber} (${total} matching reports total)`}</p><p className="mt-1 text-xs text-slate-500">Status and type filters are server-side. Search and date ordering apply to the current page because the API does not expose search or sort parameters.</p></div>
-      {isLoading ? <Card aria-live="polite" className="py-12 text-center" role="status"><p className="text-sm text-slate-600">Loading reports...</p></Card> : loadError ? null : !reports.length ? <EmptyReports /> : filtered.length ? <ReportResults onView={(report) => openReport(report.id)} reports={filtered} /> : <Card className="py-12 text-center"><Flag className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No matching reports on this page</h3><p className="mt-2 text-sm text-slate-600">Adjust the search or reset filters to see reports.</p><Button className="mt-4" disabled={!hasFilters && sortOrder === "newest"} onClick={resetFilters} variant="secondary">Reset filters</Button></Card>}
+      {isLoading ? <Card aria-live="polite" className="py-12 text-center" role="status"><p className="text-sm text-slate-600">Loading reports...</p></Card> : loadError ? null : !reports.length && !hasFilters ? <EmptyReports /> : filtered.length ? <ReportResults onView={(report) => openReport(report.id)} reports={filtered} /> : <Card className="py-12 text-center"><Flag className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No matching reports on this page</h3><p className="mt-2 text-sm text-slate-600">Adjust the search or reset filters to see reports.</p><Button className="mt-4" disabled={!hasFilters && sortOrder === "newest"} onClick={resetFilters} variant="secondary">Reset filters</Button></Card>}
       {!isLoading && !loadError && totalPages > 1 ? <nav aria-label="Report pages" className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">Page {pageNumber} of {totalPages}</p><div className="flex gap-2"><Button disabled={pageNumber <= 1} onClick={() => goToPage(pageNumber - 1)} variant="secondary">Previous</Button><Button disabled={pageNumber >= totalPages} onClick={() => goToPage(pageNumber + 1)} variant="secondary">Next</Button></div></nav> : null}
 
       {selectedId ? detailLoading ? <ReportDialogState title="Loading report details" onClose={closeReport}><p role="status">Loading report details...</p></ReportDialogState> : detailError ? <ReportDialogState title="Report details unavailable" onClose={closeReport}><p aria-live="assertive" className="text-sm text-rose-700" role="alert">{detailError}</p><div className="mt-5 flex justify-end gap-2"><Button onClick={closeReport} variant="secondary">Close</Button><Button onClick={retryReportDetails} variant="primary">Retry</Button></div></ReportDialogState> : selectedReport ? <ReportDetailsDialog actionError={actionError} clearActionError={() => setActionError("")} onChangeStatus={saveReportStatus} onClose={closeReport} report={selectedReport} /> : null : null}
