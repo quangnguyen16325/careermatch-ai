@@ -1,3 +1,4 @@
+import { BrandLogo } from "../../components/brand/BrandLogo";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, LoaderCircle, LockKeyhole, RefreshCw, ShieldAlert } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -91,7 +92,7 @@ function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProp
       <main aria-busy={isLoading} className="mx-auto w-full max-w-xl">
         <a aria-label="CareerMatch AI home" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="/">
           <ArrowLeft aria-hidden="true" size={16} />
-          CareerMatch AI
+          <BrandLogo compact />
         </a>
         <Card className="text-center" padding="lg" role={isLoading ? "status" : "alert"}>
           <span className={`mx-auto grid size-12 place-items-center rounded-2xl ${isForbidden ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-800"}`}>

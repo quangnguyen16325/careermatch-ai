@@ -1,7 +1,7 @@
+import { BrandLogo } from "../../../components/brand/BrandLogo";
 import {
   BriefcaseBusiness,
   Building2,
-  Sparkles,
   UsersRound,
   TrendingUp,
 } from "lucide-react";
@@ -28,13 +28,8 @@ function EmployerWorkspaceHeader({
           className="flex min-h-11 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
           href="/"
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-400 text-slate-950">
-            <Sparkles size={20} />
-          </span>
           <span>
-            <span className="block font-semibold tracking-tight text-slate-950">
-              CareerMatch AI
-            </span>
+            <BrandLogo compact />
             <span className="block text-xs text-slate-500">
               Employer workspace
             </span>

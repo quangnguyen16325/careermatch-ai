@@ -1,5 +1,6 @@
+import { BrandLogo } from "../../components/brand/BrandLogo";
 import { useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff, LockKeyhole, LoaderCircle } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { AuthApiError, mapAuthApiError } from "./authApi";
@@ -80,8 +81,7 @@ function SignInPage() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.2),transparent_55%)]" />
       <div className="relative w-full max-w-md">
         <a className="mx-auto mb-6 flex w-fit items-center gap-2 text-sm font-bold tracking-tight text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300" href="/">
-          <span className="grid size-9 place-items-center rounded-xl bg-emerald-400 text-slate-950"><LockKeyhole aria-hidden="true" size={18} /></span>
-          CareerMatch AI
+          <BrandLogo inverse />
         </a>
         <Card className="border-white/70 shadow-2xl shadow-black/20" padding="lg">
           <div className="mb-7">

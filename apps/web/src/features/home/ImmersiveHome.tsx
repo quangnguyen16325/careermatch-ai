@@ -1,3 +1,4 @@
+import { BrandLogo } from "../../components/brand/BrandLogo";
 import { useRef, useState } from "react";
 import {
   ArrowDown,
@@ -6,7 +7,6 @@ import {
   Check,
   FileText,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { ProductScene } from "./ProductScene";
 import { previewSteps, type ProductPhase } from "./productSteps";
@@ -54,10 +54,7 @@ export function ImmersiveHome() {
             href="/"
             aria-label="CareerMatch AI home"
           >
-            <span className="product-mark">
-              <Sparkles size={19} strokeWidth={1.8} aria-hidden="true" />
-            </span>
-            CareerMatch <span className="product-brand-ai">AI</span>
+            <BrandLogo />
           </a>
           <nav aria-label="Main navigation">
             <a href="#platform">Platform</a>
@@ -265,9 +262,7 @@ export function ImmersiveHome() {
           </div>
         </section>
         <section className="product-finale">
-          <span className="product-mark product-mark--large">
-            <Sparkles aria-hidden="true" size={33} strokeWidth={1.5} />
-          </span>
+          <BrandLogo symbol className="product-finale-logo" />
           <h2>Make your next move.</h2>
           <p>Start with what makes you, you.</p>
           <div className="product-finale-actions">
@@ -290,7 +285,7 @@ export function ImmersiveHome() {
       </main>
       <footer className="product-footer">
         <a className="product-brand" href="/">
-          CareerMatch AI
+          <BrandLogo compact />
         </a>
         <p>Human potential. Thoughtfully connected.</p>
         <a href="#principle">

@@ -1400,3 +1400,9 @@
 .product-step-control button {
   font-size: 12px;
 }
+
+.product-finale .product-finale-logo {
+  width: 112px;
+  height: 84px;
+  margin-bottom: 24px;
+}

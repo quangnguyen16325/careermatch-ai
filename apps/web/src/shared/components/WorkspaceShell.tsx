@@ -1,3 +1,4 @@
+import { BrandLogo } from "../../components/brand/BrandLogo";
 
 import type { ReactNode } from "react";
 
@@ -20,7 +21,7 @@ function WorkspaceShell({
             href="/"
             className="text-lg font-bold tracking-tight text-blue-900"
           >
-            CareerMatch AI
+            <BrandLogo compact />
           </a>
 
           <span className="text-sm font-medium text-slate-600">

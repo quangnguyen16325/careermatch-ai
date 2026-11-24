@@ -1,3 +1,4 @@
+import { BrandLogo } from "./components/brand/BrandLogo";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
@@ -11,7 +12,7 @@ createRoot(document.getElementById("root")!).render(
           className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4"
         >
           <a className="min-h-11 content-center font-semibold" href="/">
-            CareerMatch AI
+            <BrandLogo compact />
           </a>
           <a className="action-link" href="/student.html">
             My workspace

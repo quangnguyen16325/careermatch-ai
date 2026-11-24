@@ -1,3 +1,4 @@
+import { BrandLogo } from "../../components/brand/BrandLogo";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -63,7 +64,7 @@ export function RegisterPage() {
           className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white"
         >
           <ArrowLeft aria-hidden="true" size={17} />
-          CareerMatch AI
+          <BrandLogo inverse />
         </a>
         <Card padding="lg">
           <h1 className="text-3xl font-semibold text-slate-950">
