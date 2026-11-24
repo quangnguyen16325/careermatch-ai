@@ -15,7 +15,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: careermatch-ci
       LLM_PROVIDER: mock
-      CV_ANALYSIS_WORKER_ENABLED: 'false'
+      CV_ANALYSIS_WORKER_ENABLED: "false"
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -52,7 +52,15 @@ jobs:
       - name: Seed disposable browser fixtures
         run: docker compose exec -T -e NODE_ENV=development -e APP_ENV=development api pnpm exec tsx prisma/seed.ts
       - name: Verify integrated production frontend in Chromium
-        run: E2E_DISPOSABLE=1 pnpm --filter web test:e2e
+        run: |
+          CV_ANALYSIS_WORKER_ENABLED=true docker compose up -d --no-deps --wait api
+          docker compose restart web
+          E2E_DISPOSABLE=1 E2E_ANALYSIS_WORKER_ENABLED=1 pnpm --filter web test:e2e
+      - name: Restore controlled-worker mode for database regressions
+        if: always()
+        run: |
+          CV_ANALYSIS_WORKER_ENABLED=false docker compose up -d --no-deps --wait api
+          docker compose restart web
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

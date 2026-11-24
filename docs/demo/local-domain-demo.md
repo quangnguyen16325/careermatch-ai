@@ -25,7 +25,7 @@ Windows browser: edit `C:\Windows\System32\drivers\etc\hosts` as Administrator. 
 ## URLs
 
 - App: `http://careermatch.test:8088/`.
-- Employer/Admin sign-in: `http://careermatch.test:8088/sign-in.html`.
+- Student/Employer/Admin sign-in: `http://careermatch.test:8088/sign-in.html`.
 - Swagger API: `http://careermatch.test:8088/docs`.
 - Mailpit: `http://mail.careermatch.test:8088/`.
 - AI Swagger: `http://ai.careermatch.test:8088/docs`.
@@ -40,7 +40,7 @@ This uses a separate `careermatch-local-demo` Compose project/volumes and dedica
 scripts/demo/compose.sh exec -T -e NODE_ENV=development -e APP_ENV=development api pnpm exec tsx prisma/seed.ts
 ```
 
-Use the [synthetic demo identities/password](sample-data.md) and [three-role checklist](final-three-role-checklist.md). The current sign-in UI supports Employer/Admin; Student profile/CV/application steps use authenticated Swagger until the Student frontend is integrated. The seed is repeatable via upserts; do not use reset flags or real CVs. Previously modified recruitment states may remain after a demo.
+Use the [synthetic demo identities/password](sample-data.md) and [three-role checklist](final-three-role-checklist.md). The sign-in UI now supports Student, Employer and Admin. Student profile/CV/analysis and public job discovery use the integrated UI in [the Student manual](student-user-manual.md); Student applications and the other unfinished flows still use their APIs. The configured localhost web port is also an exact local-demo session alias; the domain remains the email-link destination. The seed is repeatable via upserts; do not use reset flags or real CVs. Previously modified recruitment states may remain after a demo.
 
 Nginx routes by Host to the app, Mailpit or AI. App/API/Swagger/Socket.IO share the app origin. Unknown hosts return 404. The edge binds to 127.0.0.1 only; this setup is for a browser on the same machine, not LAN/phone access. Browser cookies are host-only and HttpOnly. HTTP requires `AUTH_COOKIE_SECURE=false`, explicitly limited to the demo override. Recovery HTTP links for `careermatch.test` require both `AUTH_LOCAL_DEMO=true` and local Mailpit mode; other HTTP origins/external SMTP remain rejected.
 
