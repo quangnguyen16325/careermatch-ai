@@ -10,7 +10,10 @@ function isCount(value: unknown): value is number {
   return Number.isInteger(value) && Number(value) >= 0;
 }
 
-function hasCounts(value: unknown, keys: readonly string[]): value is UnknownRecord {
+function hasCounts(
+  value: unknown,
+  keys: readonly string[],
+): value is UnknownRecord {
   return isRecord(value) && keys.every((key) => isCount(value[key]));
 }
 
@@ -21,12 +24,12 @@ function isRole(value: unknown): value is AdminDashboardRole {
 function isActivity(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const actor = value.actor;
-  const validActor = actor === null || (
-    isRecord(actor) &&
-    typeof actor.id === "string" &&
-    typeof actor.email === "string" &&
-    isRole(actor.role)
-  );
+  const validActor =
+    actor === null ||
+    (isRecord(actor) &&
+      typeof actor.id === "string" &&
+      typeof actor.email === "string" &&
+      isRole(actor.role));
 
   return (
     typeof value.id === "string" &&
@@ -41,7 +44,9 @@ function isActivity(value: unknown): boolean {
   );
 }
 
-function isAdminDashboardMetrics(value: unknown): value is AdminDashboardMetrics {
+function isAdminDashboardMetrics(
+  value: unknown,
+): value is AdminDashboardMetrics {
   if (!isRecord(value)) return false;
   const users = value.users;
   const companies = value.companies;
@@ -63,7 +68,13 @@ function isAdminDashboardMetrics(value: unknown): value is AdminDashboardMetrics
       "ACCEPTED",
       "REJECTED",
     ]) &&
-    hasCounts(reports, ["total", "open", "reviewing", "resolved", "dismissed"]) &&
+    hasCounts(reports, [
+      "total",
+      "open",
+      "reviewing",
+      "resolved",
+      "dismissed",
+    ]) &&
     Array.isArray(value.recentActivities) &&
     value.recentActivities.every(isActivity)
   );
