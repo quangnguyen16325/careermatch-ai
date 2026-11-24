@@ -1,0 +1,232 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+export class AnalysisFailure extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+const allowedErrors = new Set([
+  'AI_TIMEOUT',
+  'AI_UNAVAILABLE',
+  'AI_INVALID_RESPONSE',
+  'AI_CONFIGURATION_ERROR',
+  'AI_CONSENT_REQUIRED',
+  'AI_RATE_LIMITED',
+  'AI_BUSY',
+  'CV_TEXT_UNREADABLE',
+  'CV_TEXT_TOO_LONG',
+  'CV_DOCUMENT_LIMIT_EXCEEDED',
+  'CV_PARSE_TIMEOUT',
+  'UNSUPPORTED_CV_TYPE',
+  'FILE_TOO_LARGE',
+]);
+const bad = (): never => {
+  throw new AnalysisFailure('AI_INVALID_RESPONSE');
+};
+function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return bad();
+  return value as Record<string, unknown>;
+}
+export interface AnalysisResult {
+  provider: string;
+  model: string;
+  modelVersion: string;
+  promptVersion: string | null;
+  skills: { name: string; confidence: number; evidence: string }[];
+  education: string[];
+  projects: string[];
+  experience: string[];
+  certificates: string[];
+  careerGoal: string | null;
+}
+@Injectable()
+export class CvAnalysisClient {
+  private readonly base: string;
+  constructor(config: ConfigService) {
+    const url = new URL(
+      config.get<string>('AI_SERVICE_URL', 'http://localhost:8001'),
+    );
+    if (
+      !['http:', 'https:'].includes(url.protocol) ||
+      !['ai', 'localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.pathname !== '/'
+    )
+      throw new Error('Invalid AI service origin');
+    this.base = url.origin;
+  }
+  private async call(
+    path: string,
+    body: BodyInit,
+    type: string,
+    limit: number,
+    deadline: number,
+  ) {
+    const signal = AbortSignal.timeout(deadline);
+    try {
+      const response = await fetch(this.base + path, {
+        method: 'POST',
+        body,
+        headers: { 'Content-Type': type },
+        redirect: 'error',
+        signal,
+      });
+      if (!response.body) bad();
+      const reader = response.body!.getReader();
+      const chunks: Uint8Array[] = [];
+      let length = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          length += value.length;
+          if (length > limit) bad();
+          chunks.push(value);
+        }
+      } finally {
+        await reader.cancel().catch(() => {});
+      }
+      let payload: unknown;
+      try {
+        payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      } catch {
+        return bad();
+      }
+      const data = object(payload);
+      if (!response.ok)
+        throw new AnalysisFailure(
+          typeof data.error_code === 'string' &&
+            allowedErrors.has(data.error_code)
+            ? data.error_code
+            : 'AI_UNAVAILABLE',
+        );
+      return data;
+    } catch (error) {
+      if (error instanceof AnalysisFailure) throw error;
+      throw new AnalysisFailure(
+        signal.aborted || (error as Error).name === 'TimeoutError'
+          ? 'AI_TIMEOUT'
+          : 'AI_UNAVAILABLE',
+      );
+    }
+  }
+  async extract(bytes: Buffer, mimeType: string) {
+    const data = await this.call(
+      '/v1/documents/extract',
+      new Uint8Array(bytes),
+      mimeType,
+      512 * 1024,
+      25000,
+    );
+    if (
+      typeof data.text !== 'string' ||
+      !data.text.trim() ||
+      data.text.length > 100000 ||
+      typeof data.parser_version !== 'string' ||
+      !/^[A-Za-z0-9._-]{1,120}$/.test(data.parser_version)
+    )
+      bad();
+    return {
+      text: data.text as string,
+      parserVersion: data.parser_version as string,
+    };
+  }
+  async analyze(
+    text: string,
+    correlationId: string,
+    provider: string,
+    model: string,
+    consent = false,
+  ): Promise<AnalysisResult> {
+    const data = await this.call(
+      '/v1/cv/analyze',
+      JSON.stringify({
+        text,
+        correlation_id: correlationId,
+        expected_provider: provider,
+        expected_model: model,
+        consent_to_external_processing: consent,
+      }),
+      'application/json',
+      256 * 1024,
+      50000,
+    );
+    if (
+      data.provider !== provider ||
+      data.model !== model ||
+      typeof data.model_version !== 'string' ||
+      !/^[A-Za-z0-9._:-]{1,120}$/.test(data.model_version) ||
+      data.correlation_id !== correlationId ||
+      data.error_code != null
+    )
+      bad();
+    if (
+      provider === 'gemini' &&
+      (typeof data.prompt_version !== 'string' ||
+        !/^[A-Za-z0-9._-]{1,120}$/.test(data.prompt_version))
+    )
+      bad();
+    if (!Array.isArray(data.skills) || data.skills.length > 100) bad();
+    const names = new Set<string>();
+    const normalize = (value: string) =>
+      value.toLowerCase().replace(/\s+/g, ' ').trim();
+    const source = normalize(text);
+    const skills = (data.skills as unknown[]).map((value) => {
+      const item = object(value);
+      if (
+        typeof item.name !== 'string' ||
+        !item.name.trim() ||
+        item.name.length > 120 ||
+        typeof item.confidence !== 'number' ||
+        !Number.isFinite(item.confidence) ||
+        item.confidence < 0 ||
+        item.confidence > 1 ||
+        typeof item.evidence !== 'string' ||
+        !item.evidence.trim() ||
+        item.evidence.length > 1000
+      )
+        return bad();
+      const name = normalize(item.name);
+      if (names.has(name) || !source.includes(normalize(item.evidence)))
+        return bad();
+      names.add(name);
+      return { name, confidence: item.confidence, evidence: item.evidence };
+    });
+    const section = (key: string) => {
+      const list = data[key];
+      if (
+        !Array.isArray(list) ||
+        list.length > 20 ||
+        !list.every(
+          (value) =>
+            typeof value === 'string' &&
+            value.length > 0 &&
+            value.length <= 2000,
+        )
+      )
+        return bad();
+      return list as string[];
+    };
+    if (
+      data.career_goal != null &&
+      (typeof data.career_goal !== 'string' || data.career_goal.length > 2000)
+    )
+      bad();
+    return {
+      provider,
+      model,
+      modelVersion: data.model_version as string,
+      promptVersion:
+        provider === 'gemini' ? (data.prompt_version as string) : null,
+      skills,
+      education: section('education'),
+      experience: section('experience'),
+      projects: section('projects'),
+      certificates: section('certificates'),
+      careerGoal: (data.career_goal as string | null) ?? null,
+    };
+  }
+}
