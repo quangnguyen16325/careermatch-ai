@@ -137,3 +137,5 @@ Open `http://careermatch.test:8088`. See [domain setup, synthetic data, verifica
 - [Measurable non-functional requirements and required real-AI evaluation](docs/requirements/non-functional-requirements.md)
 
 - [Real Gemini provider setup and bounded failure handling](docs/ai-provider-integration.md) (live verification requires a private API key)
+
+- [Owned durable CV analysis pipeline and Swagger demo](docs/cv-analysis-pipeline.md)

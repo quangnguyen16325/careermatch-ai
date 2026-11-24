@@ -6,8 +6,7 @@ This document records the frontend/backend integration contracts and distinguish
 implemented modules from proposals. Authentication/session/recovery and
 [Student and Career Profile](student-profile-api.md) routes are implemented.
 [Recruitment](recruitment-api.md) and [notification](notifications.md) delivery
-have their own current contract documents. CV analysis and AI proposal
-sections below remain future work unless their delivery documentation says otherwise.
+have their own current contract documents. [Owned CV analysis](cv-analysis-pipeline.md) is implemented; remaining AI/recommendation proposals require their own delivery and quality evidence.
 Verify implemented routes in Swagger; a contract or wireframe alone does not
 prove feature completion or final scope approval.
 
@@ -207,9 +206,9 @@ Structured sections are stored as validated JSONB by the additive CM-044 migrati
 Certificates remain outside the editable profile contract. These API endpoints
 are implemented; Student UI integration and CM-045 file storage remain separate.
 
-## CV storage — CM-045 implemented; analysis — CM-022 proposed
+## CV storage and owned analysis pipeline — CM-045/105 implemented
 
-CV upload/list/download/delete are implemented as documented in [cv-storage-api.md](cv-storage-api.md). The analysis routes below remain proposed.
+CV upload/list/download/delete are implemented in [cv-storage-api.md](cv-storage-api.md). Owned analysis queue/polling and persistence are implemented in [cv-analysis-pipeline.md](cv-analysis-pipeline.md); real-provider quality evaluation remains separate.
 
 Require ACTIVE STUDENT ownership for every CV operation. Foreign and unknown CV
 IDs both return `404 RESOURCE_NOT_FOUND`. This contract does not grant Employers
@@ -235,7 +234,7 @@ CV metadata is `{ "id": "<uuid>", "originalName": "sample-cv.pdf",
 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
 Do not serialize raw Prisma Cv objects, student IDs, or storage keys.
 
-- `POST /students/me/cvs/:cvId/analyses`: no JSON body; create a queued job and
+- `POST /students/me/cvs/:cvId/analyses`: no body required for mock; Gemini requires `{ "consentToExternalProcessing": true }`. Create a queued job and
   return `202` Analysis shape below with `status: QUEUED`. At most one QUEUED or
   PROCESSING job may exist per CV; competing starts return `409 CV_ANALYSIS_IN_PROGRESS`.
   A finished/failed CV may be analyzed again as a new analysis record.
@@ -252,7 +251,7 @@ Do not serialize raw Prisma Cv objects, student IDs, or storage keys.
   "status": "QUEUED",
   "provider": "mock",
   "model": "mock-keyword",
-  "modelVersion": "mock-keyword-v1",
+  "modelVersion": null,
   "result": null,
   "errorCode": null,
   "createdAt": "2026-11-17T03:00:00.000Z",
@@ -270,8 +269,7 @@ and nullable `careerGoal`. NestJS maps `career_goal` to `careerGoal`.
 AI failures after queue acceptance are persisted as FAILED with `CV_TEXT_UNREADABLE`,
 `AI_TIMEOUT`, `AI_UNAVAILABLE`, or `AI_INVALID_RESPONSE`; the polling GET still returns
 `200` for the resource. Queue unavailability before acceptance returns `503` and
-must not leave a job that the response claims was accepted. Worker retries must
-be bounded and must not create duplicate records or completion notifications.
+must not leave a job that the response claims was accepted. Provider retries are bounded by the adapter; interrupted worker jobs fail without automatic provider replay. Completion/notification writes are fenced and atomic.
 
 ## Existing FastAPI boundary and pending integration
 

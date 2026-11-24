@@ -1,6 +1,6 @@
 # CM-106 Gemini provider boundary
 
-This implements a configurable real-provider **text extraction boundary** and bounded failures. It does not yet establish successful live account access, PDF/DOCX parsing through Nest, durable analysis jobs, profile persistence, semantic ranking or measured real-AI quality. Current demo/CI defaults remain mock. A real API key/model and explicit external-data opt-in are required before a live call.
+This implements a configurable real-provider **text extraction boundary** and bounded failures. It does not yet establish successful live account access, semantic ranking or measured real-AI quality. [CM-105](cv-analysis-pipeline.md) subsequently adds owned PDF/DOCX parsing, durable analysis jobs and result persistence; it does not overwrite confirmed profile fields. Current demo/CI defaults remain mock. A real API key/model and explicit external-data opt-in are required before a live call.
 
 ## Configure the isolated local demo
 
@@ -19,11 +19,11 @@ LLM_MAX_INFLIGHT=2
 LLM_MAX_OUTPUT_TOKENS=4096
 ```
 
-Replace both placeholders before starting. Never commit the key, paste it in chat/screenshots, or put it in a URL. Only `.env*.example` templates belong in Git. Environment variables override env files; remove stale shell overrides if they select another provider. Then run `scripts/demo/compose.sh up -d --build --wait ai`. If an already running domain edge has cached an old AI-container address after recreation, restart only that edge with `scripts/demo/compose.sh restart edge`.
+Replace both placeholders before starting. Never commit the key, paste it in chat/screenshots, or put it in a URL. Only `.env*.example` templates belong in Git. Environment variables override env files; remove stale shell overrides if they select another provider. Then run `scripts/demo/compose.sh up -d --build --wait api ai`. If an already running domain edge has cached an old AI-container address after recreation, restart only that edge with `scripts/demo/compose.sh restart edge`.
 
 The API key is sent only in the `x-goog-api-key` header to the fixed TLS host `generativelanguage.googleapis.com`. Model IDs are restricted to a safe path component; redirects and environment HTTP proxies are not followed. Mock mode never exports text. Unknown provider names fail closed rather than labeling mock results as real.
 
-`LLM_ALLOW_EXTERNAL=true` is an operator opt-in, not per-user consent or anonymization. Use synthetic/anonymized CVs for initial tests. Google free-tier data-use conditions must be checked before sending personal CVs. Basic email/phone masking reduces contacts but names, institutions, identifiers and other personal data may remain. A proper consent/data-minimization flow is still required for the future Nest pipeline.
+`LLM_ALLOW_EXTERNAL=true` is an operator opt-in, not per-user consent or anonymization. Use synthetic/anonymized CVs for initial tests. Google free-tier data-use conditions must be checked before sending personal CVs. Basic email/phone masking reduces contacts but names, institutions, identifiers and other personal data may remain. The [owned pipeline](cv-analysis-pipeline.md) now records per-analysis consent and checks expected provider/model before export; this remains insufficient to declare full anonymization or legal approval for personal-data use.
 
 ## One explicit synthetic live probe
 
@@ -39,7 +39,7 @@ This makes **one** provider call with fixed synthetic text, using the configured
 
 ## Runtime contract
 
-`POST /v1/cv/analyze` accepts `text` (1–100,000 characters, nonblank) and optional bounded correlation ID. Extra fields are rejected; validation errors never echo the CV body. The Gemini adapter sends only contact-minimized text and fixed extraction/schema instructions, no binary CV, account/session IDs, storage key or correlation ID. Document content is user data; no tools, file access, code execution or provider-side action is requested.
+`POST /v1/cv/analyze` accepts `text` (1–100,000 characters, nonblank) and optional bounded correlation ID. Extra fields are rejected; validation errors never echo the CV body. Per-request `consent_to_external_processing=true` is required for Gemini; optional `expected_provider`/`expected_model` are checked before any export. The Nest pipeline sends all three from the durable job snapshot. The Gemini adapter sends only contact-minimized text and fixed extraction/schema instructions, no binary CV, account/session IDs, storage key or correlation ID. Document content is user data; no tools, file access, code execution or provider-side action is requested.
 
 The provider must return one naturally completed (`STOP`) candidate and a version identifier. Output is strictly validated: bounded skill/section collections, strings/confidence ranges, unknown-field rejection, no duplicate canonical skill names. Each skill evidence excerpt must be present in both the original and transmitted text after whitespace/case normalization. Invalid/truncated/safety-blocked/malformed/oversized output is an error, never silently repaired with invented data or a mock fallback. Internal thought parts are not returned. Matching remains the separately labeled unchanged rule-based endpoint; this delivery does not claim AI-powered recommendations.
 
@@ -65,7 +65,7 @@ Errors use safe `error_code`/`message` and no-store; Retry-After appears only wh
 
 Local Ruff and 55 pytest cases passed, including the existing 13 tests and 42 new provider/config/HTTP failure cases. Provider responses in those tests use an injected HTTP transport, not a paid/live model. Runtime image build/health and domain host-routing smoke passed; a separate runtime process confirmed disabled opt-in returns configuration failure without a network call. CI remains deterministic and makes no real-provider calls.
 
-Nest analysis integration must independently enforce owned CV access, parse privately stored bytes, obtain data-use consent, take the same Cv row lock as deletion when queueing, persist model/prompt versions and terminal failures, and expose progress without overwriting confirmed Student skills. Keep #105/#111 and pipeline parent tasks open until their own persistence/real-quality evidence exists. CM-106's code boundary is delivered, but its live account smoke remains pending credentials; do not record live AI as verified yet.
+Nest analysis integration must independently enforce owned CV access, parse privately stored bytes, obtain data-use consent, take the same Cv row lock as deletion when queueing, persist model/prompt versions and terminal failures, and expose progress without overwriting confirmed Student skills. Keep #105/#111 and pipeline parent tasks open until their own persistence/real-quality evidence exists. The owned persistence/queue boundary is now documented in [cv-analysis-pipeline.md](cv-analysis-pipeline.md). CM-106's code boundary is delivered, but its live account smoke remains pending credentials; do not record live AI as verified yet.
 
 PR #158's separate mock/parser changes must be rebased while preserving this explicit provider dispatch and safe error boundary; do not restore the old behavior that ran keyword extraction for an arbitrary provider label.
 
