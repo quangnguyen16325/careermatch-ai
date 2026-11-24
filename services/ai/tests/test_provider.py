@@ -346,3 +346,34 @@ def test_private_validation_does_not_echo_unknown_fields(monkeypatch):
         assert KEY not in response.text and SOURCE not in response.text
         result = client.post("/v1/cv/analyze", json={"text": SOURCE})
         assert result.headers["Cache-Control"] == "no-store"
+
+
+def test_openapi_errors_match_safe_runtime_envelope():
+    with TestClient(app) as client:
+        schema = client.get("/openapi.json").json()
+    for path in ["/v1/cv/analyze", "/v1/matches/calculate"]:
+        response_schema = schema["paths"][path]["post"]["responses"]["422"]["content"][
+            "application/json"
+        ]["schema"]
+        assert response_schema["$ref"].endswith("/ErrorResponse")
+
+
+def test_failed_live_probe_overwrites_stale_success_without_export(tmp_path, monkeypatch, capsys):
+    import sys
+
+    from scripts.check_live_provider import main
+
+    env = tmp_path / "private.env"
+    env.write_text(
+        "LLM_PROVIDER=gemini\nLLM_MODEL=configured-model\nLLM_API_KEY="
+        + KEY
+        + "\nLLM_ALLOW_EXTERNAL=false\n"
+    )
+    output = tmp_path / "report.json"
+    output.write_text('{"passed": true}')
+    monkeypatch.setattr(
+        sys, "argv", ["probe", "--env-file", str(env), "--allow-live", "--output", str(output)]
+    )
+    assert main() == 1
+    assert json.loads(output.read_text())["passed"] is False
+    assert KEY not in output.read_text() + capsys.readouterr().out
