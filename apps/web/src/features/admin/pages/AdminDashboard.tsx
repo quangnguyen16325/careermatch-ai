@@ -22,9 +22,14 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const [retryVersion, setRetryVersion] = useState(0);
 
   useEffect(() => {
-    void getAdminDashboardMetrics()
-      .then((data) => setMetricState({ status: "success", data }))
+    const controller = new AbortController();
+    let active = true;
+    void getAdminDashboardMetrics(controller.signal)
+      .then((data) => {
+        if (active) setMetricState({ status: "success", data });
+      })
       .catch((error: unknown) => {
+        if (!active || (error instanceof DOMException && error.name === "AbortError")) return;
         setMetricState({
           status: "error",
           message: error instanceof Error
@@ -32,6 +37,10 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             : "Could not load platform metrics.",
         });
       });
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [retryVersion]);
 
   return (
@@ -49,7 +58,7 @@ function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       ) : metricState.status === "error" ? (
         <Card aria-label="Platform statistics" className="flex flex-col gap-3 border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p role="alert" className="text-sm text-rose-800">Platform metrics could not be loaded: {metricState.message}</p>
-          <button className="min-h-10 rounded-lg border border-rose-300 px-3 text-sm font-semibold text-rose-900 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700" onClick={() => setRetryVersion((version) => version + 1)} type="button">Retry</button>
+          <button className="min-h-10 rounded-lg border border-rose-300 px-3 text-sm font-semibold text-rose-900 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700" onClick={() => { setMetricState({ status: "loading" }); setRetryVersion((version) => version + 1); }} type="button">Retry</button>
         </Card>
       ) : (
         <section aria-label="Platform statistics" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
