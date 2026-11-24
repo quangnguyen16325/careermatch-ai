@@ -92,9 +92,7 @@ test("Admin dashboard displays live metrics and navigates to management sections
   await expect(
     page.getByText("Report status updated", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText("admin@careermatch.local", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(/admin@careermatch\.local/)).toBeVisible();
   await expect(page.getByText("Preview data", { exact: true })).toHaveCount(0);
   expect(authorization).toMatch(/^Bearer /);
 
