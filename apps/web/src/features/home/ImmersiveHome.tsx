@@ -13,14 +13,14 @@ import { previewSteps, type ProductPhase } from "./productSteps";
 import { useProductMotion } from "./useProductMotion";
 import "./home.css";
 const roles = [
-  {
-    number: "01",
-    title: "For students",
-    copy: "Make your experience easier to understand. Build your profile, analyze a CV and explore where your skills could take you.",
-    href: "/student.html",
-    action: "Open Student workspace",
-    detail: "Your profile. Your next chapter.",
-  },
+{
+  number: "01",
+  title: "For students",
+  copy: "Make your experience easier to understand. Build your profile, analyze a CV and explore where your skills could take you.",
+  href: "/sign-in.html?workspace=student",
+  action: "Sign in to Student workspace",
+  detail: "Your profile. Your next chapter.",
+},
   {
     number: "02",
     title: "For employers",
@@ -82,13 +82,13 @@ export function ImmersiveHome() {
               could take you.
             </p>
             <div className="product-hero-actions">
-              <a
-                className="product-button product-button--primary"
-                href="/student.html"
-              >
-                Build your profile
-                <ArrowRight aria-hidden="true" size={17} />
-              </a>
+            <a
+              className="product-button product-button--primary"
+              href="/sign-in.html?workspace=student"
+            >
+              Build your profile
+              <ArrowRight aria-hidden="true" size={17} />
+            </a>
               <a className="product-text-link" href="/jobs.html">
                 Browse jobs
                 <ArrowUpRight aria-hidden="true" size={17} />
@@ -273,13 +273,13 @@ export function ImmersiveHome() {
               Create an account
               <ArrowRight aria-hidden="true" size={17} />
             </a>
-            <a
+              <a
               className="product-button product-button--secondary"
-              href="/employer.html"
+              href="/sign-in.html?workspace=employer"
             >
               Post a role
               <ArrowUpRight aria-hidden="true" size={17} />
-            </a>
+            </a>  
           </div>
         </section>
       </main>
