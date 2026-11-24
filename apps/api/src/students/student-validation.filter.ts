@@ -26,6 +26,9 @@ export class StudentValidationFilter implements ExceptionFilter {
       UNSUPPORTED_CV_TYPE: 'Provide a valid PDF or DOCX file.',
       CV_STORAGE_UNAVAILABLE:
         'CV storage is temporarily unavailable. Try again.',
+      AI_CONFIGURATION_ERROR: 'AI configuration is not ready.',
+      AI_CONSENT_REQUIRED:
+        'Explicit consent is required before external AI processing.',
       CV_ANALYSIS_IN_PROGRESS:
         'Wait for the active analysis to finish before deleting this CV.',
       AUTHENTICATION_REQUIRED: 'A valid session is required.',

@@ -244,11 +244,20 @@ model CvAnalysis {
   provider     String
   model        String
   modelVersion String?
+  promptVersion String?
+  parserVersion String?
+  requestedAt DateTime?
+  externalConsentAt DateTime?
+  startedAt DateTime?
+  leaseExpiresAt DateTime?
+  processingToken String? @db.Uuid
   summary      Json?
   errorCode    String?
   skills       CvExtractedSkill[]
   completedAt  DateTime?
   createdAt    DateTime           @default(now())
+
+  @@index([status, requestedAt])
 }
 
 model CvExtractedSkill {
