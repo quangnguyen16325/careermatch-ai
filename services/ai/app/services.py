@@ -30,12 +30,11 @@ def normalize_skill(skill: str) -> str:
 def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> CvAnalysisResponse:
     if provider != "mock":
         raise ValueError("Mock extraction requires the explicit mock provider")
-    normalized_text = text.lower()
-    skills = [
-        SkillEvidence(name=skill, confidence=0.9, evidence=f"Found '{skill}' in CV text")
-        for skill in sorted(KNOWN_SKILLS)
-        if skill in normalized_text
-    ]
+    skills = []
+    for skill in sorted(KNOWN_SKILLS):
+        evidence = re.search(re.escape(skill), text, flags=re.IGNORECASE)
+        if evidence:
+            skills.append(SkillEvidence(name=skill, confidence=0.9, evidence=evidence.group(0)))
     return CvAnalysisResponse(
         skills=skills,
         provider=provider,
