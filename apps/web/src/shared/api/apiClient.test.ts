@@ -67,16 +67,106 @@ describe("Shared API Client", () => {
       id: "profile-1",
     });
 
-    expect(fetcher).toHaveBeenCalledWith(
-      "/api/v1/students/me/profile",
-      expect.objectContaining({
-        method: "GET",
-        cache: "no-store",
-        headers: expect.objectContaining({
-          Authorization: "Bearer test-token",
-        }),
-      }),
+    expect(sessionMock).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    const [url, options] = fetcher.mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+
+    expect(url).toBe(
+      "http://localhost:3000/api/v1/students/me/profile",
     );
+
+    expect(options.method).toBe("GET");
+    expect(options.cache).toBe("no-store");
+
+    const headers = new Headers(options.headers);
+
+    expect(headers.get("Authorization")).toBe(
+      "Bearer test-token",
+    );
+
+    expect(headers.get("Accept")).toBe(
+      "application/json",
+    );
+  });
+
+  it("uses the provided accessToken without resolving workspace session again", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      jsonResponse({ id: "company-1" }),
+    );
+
+    const result = await apiClient.request(
+      "GET",
+      "/companies/my",
+      {
+        accessToken: "employer-token",
+        fetcher,
+      },
+    );
+
+    expect(result).toEqual({
+      id: "company-1",
+    });
+
+    expect(sessionMock).not.toHaveBeenCalled();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    const [url, options] = fetcher.mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+
+    expect(url).toBe(
+      "http://localhost:3000/api/v1/companies/my",
+    );
+
+    expect(options.method).toBe("GET");
+
+    const headers = new Headers(options.headers);
+
+    expect(headers.get("Authorization")).toBe(
+      "Bearer employer-token",
+    );
+  });
+
+  it("uses the provided accessToken for POST without resolving session again", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      jsonResponse({ id: "company-1" }, 201),
+    );
+
+    const payload = {
+      name: "CareerMatch Labs",
+    };
+
+    await apiClient.request(
+      "POST",
+      "/companies",
+      {
+        accessToken: "employer-token",
+        body: payload,
+        fetcher,
+      },
+    );
+
+    expect(sessionMock).not.toHaveBeenCalled();
+
+    const [, options] = fetcher.mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+
+    expect(options.method).toBe("POST");
+
+    expect(JSON.parse(String(options.body))).toEqual(
+      payload,
+    );
+
+    expect(
+      new Headers(options.headers).get("Authorization"),
+    ).toBe("Bearer employer-token");
   });
 
   it("sends JSON body with POST", async () => {
@@ -104,9 +194,15 @@ describe("Shared API Client", () => {
       fullName: "Student Test",
     });
 
-    expect(
-      new Headers(options.headers).get("Content-Type"),
-    ).toBe("application/json");
+    const headers = new Headers(options.headers);
+
+    expect(headers.get("Content-Type")).toBe(
+      "application/json",
+    );
+
+    expect(headers.get("Authorization")).toBe(
+      "Bearer test-token",
+    );
   });
 
   it.each(["PUT", "PATCH", "DELETE"] as const)(
@@ -117,11 +213,25 @@ describe("Shared API Client", () => {
       );
 
       if (method === "PUT") {
-        await apiClient.put("/test", {}, undefined, fetcher);
+        await apiClient.put(
+          "/test",
+          {},
+          undefined,
+          fetcher,
+        );
       } else if (method === "PATCH") {
-        await apiClient.patch("/test", {}, undefined, fetcher);
+        await apiClient.patch(
+          "/test",
+          {},
+          undefined,
+          fetcher,
+        );
       } else {
-        await apiClient.delete("/test", undefined, fetcher);
+        await apiClient.delete(
+          "/test",
+          undefined,
+          fetcher,
+        );
       }
 
       expect(fetcher.mock.calls[0]?.[1]?.method).toBe(
@@ -157,9 +267,13 @@ describe("Shared API Client", () => {
 
     expect(options.body).toBe(formData);
 
-    expect(
-      new Headers(options.headers).has("Content-Type"),
-    ).toBe(false);
+    const headers = new Headers(options.headers);
+
+    expect(headers.has("Content-Type")).toBe(false);
+
+    expect(headers.get("Authorization")).toBe(
+      "Bearer test-token",
+    );
   });
 
   it("handles 204 responses", async () => {
@@ -219,6 +333,31 @@ describe("Shared API Client", () => {
       status: 401,
     });
 
+    expect(clearSessionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears session after a 401 response when using a provided token", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      jsonResponse(
+        { code: "AUTHENTICATION_REQUIRED" },
+        401,
+      ),
+    );
+
+    await expect(
+      apiClient.request(
+        "GET",
+        "/companies/my",
+        {
+          accessToken: "employer-token",
+          fetcher,
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(sessionMock).not.toHaveBeenCalled();
     expect(clearSessionMock).toHaveBeenCalledTimes(1);
   });
 
