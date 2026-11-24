@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, unlink } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { SignJWT, decodeJwt } from 'jose';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -229,6 +229,101 @@ try {
     await sessions.login({ email: owner.email, password: 'AccessFixture123!' })
   ).accessToken;
 
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([pdf], { type: 'application/pdf' }),
+    'access-fixture.pdf',
+  );
+  const uploaded = await fetch(base + '/students/me/cvs', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + owner.token },
+    body: form,
+  });
+  assert.equal(uploaded.status, 201);
+  const cv = await uploaded.json();
+  uploadedId = cv.id;
+  assert.equal(cv.storageKey, undefined);
+  const cvPath = '/students/me/cvs/' + cv.id;
+  for (const [name, token, status, code] of [
+    ['anonymous', null, 401, 'AUTHENTICATION_REQUIRED'],
+    ['expired JWT', expired, 401, 'AUTHENTICATION_REQUIRED'],
+    ['another Student', other.token, 404, 'RESOURCE_NOT_FOUND'],
+    ['Employer', employer.token, 403, 'FORBIDDEN'],
+    ['Admin', admin.token, 403, 'FORBIDDEN'],
+  ]) {
+    await check(
+      name + ' cannot download owned CV',
+      token,
+      cvPath + '/download',
+      status,
+      { code },
+    );
+    await check(name + ' cannot delete owned CV', token, cvPath, status, {
+      method: 'DELETE',
+      code,
+    });
+  }
+  await check(
+    'unknown CV matches cross-owner rejection',
+    other.token,
+    '/students/me/cvs/' + randomUUID() + '/download',
+    404,
+    { code: 'RESOURCE_NOT_FOUND' },
+  );
+  const foreignList = await check(
+    'another Student sees empty own CV list',
+    other.token,
+    '/students/me/cvs',
+    200,
+  );
+  assert.equal(foreignList.total, 0);
+  const raw = await db.cv.findUniqueOrThrow({ where: { id: cv.id } });
+  const auditCount = await db.auditLog.count({ where: { entityId: cv.id } });
+  await db.user.update({
+    where: { id: owner.id },
+    data: { status: 'SUSPENDED' },
+  });
+  await check(
+    'suspension blocks CV download immediately',
+    owner.token,
+    cvPath + '/download',
+    403,
+    { code: 'ACCOUNT_SUSPENDED' },
+  );
+  await db.user.update({ where: { id: owner.id }, data: { status: 'ACTIVE' } });
+  assert.equal(
+    await db.auditLog.count({ where: { entityId: cv.id } }),
+    auditCount,
+  );
+  assert.deepEqual(
+    await db.cv.findUniqueOrThrow({ where: { id: cv.id } }),
+    raw,
+  );
+  const download = await fetch(base + cvPath + '/download', {
+    headers: { Authorization: 'Bearer ' + owner.token },
+  });
+  assert.equal(download.status, 200);
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
+  assert.equal(download.headers.get('cache-control'), 'no-store');
+  results.push({
+    case: 'denied operations preserve CV bytes and metadata',
+    expectedStatus: 200,
+    actualStatus: 200,
+    passed: true,
+  });
+  await check('owner deletes own CV', owner.token, cvPath, 204, {
+    method: 'DELETE',
+  });
+  await check(
+    'deleted CV no longer downloadable',
+    owner.token,
+    cvPath + '/download',
+    404,
+    { code: 'RESOURCE_NOT_FOUND' },
+  );
+  assert.equal(await db.cv.count({ where: { id: cv.id } }), 0);
+
   const report = {
     task: 'CM-046',
     executedAt: new Date().toISOString(),
@@ -247,6 +342,13 @@ try {
     `PASS: ${results.length} private-access cases; redacted evidence: ${reportPath}`,
   );
 } finally {
+  if (uploadedId) {
+    const remaining = await db.cv.findUnique({ where: { id: uploadedId } });
+    if (remaining)
+      await unlink(
+        join(process.env.CV_STORAGE_PATH, remaining.storageKey),
+      ).catch(() => {});
+  }
   const ids = users.map((user) => user.id);
   await db.auditLog.deleteMany({ where: { actorId: { in: ids } } });
   await db.user.deleteMany({ where: { id: { in: ids } } });
