@@ -26,12 +26,17 @@ describe("dashboard activity presentation", () => {
   });
 
   it("handles nullable audit actor and entity references", () => {
-    expect(mapDashboardActivities([{ ...activity, actor: null, actorId: null, entityId: null }])[0]?.detail)
-      .toBe("Report · Actor unavailable");
+    expect(
+      mapDashboardActivities([
+        { ...activity, actor: null, actorId: null, entityId: null },
+      ])[0]?.detail,
+    ).toBe("Report · Actor unavailable");
   });
 
   it("keeps unknown backend action names visible without inventing an event", () => {
-    expect(mapDashboardActivities([{ ...activity, action: "UNKNOWN_EVENT_TYPE" }])[0]?.title)
-      .toBe("Unknown Event Type");
+    expect(
+      mapDashboardActivities([{ ...activity, action: "UNKNOWN_EVENT_TYPE" }])[0]
+        ?.title,
+    ).toBe("Unknown Event Type");
   });
 });

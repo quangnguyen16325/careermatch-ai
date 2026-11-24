@@ -56,12 +56,20 @@ describe("Admin dashboard API contract", () => {
   });
 
   it("rejects missing, negative, fractional, or malformed metric values", () => {
-    expect(isAdminDashboardMetrics({ ...metrics, users: undefined })).toBe(false);
+    expect(isAdminDashboardMetrics({ ...metrics, users: undefined })).toBe(
+      false,
+    );
     expect(
-      isAdminDashboardMetrics({ ...metrics, reports: { ...metrics.reports, open: -1 } }),
+      isAdminDashboardMetrics({
+        ...metrics,
+        reports: { ...metrics.reports, open: -1 },
+      }),
     ).toBe(false);
     expect(
-      isAdminDashboardMetrics({ ...metrics, jobs: { ...metrics.jobs, total: 1.5 } }),
+      isAdminDashboardMetrics({
+        ...metrics,
+        jobs: { ...metrics.jobs, total: 1.5 },
+      }),
     ).toBe(false);
     expect(
       isAdminDashboardMetrics({
@@ -82,8 +90,22 @@ describe("Admin dashboard API contract", () => {
       createdAt: "2026-11-24T12:00:00.000Z",
       actor: null,
     };
-    expect(isAdminDashboardMetrics({ ...metrics, recentActivities: [activity] })).toBe(true);
-    expect(isAdminDashboardMetrics({ ...metrics, recentActivities: [{ ...activity, metadata: undefined }] })).toBe(false);
-    expect(isAdminDashboardMetrics({ ...metrics, recentActivities: [{ ...activity, actor: { id: "x", email: "a@b.test", role: "OWNER" } }] })).toBe(false);
+    expect(
+      isAdminDashboardMetrics({ ...metrics, recentActivities: [activity] }),
+    ).toBe(true);
+    expect(
+      isAdminDashboardMetrics({
+        ...metrics,
+        recentActivities: [{ ...activity, metadata: undefined }],
+      }),
+    ).toBe(false);
+    expect(
+      isAdminDashboardMetrics({
+        ...metrics,
+        recentActivities: [
+          { ...activity, actor: { id: "x", email: "a@b.test", role: "OWNER" } },
+        ],
+      }),
+    ).toBe(false);
   });
 });

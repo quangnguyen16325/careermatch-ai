@@ -14,11 +14,22 @@ const knownActionLabels: Record<string, string> = {
 };
 
 function humanizeAction(action: string): string {
-  return knownActionLabels[action] ?? action.split("_").filter(Boolean).map((part) => part[0] + part.slice(1).toLowerCase()).join(" ");
+  return (
+    knownActionLabels[action] ??
+    action
+      .split("_")
+      .filter(Boolean)
+      .map((part) => part[0] + part.slice(1).toLowerCase())
+      .join(" ")
+  );
 }
 
-function mapDashboardActivity(activity: AdminDashboardActivity): DashboardActivityRow {
-  const entity = activity.entityId ? `${activity.entity} ${activity.entityId}` : activity.entity;
+function mapDashboardActivity(
+  activity: AdminDashboardActivity,
+): DashboardActivityRow {
+  const entity = activity.entityId
+    ? `${activity.entity} ${activity.entityId}`
+    : activity.entity;
   const actor = activity.actor?.email ?? "Actor unavailable";
   return {
     id: activity.id,
@@ -28,7 +39,9 @@ function mapDashboardActivity(activity: AdminDashboardActivity): DashboardActivi
   };
 }
 
-function mapDashboardActivities(activities: AdminDashboardActivity[]): DashboardActivityRow[] {
+function mapDashboardActivities(
+  activities: AdminDashboardActivity[],
+): DashboardActivityRow[] {
   return activities.map(mapDashboardActivity);
 }
 
