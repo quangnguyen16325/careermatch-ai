@@ -1,4 +1,3 @@
-
 import {
   getWorkspaceAccess,
   clearWorkspaceSession,
@@ -7,10 +6,7 @@ import {
 import { getApiUrl } from "./apiConfig";
 import { ApiError, normalizeApiFailure } from "./apiError";
 
-import type {
-  ApiHttpMethod,
-  ApiRequestOptions,
-} from "./apiTypes";
+import type { ApiHttpMethod, ApiRequestOptions } from "./apiTypes";
 
 type Fetcher = typeof fetch;
 
@@ -19,15 +15,12 @@ type ApiClientRequestOptions = Omit<ApiRequestOptions, "method"> & {
   fetcher?: Fetcher;
 };
 
-async function readResponseBody(
-  response: Response,
-): Promise<unknown> {
+async function readResponseBody(response: Response): Promise<unknown> {
   if (response.status === 204) {
     return null;
   }
 
-  const contentType =
-    response.headers.get("content-type") ?? "";
+  const contentType = response.headers.get("content-type") ?? "";
 
   if (contentType.includes("application/json")) {
     try {
@@ -44,11 +37,7 @@ function getSessionError(
   status: "unauthenticated" | "forbidden" | "unavailable",
 ): ApiError {
   const statusCode =
-    status === "unauthenticated"
-      ? 401
-      : status === "forbidden"
-        ? 403
-        : 503;
+    status === "unauthenticated" ? 401 : status === "forbidden" ? 403 : 503;
 
   return new ApiError(
     normalizeApiFailure(statusCode, {
@@ -68,13 +57,7 @@ async function request<T>(
   fetcher: Fetcher = fetch,
   providedAccessToken?: string,
 ): Promise<T> {
-  const {
-    method = "GET",
-    body,
-    headers,
-    signal,
-    cache = "no-store",
-  } = options;
+  const { method = "GET", body, headers, signal, cache = "no-store" } = options;
 
   let accessToken = providedAccessToken;
 
@@ -83,6 +66,8 @@ async function request<T>(
     const session = await getWorkspaceAccess();
 
     if (session.status !== "authenticated") {
+      if (session.status === "unauthenticated" && typeof window !== "undefined")
+        window.dispatchEvent(new CustomEvent("workspace:session-expired"));
       throw getSessionError(session.status);
     }
 
@@ -91,10 +76,7 @@ async function request<T>(
 
   const requestHeaders = new Headers(headers);
 
-  requestHeaders.set(
-    "Authorization",
-    `Bearer ${accessToken}`,
-  );
+  requestHeaders.set("Authorization", `Bearer ${accessToken}`);
 
   requestHeaders.set("Accept", "application/json");
 
@@ -104,10 +86,7 @@ async function request<T>(
     // Browser tự thiết lập multipart boundary.
     requestBody = body;
   } else if (body !== undefined) {
-    requestHeaders.set(
-      "Content-Type",
-      "application/json",
-    );
+    requestHeaders.set("Content-Type", "application/json");
 
     requestBody = JSON.stringify(body);
   }
@@ -123,10 +102,7 @@ async function request<T>(
       cache,
     });
   } catch (error) {
-    if (
-      error instanceof DOMException &&
-      error.name === "AbortError"
-    ) {
+    if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
     }
 
@@ -143,12 +119,11 @@ async function request<T>(
   if (!response.ok) {
     if (response.status === 401) {
       clearWorkspaceSession();
+      if (typeof window !== "undefined")
+        window.dispatchEvent(new CustomEvent("workspace:session-expired"));
     }
 
-    const failure = normalizeApiFailure(
-      response.status,
-      responseBody,
-    );
+    const failure = normalizeApiFailure(response.status, responseBody);
 
     const requestId = response.headers.get("X-Request-Id");
 
@@ -169,6 +144,8 @@ async function requestBlob(
   const session = await getWorkspaceAccess();
 
   if (session.status !== "authenticated") {
+    if (session.status === "unauthenticated" && typeof window !== "undefined")
+      window.dispatchEvent(new CustomEvent("workspace:session-expired"));
     throw getSessionError(session.status);
   }
 
@@ -184,10 +161,7 @@ async function requestBlob(
       signal,
     });
   } catch (error) {
-    if (
-      error instanceof DOMException &&
-      error.name === "AbortError"
-    ) {
+    if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
     }
 
@@ -201,6 +175,8 @@ async function requestBlob(
   if (!response.ok) {
     if (response.status === 401) {
       clearWorkspaceSession();
+      if (typeof window !== "undefined")
+        window.dispatchEvent(new CustomEvent("workspace:session-expired"));
     }
 
     let body: unknown = null;
@@ -211,9 +187,7 @@ async function requestBlob(
       body = null;
     }
 
-    throw new ApiError(
-      normalizeApiFailure(response.status, body),
-    );
+    throw new ApiError(normalizeApiFailure(response.status, body));
   }
 
   return response.blob();
@@ -225,11 +199,7 @@ const apiClient = {
     endpoint: string,
     options: ApiClientRequestOptions = {},
   ) {
-    const {
-      accessToken,
-      fetcher: customFetcher,
-      ...requestOptions
-    } = options;
+    const { accessToken, fetcher: customFetcher, ...requestOptions } = options;
 
     return request<T>(
       endpoint,
@@ -242,11 +212,7 @@ const apiClient = {
     );
   },
 
-  getBlob(
-    endpoint: string,
-    signal?: AbortSignal,
-    fetcher?: Fetcher,
-  ) {
+  getBlob(endpoint: string, signal?: AbortSignal, fetcher?: Fetcher) {
     return requestBlob(endpoint, signal, fetcher);
   },
 
@@ -255,11 +221,7 @@ const apiClient = {
     options?: Omit<ApiRequestOptions, "method" | "body">,
     fetcher?: Fetcher,
   ) {
-    return request<T>(
-      endpoint,
-      { ...options, method: "GET" },
-      fetcher,
-    );
+    return request<T>(endpoint, { ...options, method: "GET" }, fetcher);
   },
 
   post<T>(
@@ -268,11 +230,7 @@ const apiClient = {
     options?: Omit<ApiRequestOptions, "method" | "body">,
     fetcher?: Fetcher,
   ) {
-    return request<T>(
-      endpoint,
-      { ...options, method: "POST", body },
-      fetcher,
-    );
+    return request<T>(endpoint, { ...options, method: "POST", body }, fetcher);
   },
 
   put<T>(
@@ -281,11 +239,7 @@ const apiClient = {
     options?: Omit<ApiRequestOptions, "method" | "body">,
     fetcher?: Fetcher,
   ) {
-    return request<T>(
-      endpoint,
-      { ...options, method: "PUT", body },
-      fetcher,
-    );
+    return request<T>(endpoint, { ...options, method: "PUT", body }, fetcher);
   },
 
   patch<T>(
@@ -294,11 +248,7 @@ const apiClient = {
     options?: Omit<ApiRequestOptions, "method" | "body">,
     fetcher?: Fetcher,
   ) {
-    return request<T>(
-      endpoint,
-      { ...options, method: "PATCH", body },
-      fetcher,
-    );
+    return request<T>(endpoint, { ...options, method: "PATCH", body }, fetcher);
   },
 
   delete<T>(
@@ -306,16 +256,8 @@ const apiClient = {
     options?: Omit<ApiRequestOptions, "method" | "body">,
     fetcher?: Fetcher,
   ) {
-    return request<T>(
-      endpoint,
-      { ...options, method: "DELETE" },
-      fetcher,
-    );
+    return request<T>(endpoint, { ...options, method: "DELETE" }, fetcher);
   },
 };
 
-export {
-  apiClient,
-  request,
-  requestBlob,
-};
+export { apiClient, request, requestBlob };

@@ -1,16 +1,7 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-
-import {
-  apiClient,
-} from "./apiClient";
+import { apiClient } from "./apiClient";
+import { getApiUrl } from "./apiConfig";
 
 import {
   getWorkspaceAccess,
@@ -25,10 +16,7 @@ vi.mock("../../features/auth/workspaceSession", () => ({
 const sessionMock = vi.mocked(getWorkspaceAccess);
 const clearSessionMock = vi.mocked(clearWorkspaceSession);
 
-function jsonResponse(
-  body: unknown,
-  status = 200,
-) {
+function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -53,9 +41,9 @@ describe("Shared API Client", () => {
   });
 
   it("sends GET with Bearer authentication", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      jsonResponse({ id: "profile-1" }),
-    );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ id: "profile-1" }));
 
     const result = await apiClient.get(
       "/students/me/profile",
@@ -70,42 +58,29 @@ describe("Shared API Client", () => {
     expect(sessionMock).toHaveBeenCalledTimes(1);
     expect(fetcher).toHaveBeenCalledTimes(1);
 
-    const [url, options] = fetcher.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
+    const [url, options] = fetcher.mock.calls[0] as [string, RequestInit];
 
-    expect(url).toBe(
-      "http://localhost:3000/api/v1/students/me/profile",
-    );
+    expect(url).toBe(getApiUrl("/students/me/profile"));
 
     expect(options.method).toBe("GET");
     expect(options.cache).toBe("no-store");
 
     const headers = new Headers(options.headers);
 
-    expect(headers.get("Authorization")).toBe(
-      "Bearer test-token",
-    );
+    expect(headers.get("Authorization")).toBe("Bearer test-token");
 
-    expect(headers.get("Accept")).toBe(
-      "application/json",
-    );
+    expect(headers.get("Accept")).toBe("application/json");
   });
 
   it("uses the provided accessToken without resolving workspace session again", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      jsonResponse({ id: "company-1" }),
-    );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ id: "company-1" }));
 
-    const result = await apiClient.request(
-      "GET",
-      "/companies/my",
-      {
-        accessToken: "employer-token",
-        fetcher,
-      },
-    );
+    const result = await apiClient.request("GET", "/companies/my", {
+      accessToken: "employer-token",
+      fetcher,
+    });
 
     expect(result).toEqual({
       id: "company-1",
@@ -114,65 +89,49 @@ describe("Shared API Client", () => {
     expect(sessionMock).not.toHaveBeenCalled();
     expect(fetcher).toHaveBeenCalledTimes(1);
 
-    const [url, options] = fetcher.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
+    const [url, options] = fetcher.mock.calls[0] as [string, RequestInit];
 
-    expect(url).toBe(
-      "http://localhost:3000/api/v1/companies/my",
-    );
+    expect(url).toBe(getApiUrl("/companies/my"));
 
     expect(options.method).toBe("GET");
 
     const headers = new Headers(options.headers);
 
-    expect(headers.get("Authorization")).toBe(
-      "Bearer employer-token",
-    );
+    expect(headers.get("Authorization")).toBe("Bearer employer-token");
   });
 
   it("uses the provided accessToken for POST without resolving session again", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      jsonResponse({ id: "company-1" }, 201),
-    );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ id: "company-1" }, 201));
 
     const payload = {
       name: "CareerMatch Labs",
     };
 
-    await apiClient.request(
-      "POST",
-      "/companies",
-      {
-        accessToken: "employer-token",
-        body: payload,
-        fetcher,
-      },
-    );
+    await apiClient.request("POST", "/companies", {
+      accessToken: "employer-token",
+      body: payload,
+      fetcher,
+    });
 
     expect(sessionMock).not.toHaveBeenCalled();
 
-    const [, options] = fetcher.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
+    const [, options] = fetcher.mock.calls[0] as [string, RequestInit];
 
     expect(options.method).toBe("POST");
 
-    expect(JSON.parse(String(options.body))).toEqual(
-      payload,
-    );
+    expect(JSON.parse(String(options.body))).toEqual(payload);
 
-    expect(
-      new Headers(options.headers).get("Authorization"),
-    ).toBe("Bearer employer-token");
+    expect(new Headers(options.headers).get("Authorization")).toBe(
+      "Bearer employer-token",
+    );
   });
 
   it("sends JSON body with POST", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      jsonResponse({ success: true }, 201),
-    );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ success: true }, 201));
 
     await apiClient.post(
       "/students/me/profile",
@@ -181,89 +140,52 @@ describe("Shared API Client", () => {
       fetcher,
     );
 
-    const [, options] = fetcher.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
+    const [, options] = fetcher.mock.calls[0] as [string, RequestInit];
 
     expect(options.method).toBe("POST");
 
-    expect(
-      JSON.parse(String(options.body)),
-    ).toEqual({
+    expect(JSON.parse(String(options.body))).toEqual({
       fullName: "Student Test",
     });
 
     const headers = new Headers(options.headers);
 
-    expect(headers.get("Content-Type")).toBe(
-      "application/json",
-    );
+    expect(headers.get("Content-Type")).toBe("application/json");
 
-    expect(headers.get("Authorization")).toBe(
-      "Bearer test-token",
-    );
+    expect(headers.get("Authorization")).toBe("Bearer test-token");
   });
 
   it.each(["PUT", "PATCH", "DELETE"] as const)(
     "supports %s",
     async (method) => {
-      const fetcher = vi.fn().mockResolvedValue(
-        jsonResponse({ success: true }),
-      );
+      const fetcher = vi
+        .fn()
+        .mockResolvedValue(jsonResponse({ success: true }));
 
       if (method === "PUT") {
-        await apiClient.put(
-          "/test",
-          {},
-          undefined,
-          fetcher,
-        );
+        await apiClient.put("/test", {}, undefined, fetcher);
       } else if (method === "PATCH") {
-        await apiClient.patch(
-          "/test",
-          {},
-          undefined,
-          fetcher,
-        );
+        await apiClient.patch("/test", {}, undefined, fetcher);
       } else {
-        await apiClient.delete(
-          "/test",
-          undefined,
-          fetcher,
-        );
+        await apiClient.delete("/test", undefined, fetcher);
       }
 
-      expect(fetcher.mock.calls[0]?.[1]?.method).toBe(
-        method,
-      );
+      expect(fetcher.mock.calls[0]?.[1]?.method).toBe(method);
     },
   );
 
   it("does not override multipart Content-Type", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      jsonResponse({ id: "cv-1" }, 201),
-    );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ id: "cv-1" }, 201));
 
     const formData = new FormData();
 
-    formData.append(
-      "file",
-      new Blob(["test"]),
-      "test.pdf",
-    );
+    formData.append("file", new Blob(["test"]), "test.pdf");
 
-    await apiClient.post(
-      "/students/me/cvs",
-      formData,
-      undefined,
-      fetcher,
-    );
+    await apiClient.post("/students/me/cvs", formData, undefined, fetcher);
 
-    const [, options] = fetcher.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
+    const [, options] = fetcher.mock.calls[0] as [string, RequestInit];
 
     expect(options.body).toBe(formData);
 
@@ -271,22 +193,16 @@ describe("Shared API Client", () => {
 
     expect(headers.has("Content-Type")).toBe(false);
 
-    expect(headers.get("Authorization")).toBe(
-      "Bearer test-token",
-    );
+    expect(headers.get("Authorization")).toBe("Bearer test-token");
   });
 
   it("handles 204 responses", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      new Response(null, { status: 204 }),
-    );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }));
 
     await expect(
-      apiClient.delete(
-        "/students/me/cvs/cv-1",
-        undefined,
-        fetcher,
-      ),
+      apiClient.delete("/students/me/cvs/cv-1", undefined, fetcher),
     ).resolves.toBeNull();
   });
 
@@ -302,11 +218,7 @@ describe("Shared API Client", () => {
     );
 
     await expect(
-      apiClient.get(
-        "/students/me/profile",
-        undefined,
-        fetcher,
-      ),
+      apiClient.get("/students/me/profile", undefined, fetcher),
     ).rejects.toMatchObject({
       failure: {
         status: 409,
@@ -316,19 +228,14 @@ describe("Shared API Client", () => {
   });
 
   it("clears session after a 401 response", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      jsonResponse(
-        { code: "AUTHENTICATION_REQUIRED" },
-        401,
-      ),
-    );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ code: "AUTHENTICATION_REQUIRED" }, 401),
+      );
 
     await expect(
-      apiClient.get(
-        "/students/me/profile",
-        undefined,
-        fetcher,
-      ),
+      apiClient.get("/students/me/profile", undefined, fetcher),
     ).rejects.toMatchObject({
       status: 401,
     });
@@ -337,22 +244,17 @@ describe("Shared API Client", () => {
   });
 
   it("clears session after a 401 response when using a provided token", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      jsonResponse(
-        { code: "AUTHENTICATION_REQUIRED" },
-        401,
-      ),
-    );
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ code: "AUTHENTICATION_REQUIRED" }, 401),
+      );
 
     await expect(
-      apiClient.request(
-        "GET",
-        "/companies/my",
-        {
-          accessToken: "employer-token",
-          fetcher,
-        },
-      ),
+      apiClient.request("GET", "/companies/my", {
+        accessToken: "employer-token",
+        fetcher,
+      }),
     ).rejects.toMatchObject({
       status: 401,
     });
@@ -362,16 +264,12 @@ describe("Shared API Client", () => {
   });
 
   it("normalizes network errors", async () => {
-    const fetcher = vi.fn().mockRejectedValue(
-      new TypeError("Network unavailable"),
-    );
+    const fetcher = vi
+      .fn()
+      .mockRejectedValue(new TypeError("Network unavailable"));
 
     await expect(
-      apiClient.get(
-        "/students/me/profile",
-        undefined,
-        fetcher,
-      ),
+      apiClient.get("/students/me/profile", undefined, fetcher),
     ).rejects.toMatchObject({
       failure: {
         status: 0,
@@ -388,11 +286,7 @@ describe("Shared API Client", () => {
     const fetcher = vi.fn();
 
     await expect(
-      apiClient.get(
-        "/students/me/profile",
-        undefined,
-        fetcher,
-      ),
+      apiClient.get("/students/me/profile", undefined, fetcher),
     ).rejects.toMatchObject({
       status: 401,
     });
