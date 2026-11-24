@@ -1,7 +1,8 @@
-import {describe,it,expect,vi} from "vitest";
-import {BackendCandidateDetailDataSource,BackendShortlistMutation} from "./candidateDetailDataSource";
+import {beforeEach,describe,it,expect,vi} from "vitest";
+import {BackendCandidateDetailDataSource,BackendCandidateWorkflowMutation,BackendShortlistMutation} from "./candidateDetailDataSource";
 const request=vi.hoisted(()=>vi.fn());vi.mock("../recruitmentApi",async original=>({...await original<typeof import("../recruitmentApi")>(),recruitmentRequest:request}));
 describe("backend candidate detail",()=>{
+ beforeEach(()=>vi.clearAllMocks());
  it("maps history and profile without exposing a current unrelated CV",async()=>{
   request.mockResolvedValue({id:"app",jobId:"job",status:"REVIEWING",submittedAt:"2026-11-22T00:00:00Z",job:{title:"Engineer"},student:{fullName:"Candidate",user:{email:"candidate@example.com"},location:null,biography:null,headline:"Student",skills:[],cvs:[{storageKey:"private"}]},history:[{id:"event",toStatus:"REVIEWING",reason:"Human review",createdAt:"2026-11-22T00:00:00Z"}]});
   const result=await new BackendCandidateDetailDataSource().get("app");
@@ -12,5 +13,22 @@ describe("backend candidate detail",()=>{
   request.mockResolvedValue({status:"REJECTED"});expect((await new BackendShortlistMutation().setShortlisted("app",true)).ok).toBe(false);
   request.mockResolvedValue({status:"SHORTLISTED"});expect(await new BackendShortlistMutation().setShortlisted("app",true)).toEqual({ok:true,shortlisted:true,persisted:true});
   expect(await new BackendShortlistMutation().setShortlisted("app",false)).toMatchObject({ok:false});
+ });
+
+ it("posts supported review and rejection actions using their DTO fields",async()=>{
+  request.mockResolvedValueOnce({status:"REVIEWING"}).mockResolvedValueOnce({status:"REJECTED"});
+  const mutation=new BackendCandidateWorkflowMutation();
+  await expect(mutation.perform("app-1","SUBMITTED","review"," Started review ")).resolves.toEqual({ok:true,status:"REVIEWING",persisted:true});
+  await expect(mutation.perform("app-1","REVIEWING","reject"," Not a fit ")).resolves.toEqual({ok:true,status:"REJECTED",persisted:true});
+  expect(request).toHaveBeenNthCalledWith(1,"/applications/app-1/review",{method:"POST",body:JSON.stringify({note:"Started review"})});
+  expect(request).toHaveBeenNthCalledWith(2,"/applications/app-1/reject",{method:"POST",body:JSON.stringify({reason:"Not a fit"})});
+ });
+
+ it("blocks unsupported transitions and never reports API errors as success",async()=>{
+  const mutation=new BackendCandidateWorkflowMutation();
+  await expect(mutation.perform("app-1","ACCEPTED","review")).resolves.toMatchObject({ok:false});
+  expect(request).not.toHaveBeenCalled();
+  request.mockRejectedValueOnce(new Error("Forbidden"));
+  await expect(mutation.perform("app-1","INTERVIEW","accept")).resolves.toMatchObject({ok:false,message:"Forbidden"});
  });
 });

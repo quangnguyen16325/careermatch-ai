@@ -15,7 +15,13 @@ import { ApplicationHistoryTimeline } from "./ApplicationHistoryTimeline";
 import { getAuthorizedCvHref } from "./candidateDetailView";
 import { MatchExplanationCard } from "./MatchExplanationCard";
 import { ShortlistActionGate } from "./shortlistActionGate";
-import type { CandidateDetailRecord, ShortlistMutationResult } from "./types";
+import { getCandidateActionNoteLimit, getCandidateWorkflowActions } from "./candidateWorkflowActions";
+import type {
+  CandidateDetailRecord,
+  CandidateWorkflowAction,
+  CandidateWorkflowActionResult,
+  ShortlistMutationResult,
+} from "./types";
 
 type CandidateDetailDialogProps = {
   candidate: CandidateDetailRecord;
@@ -25,6 +31,12 @@ type CandidateDetailDialogProps = {
     applicationId: string,
     shortlisted: boolean,
   ) => Promise<ShortlistMutationResult>;
+  onWorkflowAction?: (
+    applicationId: string,
+    currentStatus: string,
+    action: CandidateWorkflowAction,
+    note: string,
+  ) => Promise<CandidateWorkflowActionResult>;
 };
 
 function CandidateDetailDialog({
@@ -32,6 +44,7 @@ function CandidateDetailDialog({
   onClose,
   shortlistEnabled = false,
   onShortlistChange,
+  onWorkflowAction,
 }: CandidateDetailDialogProps) {
   const [shortlisted, setShortlisted] = useState(
     candidate.shortlist.shortlisted,
@@ -39,11 +52,45 @@ function CandidateDetailDialog({
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [shortlistMessage, setShortlistMessage] = useState("");
+  const [currentStatus, setCurrentStatus] = useState(candidate.applicationStatus ?? "");
+  const [pendingAction, setPendingAction] = useState<CandidateWorkflowAction | null>(null);
+  const [actionNote, setActionNote] = useState("");
+  const [actionSaving, setActionSaving] = useState(false);
+  const [actionMessage, setActionMessage] = useState("");
   const gate = useRef(new ShortlistActionGate());
   const cvHref = getAuthorizedCvHref(
     candidate.cv?.authorizedUrl ?? null,
     window.location.origin,
   );
+
+  const submitWorkflowAction = async () => {
+    if (!pendingAction || !onWorkflowAction || actionSaving) return;
+    setActionSaving(true);
+    setActionMessage("");
+    try {
+      const result = await onWorkflowAction(
+        candidate.applicationId,
+        currentStatus,
+        pendingAction,
+        actionNote,
+      );
+      if (!result.ok) {
+        setActionMessage(result.message);
+        return;
+      }
+      setCurrentStatus(result.status);
+      setPendingAction(null);
+      setActionNote("");
+      setActionMessage(
+        result.refreshWarning ??
+          `Application updated to ${result.status.replaceAll("_", " ")}.`,
+      );
+    } catch {
+      setActionMessage("The status update could not be confirmed. Reload before retrying.");
+    } finally {
+      setActionSaving(false);
+    }
+  };
 
   const confirmShortlistChange = async () => {
     if (!onShortlistChange || saving) return;
@@ -120,7 +167,7 @@ function CandidateDetailDialog({
               <div>
                 <dt className="text-slate-500">Status</dt>
                 <dd className="mt-1">
-                  <StatusBadge>{candidate.applicationStatus?.replaceAll("_", " ") ?? "Unknown"}</StatusBadge>
+                  <StatusBadge>{currentStatus?.replaceAll("_", " ") ?? "Unknown"}</StatusBadge>
                 </dd>
               </div>
               {candidate.submittedAt && Number.isFinite(Date.parse(candidate.submittedAt)) ? (
@@ -221,6 +268,55 @@ function CandidateDetailDialog({
                 This application cannot be shortlisted in its current state. Submitted and Reviewing applications are eligible.
               </p>
             )}
+          </Card>
+          <Card>
+            <h3 className="font-semibold">Application actions</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              Available actions follow the current application status and are confirmed by the recruitment API.
+            </p>
+            {pendingAction ? (
+              <div className="mt-3 space-y-3 rounded-xl border border-slate-200 p-3">
+                <p className="text-sm font-medium text-slate-900">
+                  Confirm {pendingAction.replaceAll("_", " ")} for this application?
+                </p>
+                <label className="block text-sm font-medium text-slate-700">
+                  Optional note
+                  <textarea
+                    className="mt-1 min-h-20 w-full rounded-xl border border-slate-300 p-3 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                    maxLength={getCandidateActionNoteLimit(pendingAction)}
+                    onChange={(event) => setActionNote(event.target.value)}
+                    value={actionNote}
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={actionSaving} onClick={() => void submitWorkflowAction()}>
+                    {actionSaving ? "Saving…" : "Confirm action"}
+                  </Button>
+                  <Button disabled={actionSaving} onClick={() => { setPendingAction(null); setActionNote(""); }} variant="secondary">
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {getCandidateWorkflowActions(currentStatus)
+                  .filter((action) => action !== "shortlist")
+                  .map((action) => (
+                    <Button
+                      disabled={!onWorkflowAction || actionSaving}
+                      key={action}
+                      onClick={() => { setPendingAction(action); setActionNote(""); setActionMessage(""); }}
+                      variant={action === "reject" ? "secondary" : "primary"}
+                    >
+                      {action === "review" ? "Start review" : action === "accept" ? "Accept candidate" : "Reject application"}
+                    </Button>
+                  ))}
+                {getCandidateWorkflowActions(currentStatus).filter((action) => action !== "shortlist").length === 0 ? (
+                  <p className="text-sm text-slate-600">No further status actions are available for this application.</p>
+                ) : null}
+              </div>
+            )}
+            <p aria-live="polite" className="mt-3 text-sm text-slate-700" role="status">{actionMessage}</p>
           </Card>
           <Card>
             <h3 className="flex items-center gap-2 font-semibold">

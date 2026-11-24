@@ -2,9 +2,13 @@ import { recruitmentRequest, skillNames, type ApplicationRecord } from "../recru
 import type {
   CandidateDetailDataSource,
   CandidateDetailRecord,
+  CandidateWorkflowAction,
+  CandidateWorkflowActionResult,
+  CandidateWorkflowMutation,
   ShortlistMutation,
   ShortlistMutationResult,
 } from "./types";
+import { getCandidateWorkflowActions } from "./candidateWorkflowActions";
 
 export class DevelopmentCandidateDetailDataSource implements CandidateDetailDataSource {
   private readonly records: CandidateDetailRecord[];
@@ -60,5 +64,51 @@ export class BackendShortlistMutation implements ShortlistMutation {
       if(record.status!=="SHORTLISTED")return {ok:false,message:"The service did not confirm shortlisting. Reload before retrying."};
       return {ok:true,shortlisted:true,persisted:true};
     }catch(error){return {ok:false,message:error instanceof Error?error.message:"Shortlisting failed. Reload before retrying."};}
+  }
+}
+
+const actionConfiguration: Record<CandidateWorkflowAction, { expectedStatus: string; path: string; field?: "note" | "reason"; maxLength: number }> = {
+  review: { expectedStatus: "REVIEWING", path: "review", field: "note", maxLength: 1000 },
+  shortlist: { expectedStatus: "SHORTLISTED", path: "shortlist", field: "note", maxLength: 1000 },
+  accept: { expectedStatus: "ACCEPTED", path: "accept", field: "note", maxLength: 1000 },
+  reject: { expectedStatus: "REJECTED", path: "reject", field: "reason", maxLength: 2000 },
+};
+
+export class BackendCandidateWorkflowMutation implements CandidateWorkflowMutation {
+  async perform(
+    applicationId: string,
+    currentStatus: string,
+    action: CandidateWorkflowAction,
+    note = "",
+  ): Promise<CandidateWorkflowActionResult> {
+    const id = applicationId.trim();
+    if (!id) return { ok: false, message: "Select an application before updating its status." };
+    if (!getCandidateWorkflowActions(currentStatus).includes(action)) {
+      return { ok: false, message: "This action is not available for the current application status. Reload and review the application." };
+    }
+    const configuration = actionConfiguration[action];
+    const normalizedNote = note.trim();
+    if (normalizedNote.length > configuration.maxLength) {
+      return { ok: false, message: `The note must be ${configuration.maxLength} characters or fewer.` };
+    }
+
+    try {
+      const payload = configuration.field && normalizedNote
+        ? { [configuration.field]: normalizedNote }
+        : {};
+      const result = await recruitmentRequest<{ status: string }>(
+        `/applications/${encodeURIComponent(id)}/${configuration.path}`,
+        { method: "POST", body: JSON.stringify(payload) },
+      );
+      if (result.status !== configuration.expectedStatus) {
+        return { ok: false, message: "The service did not confirm this status change. Reload the application before retrying." };
+      }
+      return { ok: true, status: result.status, persisted: true };
+    } catch (error) {
+      return {
+        ok: false,
+        message: error instanceof Error ? error.message : "The application status could not be updated. Reload before retrying.",
+      };
+    }
   }
 }

@@ -12,6 +12,7 @@ import {
 } from "../components/candidateWorkflowLinks";
 import {
   BackendCandidateDetailDataSource,
+  BackendCandidateWorkflowMutation,
   BackendShortlistMutation,
 } from "./candidateDetailDataSource";
 import { CandidateDetailDialog } from "./CandidateDetailDialog";
@@ -20,6 +21,7 @@ import type { CandidateDetailRecord, CandidateDetailState } from "./types";
 
 const candidateSourcePromise = Promise.resolve(new BackendCandidateDetailDataSource());
 const shortlistMutationPromise = Promise.resolve(new BackendShortlistMutation());
+const workflowMutationPromise = Promise.resolve(new BackendCandidateWorkflowMutation());
 
 function CandidateDetailPreviewPage() {
   const requestSequence = useRef(new RequestSequence());
@@ -120,6 +122,23 @@ function CandidateDetailPreviewPage() {
                 const mutation = await shortlistMutationPromise;
                 const result=await mutation.setShortlisted(applicationId, shortlisted);
                 if(result.ok){const refreshed=await load();if(refreshed)setState(refreshed);}
+                return result;
+              }}
+              onWorkflowAction={async (applicationId, currentStatus, action, note) => {
+                const mutation = await workflowMutationPromise;
+                const result = await mutation.perform(applicationId, currentStatus, action, note);
+                if (result.ok) {
+                  const refreshed = await load();
+                  if (refreshed?.status === "success") {
+                    setState(refreshed);
+                  } else {
+                    return {
+                      ...result,
+                      refreshWarning:
+                        "The decision was saved, but application details could not refresh. Reload before starting another action.",
+                    };
+                  }
+                }
                 return result;
               }}
               onClose={() => setIsOpen(false)}
