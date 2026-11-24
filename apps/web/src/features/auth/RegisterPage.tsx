@@ -1,8 +1,7 @@
-import { BrandLogo } from "../../components/brand/BrandLogo";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, MailCheck } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
 import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
+import { AuthSpatialShell } from "./AuthSpatialShell";
 import {
   mapAuthApiError,
   register,
@@ -18,11 +17,13 @@ export function RegisterPage() {
       : "STUDENT",
   );
   const [form, setForm] = useState({ fullName: "", email: "", password: "" });
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [created, setCreated] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (lock.current) return;
@@ -56,150 +57,235 @@ export function RegisterPage() {
       setBusy(false);
     }
   }
+
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-950 px-4 py-10">
-      <div className="w-full max-w-lg">
-        <a
-          href="/"
-          className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white"
+    <AuthSpatialShell
+      variant="register"
+      footnote="Your email must be verified before signing in to your workspace."
+    >
+      <p className="text-sm font-semibold text-[#007c5a]">
+        {created ? "Almost ready" : "CareerMatch AI onboarding"}
+      </p>
+      <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#17212c] sm:text-3xl">
+        {created ? "Verify your email" : "Create your account"}
+      </h1>
+      {!created ? (
+        <p className="mt-2 text-sm leading-6 text-[#5c6672]">
+          Choose your workspace role and set up your account in under a minute.
+        </p>
+      ) : null}
+
+      {created ? (
+        <div className="mt-6 space-y-5 text-slate-700">
+          <span className="inline-grid size-14 place-items-center rounded-2xl border border-[#cde5da] bg-gradient-to-br from-[#eef9f3] to-[#d4ede1] text-[#007c5a] shadow-sm">
+            <MailCheck aria-hidden="true" size={28} />
+          </span>
+          <p role="status" className="text-sm leading-6 text-[#31424f]">
+            Your account is ready for verification. Check your inbox for the
+            verification link, then sign in.
+          </p>
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <a
+              className="cm-btn-primary inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold transition"
+              href={`/sign-in?workspace=${role}`}
+            >
+              Continue to sign in
+            </a>
+            <a
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-[#006b4e] underline underline-offset-4"
+              href="/resend-verification"
+            >
+              Resend verification email
+            </a>
+          </div>
+        </div>
+      ) : (
+        <form
+          onSubmit={(e) => void submit(e)}
+          className="mt-6 space-y-5"
+          noValidate
         >
-          <ArrowLeft aria-hidden="true" size={17} />
-          <BrandLogo inverse />
-        </a>
-        <Card padding="lg">
-          <h1 className="text-3xl font-semibold text-slate-950">
-            {created ? "Verify your email" : "Create your account"}
-          </h1>
-          {created ? (
-            <div className="mt-6 space-y-5 text-slate-700">
-              <MailCheck
-                aria-hidden="true"
-                className="text-emerald-700"
-                size={36}
-              />
-              <p role="status">
-                Your account is ready for verification. Check your inbox for the
-                verification link, then sign in.
-              </p>
-              <a
-                className="inline-flex min-h-11 items-center font-semibold text-emerald-900 underline"
-                href="/resend-verification.html"
-              >
-                Resend verification email
-              </a>
-              <a
-                className="flex min-h-11 items-center font-semibold text-emerald-900 underline"
-                href={`/sign-in.html?workspace=${role}`}
-              >
-                Continue to sign in
-              </a>
-            </div>
-          ) : (
-            <form
-              onSubmit={(e) => void submit(e)}
-              className="mt-6 space-y-5"
-              noValidate
-            >
-              <fieldset>
-                <legend className="mb-2 font-semibold text-slate-800">
-                  I am joining as
-                </legend>
-                <div className="flex flex-wrap gap-3">
-                  {(["STUDENT", "EMPLOYER"] as const).map((value) => (
-                    <label
-                      key={value}
-                      className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-4 ${role === value ? "border-emerald-700 bg-emerald-50" : "border-slate-300"}`}
-                    >
-                      <input
-                        type="radio"
-                        name="role"
-                        value={value}
-                        checked={role === value}
-                        onChange={() => setRole(value)}
-                      />
-                      {value === "STUDENT" ? "Student" : "Employer"}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {(
-                [
-                  ["fullName", "Full name", "text", "name", 120],
-                  ["email", "Email address", "email", "email", 254],
-                  ["password", "Password", "password", "new-password", 128],
-                ] as const
-              ).map(([key, label, type, autoComplete, maxLength]) => (
-                <div key={key}>
-                  <label
-                    htmlFor={`register-${key}`}
-                    className="mb-2 block font-semibold text-slate-800"
-                  >
-                    {label}
-                  </label>
-                  <input
-                    id={`register-${key}`}
-                    className="field"
-                    type={type}
-                    autoComplete={autoComplete}
-                    maxLength={maxLength}
-                    value={form[key]}
-                    required
-                    aria-invalid={!!errors[key]}
-                    aria-describedby={
-                      errors[key]
-                        ? `register-${key}-error`
-                        : key === "password"
-                          ? "password-help"
-                          : undefined
-                    }
-                    onChange={(e) => {
-                      setForm({ ...form, [key]: e.target.value });
-                      setErrors({ ...errors, [key]: "" });
-                    }}
-                  />
-                  {errors[key] && (
-                    <p
-                      id={`register-${key}-error`}
-                      className="mt-2 text-sm text-rose-700"
-                    >
-                      {errors[key]}
-                    </p>
-                  )}
-                </div>
-              ))}
-              <p id="password-help" className="text-sm text-slate-600">
-                Use 12–128 characters. You must verify your email before signing
-                in.
-              </p>
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={busy}
-              >
-                {busy ? "Creating account…" : "Create account"}
-              </Button>
-              <p className="text-sm text-slate-600">
-                Already registered?{" "}
-                <a
-                  className="font-semibold text-emerald-900 underline"
-                  href={`/sign-in.html?workspace=${role}`}
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-slate-800">
+              I am joining as
+            </legend>
+            <div className="auth-role-grid">
+              {(["STUDENT", "EMPLOYER"] as const).map((value) => (
+                <label
+                  key={value}
+                  className={`auth-role-tile ${role === value ? "is-selected" : ""}`}
                 >
-                  Sign in
-                </a>
-              </p>
-            </form>
-          )}
-          {message && (
-            <p
-              role="alert"
-              className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+                  <input
+                    type="radio"
+                    name="role"
+                    value={value}
+                    checked={role === value}
+                    onChange={() => setRole(value)}
+                  />
+                  {value === "STUDENT" ? "Student" : "Employer"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div>
+            <label
+              htmlFor="register-fullName"
+              className="mb-2 block text-sm font-semibold text-slate-800"
             >
-              {message}
+              Full name
+            </label>
+            <input
+              id="register-fullName"
+              name="fullName"
+              className="field"
+              type="text"
+              autoComplete="name"
+              enterKeyHint="next"
+              maxLength={120}
+              value={form.fullName}
+              required
+              aria-invalid={!!errors.fullName}
+              aria-describedby={
+                errors.fullName ? "register-fullName-error" : undefined
+              }
+              onChange={(e) => {
+                setForm({ ...form, fullName: e.target.value });
+                setErrors({ ...errors, fullName: "" });
+              }}
+            />
+            {errors.fullName && (
+              <p
+                id="register-fullName-error"
+                className="mt-2 text-sm font-medium text-rose-700"
+              >
+                {errors.fullName}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="register-email"
+              className="mb-2 block text-sm font-semibold text-slate-800"
+            >
+              Email address
+            </label>
+            <input
+              id="register-email"
+              name="email"
+              className="field"
+              type="email"
+              autoComplete="username"
+              spellCheck={false}
+              enterKeyHint="next"
+              maxLength={254}
+              value={form.email}
+              required
+              aria-invalid={!!errors.email}
+              aria-describedby={
+                errors.email ? "register-email-error" : undefined
+              }
+              onChange={(e) => {
+                setForm({ ...form, email: e.target.value });
+                setErrors({ ...errors, email: "" });
+              }}
+            />
+            {errors.email && (
+              <p
+                id="register-email-error"
+                className="mt-2 text-sm font-medium text-rose-700"
+              >
+                {errors.email}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="register-password"
+              className="mb-2 block text-sm font-semibold text-slate-800"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="register-password"
+                name="password"
+                className="field pr-14"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                enterKeyHint="done"
+                maxLength={128}
+                value={form.password}
+                required
+                aria-invalid={!!errors.password}
+                aria-describedby={
+                  errors.password ? "register-password-error" : "password-help"
+                }
+                onChange={(e) => {
+                  setForm({ ...form, password: e.target.value });
+                  setErrors({ ...errors, password: "" });
+                }}
+              />
+              <button
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                className="absolute inset-y-1 right-1 inline-grid min-h-10 min-w-10 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
+                onClick={() => setShowPassword((visible) => !visible)}
+                type="button"
+              >
+                {showPassword ? (
+                  <EyeOff aria-hidden="true" size={18} />
+                ) : (
+                  <Eye aria-hidden="true" size={18} />
+                )}
+              </button>
+            </div>
+            {errors.password && (
+              <p
+                id="register-password-error"
+                className="mt-2 text-sm font-medium text-rose-700"
+              >
+                {errors.password}
+              </p>
+            )}
+            <p id="password-help" className="mt-2 text-xs text-[#5c6672]">
+              Use 12–128 characters. You must verify your email before signing
+              in.
             </p>
-          )}
-        </Card>
-      </div>
-    </main>
+          </div>
+
+          <Button type="submit" size="lg" className="w-full" disabled={busy}>
+            {busy ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="animate-spin"
+                size={18}
+              />
+            ) : null}
+            {busy ? "Creating account…" : "Create account"}
+          </Button>
+
+          <p className="text-center text-sm text-[#5c6672]">
+            Already registered?{" "}
+            <a
+              className="font-semibold text-[#006b4e] underline underline-offset-4 hover:text-[#004f39]"
+              href={`/sign-in?workspace=${role}`}
+            >
+              Sign in
+            </a>
+          </p>
+        </form>
+      )}
+      {message && (
+        <p
+          role="alert"
+          className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+        >
+          {message}
+        </p>
+      )}
+    </AuthSpatialShell>
   );
 }

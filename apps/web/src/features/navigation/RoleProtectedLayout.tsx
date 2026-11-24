@@ -17,7 +17,7 @@ function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProp
   const [session, setSession] = useState<WorkspaceSessionResult | { status: "loading" }>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const redirectToSignIn = useCallback(() => {
-    window.location.replace(`/sign-in.html?workspace=${requiredRole}`);
+    window.location.replace(`/sign-in?workspace=${requiredRole}`);
   }, [requiredRole]);
 
   useEffect(() => {
@@ -88,18 +88,18 @@ function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProp
   const Icon = isLoading ? LoaderCircle : isForbidden ? ShieldAlert : LockKeyhole;
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 text-slate-950 sm:grid sm:place-items-center sm:px-6">
+    <div className="cm-studio-bg min-h-screen px-4 py-8 text-[#17212c] sm:grid sm:place-items-center sm:px-6">
       <main aria-busy={isLoading} className="mx-auto w-full max-w-xl">
-        <a aria-label="CareerMatch AI home" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="/">
+        <a aria-label="CareerMatch AI home" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-700 hover:text-[#007c5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007c5a]" href="/">
           <ArrowLeft aria-hidden="true" size={16} />
           <BrandLogo compact />
         </a>
         <Card className="text-center" padding="lg" role={isLoading ? "status" : "alert"}>
-          <span className={`mx-auto grid size-12 place-items-center rounded-2xl ${isForbidden ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-800"}`}>
-            <Icon aria-hidden="true" className={isLoading ? "animate-spin" : ""} size={22} />
+          <span className={`mx-auto grid size-14 place-items-center rounded-2xl border shadow-sm ${isForbidden ? "border-rose-200 bg-rose-50 text-rose-700" : "border-[#cde5da] bg-gradient-to-br from-[#eef9f3] to-[#d5eee1] text-[#007c5a]"}`}>
+            <Icon aria-hidden="true" className={isLoading ? "animate-spin" : ""} size={24} />
           </span>
           <h1 className="mt-5 text-xl font-semibold tracking-tight sm:text-2xl">{heading}</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">{message}</p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#5c6672]">{message}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {!isLoading && !isForbidden ? (
               <Button icon={<RefreshCw aria-hidden="true" size={16} />} onClick={() => { setSession({ status: "loading" }); setAttempt((current) => current + 1); }}>
@@ -107,12 +107,12 @@ function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProp
               </Button>
             ) : null}
             {!isLoading ? (
-              <a className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="/">
+              <a className="action-link" href="/">
                 Return to home
               </a>
             ) : null}
             {isUnauthenticated ? (
-              <a className="inline-flex min-h-10 items-center rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-slate-950 hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href={`/sign-in.html?workspace=${requiredRole}`}>
+              <a className="cm-btn-primary inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007c5a]" href={`/sign-in?workspace=${requiredRole}`}>
                 Sign in
               </a>
             ) : null}

@@ -305,7 +305,7 @@ function JobManagementSection({
                 >
                   View details
                 </Button>
-                <a className="px-3 py-2 text-sm font-semibold text-emerald-800" href={`/applicants.html?jobId=${encodeURIComponent(job.id)}`}>Applicants</a>
+                <a className="px-3 py-2 text-sm font-semibold text-emerald-800" href={`/applicants?jobId=${encodeURIComponent(job.id)}`}>Applicants</a>
                 {getEmployerJobActions(job.status).includes("edit") ? <Button aria-label={`Edit ${job.title}`} onClick={() => onEditJob(job.id)} size="sm" variant="secondary">Edit</Button> : null}
                 {getEmployerJobActions(job.status).includes("close") ? (
                   <Button

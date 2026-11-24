@@ -12,11 +12,11 @@ function WorkspaceLayout({
   header,
 }: WorkspaceLayoutProps) {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950">
-      {header ? (
-        <header className="border-b border-slate-200 bg-white">{header}</header>
-      ) : null}
-      <main className={`mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 ${className}`}>
+    <div className="cm-studio-bg min-h-screen text-[#17212c]">
+      {header ? <header className="cm-glass-header">{header}</header> : null}
+      <main
+        className={`mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 ${className}`}
+      >
         {children}
       </main>
     </div>

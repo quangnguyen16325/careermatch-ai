@@ -1,4 +1,10 @@
-import { ArrowUpRight, Check, FileText, Sparkles } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  FileText,
+  Layers,
+  Sparkles,
+} from "lucide-react";
 import type { ProductPhase } from "./productSteps";
 
 /** All scene content is synthetic, decorative product illustration. */
@@ -14,20 +20,32 @@ export function ProductScene({
       className={`product-scene ${hero ? "product-scene--hero" : "product-scene--story"}`}
       data-phase={phase}
       data-testid={hero ? "hero-scene" : "story-scene"}
+      data-tilt-stage
       aria-hidden="true"
     >
-      <div className="scene-orbit scene-orbit--one" />
-      <div className="scene-orbit scene-orbit--two" />
+      <div className="scene-aura" />
+      <div className="scene-stage-grid" />
+      <div className="scene-orbit scene-orbit--one">
+        <span className="scene-orbit-node" />
+      </div>
+      <div className="scene-orbit scene-orbit--two">
+        <span className="scene-orbit-node" />
+      </div>
       <div className="scene-ground" />
       <div className="scene-space">
+        <div className="scene-prism scene-prism--one" />
+        <div className="scene-prism scene-prism--two" />
+        <div className="scene-beam" />
         <div className="cv-sheet cv-sheet--back" />
         <div className="cv-sheet cv-sheet--middle" />
+        <div className="cv-sheet cv-sheet--edge" />
         <div className="cv-sheet cv-sheet--front">
+          <div className="scene-sheen" />
           <div className="cv-document-top">
             <span>
               <FileText size={13} /> Career profile
             </span>
-            <span>CV / 01</span>
+            <span className="cv-doc-badge">CV / 01</span>
           </div>
           <div className="cv-identity">
             <div className="cv-avatar">AN</div>
@@ -44,9 +62,11 @@ export function ProductScene({
           </p>
           <div className="cv-section-title">Experience</div>
           <div className="cv-role">Backend developer intern</div>
-          <div className="cv-line cv-line--long" />
-          <div className="cv-line" />
-          <div className="cv-line cv-line--short" />
+          <div className="cv-highlight-band">
+            <div className="cv-line cv-line--long" />
+            <div className="cv-line" />
+            <div className="cv-line cv-line--short" />
+          </div>
           <div className="cv-section-title">Built with</div>
           <div className="cv-tags">
             <span>Node.js</span>
@@ -76,14 +96,28 @@ export function ProductScene({
             <span>Supported by your CV</span>
           </div>
         </div>
+        <div className="scene-chip-lens">
+          <span className="scene-chip-lens-icon">
+            <Layers size={14} />
+          </span>
+          <div>
+            <strong>3D Skill Graph</strong>
+            <span>Evidence-linked</span>
+          </div>
+        </div>
         <div className="scene-evidence">
+          <div className="scene-sheen" />
           <div className="scene-evidence-label">
             <Sparkles size={14} /> Evidence, not guesswork
           </div>
           <p>“Built REST APIs with Node.js and PostgreSQL.”</p>
+          <div className="scene-evidence-bar">
+            <span />
+          </div>
           <span>Illustrative CV excerpt</span>
         </div>
         <div className="scene-job">
+          <div className="scene-sheen" />
           <div className="scene-job-top">
             <span className="scene-company">
               T<span />
@@ -107,7 +141,9 @@ export function ProductScene({
           <p className="scene-job-note">A starting point for your decision.</p>
         </div>
         <div className="scene-seal">
-          <Sparkles size={15} />
+          <span className="scene-seal-gem">
+            <Sparkles size={14} />
+          </span>
           <span>
             Human potential.
             <br />

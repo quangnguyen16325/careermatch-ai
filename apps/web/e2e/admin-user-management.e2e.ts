@@ -50,7 +50,7 @@ test("Admin users search, details and status actions use API responses", async (
     await route.fulfill({ json: { items: matches ? [{ ...baseUser, status }] : [], total: matches ? 1 : 0, page: Number(url.searchParams.get("page") ?? 1), limit: 20, totalPages: 1 } });
   });
 
-  await page.goto("/admin.html");
+  await page.goto("/admin");
   const sections = page.getByRole("group", { name: "Admin sections" });
   await sections.getByRole("button", { name: "Users", exact: true }).click();
   await expect(page.getByRole("heading", { name: "User management", exact: true })).toBeVisible();

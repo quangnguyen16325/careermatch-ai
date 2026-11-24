@@ -14,7 +14,7 @@ function WorkspaceSignOutButton({ workspace }: WorkspaceSignOutButtonProps) {
     const serverConfirmed = await endWorkspaceSession();
     const query = new URLSearchParams({ workspace });
     if (!serverConfirmed) query.set("signout", "unconfirmed");
-    window.location.replace(`/sign-in.html?${query.toString()}`);
+    window.location.replace(`/sign-in?${query.toString()}`);
   }
 
   return (

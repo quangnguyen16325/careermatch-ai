@@ -2,7 +2,9 @@ import type { WorkspaceNavigationItem } from "./types";
 
 function normalizePath(path: string) {
   const withoutQueryOrHash = path.split(/[?#]/, 1)[0] || "/";
-  const normalized = withoutQueryOrHash.replace(/\/+$/, "");
+  const normalized = withoutQueryOrHash
+    .replace(/\/+$/, "")
+    .replace(/\.html$/i, "");
 
   return normalized || "/";
 }

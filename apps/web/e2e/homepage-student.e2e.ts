@@ -14,10 +14,10 @@ test("homepage actions reach role-aware sign-in and public jobs", async ({
   ).toBeVisible();
   await page.goto("/");
   await page.getByRole("link", { name: "Build your profile" }).click();
-  await expect(page).toHaveURL(/sign-in.html\?workspace=student/i);
+  await expect(page).toHaveURL(/\/sign-in\?workspace=student/i);
   await page.goto("/");
   await page.getByRole("link", { name: "Post a role" }).click();
-  await expect(page).toHaveURL(/sign-in.html\?workspace=employer/i);
+  await expect(page).toHaveURL(/\/sign-in\?workspace=employer/i);
   await page.goto("/");
   await page.getByRole("link", { name: "Browse jobs" }).click();
   await expect(
@@ -28,7 +28,7 @@ test("homepage actions reach role-aware sign-in and public jobs", async ({
 test("public jobs support details, filters, empty state and connection recovery", async ({
   page,
 }) => {
-  await page.goto("/jobs.html");
+  await page.goto("/jobs");
   await expect(
     page.getByRole("link", { name: "View job" }).first(),
   ).toBeVisible();
@@ -67,7 +67,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   test.setTimeout(120000);
   const email = `homepage-${randomUUID()}@example.com`,
     password = "SyntheticBrowserPass123!";
-  await page.goto("/register.html?role=STUDENT");
+  await page.goto("/register?role=STUDENT");
   await page
     .getByLabel("Full name", { exact: true })
     .fill("Synthetic Student Journey");
@@ -111,7 +111,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
       { timeout: 15000 },
     )
     .toBe(true);
-  await page.goto(`${baseURL}/verify-email.html${fragment}`);
+  await page.goto(`${baseURL}/verify-email${fragment}`);
   await expect(
     page.getByText("Your email has been verified. Sign in to continue."),
   ).toBeVisible();
@@ -121,7 +121,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await page.getByLabel("Email address", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/student.html$/);
+  await expect(page).toHaveURL(/\/student$/);
   await expect(page.getByLabel("Full name", { exact: true })).toHaveValue(
     "Synthetic Student Journey",
   );
@@ -249,15 +249,15 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
     "Backend developer internship",
   );
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page).toHaveURL(/sign-in.html/);
-  await page.goto("/student.html");
-  await expect(page).toHaveURL(/sign-in.html\?workspace=student/i);
+  await expect(page).toHaveURL(/\/sign-in/);
+  await page.goto("/student");
+  await expect(page).toHaveURL(/\/sign-in\?workspace=student/i);
 });
 
 test("registration has public roles only and Employer intent is preserved", async ({
   page,
 }) => {
-  await page.goto("/register.html?role=EMPLOYER");
+  await page.goto("/register?role=EMPLOYER");
   await expect(
     page.getByRole("radio", { name: "Employer", exact: true }),
   ).toBeChecked();
@@ -271,7 +271,7 @@ test("public pages fit a 375px viewport with reduced motion", async ({
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const path of ["/", "/register.html", "/jobs.html", "/sign-in.html"]) {
+  for (const path of ["/", "/register", "/jobs", "/sign-in"]) {
     await page.goto(path);
     await expect(page.getByRole("heading").first()).toBeVisible();
     expect(

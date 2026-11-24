@@ -3,17 +3,84 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CareerMatch AI — Explainable Career &amp; Job Matching</title>
     <meta
       name="description"
-      content="CareerMatch AI - explainable career and job matching for students and employers."
+      content="CareerMatch AI helps students turn PDF and DOCX CVs into evidence-backed skill profiles and connect with verified employers — AI-assisted, always human-decided."
     />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#f6f7f9" />
-    <title>CareerMatch AI</title>
-    <link rel="icon" type="image/png" sizes="64x64" href="/brand/favicon-64.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CareerMatch AI" />
+    <meta
+      property="og:title"
+      content="CareerMatch AI — Your next chapter. Already in you."
+    />
+    <meta
+      property="og:description"
+      content="Turn your CV into clear, reviewable skill evidence and explore verified early-career opportunities with human-in-the-loop matching."
+    />
+    <meta property="og:image" content="/brand/careermatch-logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="CareerMatch AI — Explainable Career &amp; Job Matching"
+    />
+    <meta
+      name="twitter:description"
+      content="Private CV parsing, reviewable skill evidence, and verified hiring pipelines for students and employers."
+    />
+    <meta name="twitter:image" content="/brand/careermatch-logo.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="64x64"
+      href="/brand/favicon-64.png"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/brand/apple-touch-icon.png"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "CareerMatch AI",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "description": "Explainable CV analysis, skill evidence extraction, and verified job matching platform for students, employers, and administrators.",
+        "featureList": [
+          "Private PDF and DOCX CV storage and analysis",
+          "Evidence-backed skill extraction with human review",
+          "Verified employer profiles and moderated job listings",
+          "Structured application pipeline and interview scheduling",
+          "Explicit external AI consent and owner-controlled CV deletion"
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main
+        style="
+          max-width: 680px;
+          margin: 48px auto;
+          padding: 0 20px;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+          color: #17212c;
+        "
+      >
+        <h1>CareerMatch AI</h1>
+        <p>
+          JavaScript is required to run the interactive CareerMatch AI
+          application. Please enable JavaScript to build your profile, browse
+          verified jobs, or sign in to your workspace.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

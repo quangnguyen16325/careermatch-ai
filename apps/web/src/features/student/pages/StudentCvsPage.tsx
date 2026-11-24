@@ -145,7 +145,7 @@ export function StudentCvsPage() {
         cvId: cv.id,
         analysisId: result.id,
       });
-      history.replaceState(null, "", `/student.html?${params}`);
+      history.replaceState(null, "", `/student?${params}`);
     });
   }
   function remove(cv: CvMetadata) {
@@ -157,7 +157,7 @@ export function StudentCvsPage() {
         setJob(null);
         setAnalysis(null);
         setPollError("");
-        history.replaceState(null, "", "/student.html?section=cvs");
+        history.replaceState(null, "", "/student?section=cvs");
       }
       if (list?.items.length === 1 && page > 1) setPage(page - 1);
       else refresh();

@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /jobs
+Allow: /register
+Allow: /sign-in
+Disallow: /student
+Disallow: /employer
+Disallow: /admin
+Disallow: /applicants
+Disallow: /candidates
+Disallow: /interviews
+Disallow: /candidate-detail-preview
+Disallow: /verify-email
+Disallow: /reset-password
+Disallow: /api/
