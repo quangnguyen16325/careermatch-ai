@@ -1,6 +1,11 @@
-from fastapi import FastAPI
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from .config import settings
+from .provider import GeminiProvider, ProviderFailure
 from .schemas import (
     CvAnalysisRequest,
     CvAnalysisResponse,
@@ -17,6 +22,41 @@ app = FastAPI(
 )
 
 
+gemini_provider = GeminiProvider(settings)
+
+
+def get_gemini_provider() -> GeminiProvider:
+    return gemini_provider
+
+
+@app.exception_handler(ProviderFailure)
+async def provider_error(_request, error: ProviderFailure):
+    headers = {"Cache-Control": "no-store"}
+    if error.retry_after is not None:
+        headers["Retry-After"] = str(error.retry_after)
+    return JSONResponse(
+        status_code=error.status,
+        headers=headers,
+        content={
+            "error_code": error.code,
+            "message": "AI request failed. Check provider configuration or retry later.",
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request, _error):
+    # FastAPI's default validation detail can include the entire private CV input.
+    return JSONResponse(
+        status_code=422,
+        headers={"Cache-Control": "no-store"},
+        content={
+            "error_code": "AI_INVALID_REQUEST",
+            "message": "Invalid AI request.",
+        },
+    )
+
+
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(
@@ -28,8 +68,19 @@ def health() -> HealthResponse:
 
 
 @app.post("/v1/cv/analyze", response_model=CvAnalysisResponse)
-def cv_analysis(request: CvAnalysisRequest) -> CvAnalysisResponse:
-    return analyze_cv(request.text, settings.llm_provider, request.correlation_id)
+async def cv_analysis(
+    request: CvAnalysisRequest,
+    response: Response,
+    provider: Annotated[GeminiProvider, Depends(get_gemini_provider)],
+) -> CvAnalysisResponse:
+    response.headers["Cache-Control"] = "no-store"
+    if not request.text.strip():
+        raise ProviderFailure("CV_TEXT_EMPTY", 422)
+    if settings.llm_provider == "gemini":
+        return await provider.analyze(request.text, request.correlation_id)
+    if settings.llm_provider != "mock":
+        raise ProviderFailure("AI_CONFIGURATION_ERROR")
+    return analyze_cv(request.text, "mock", request.correlation_id)
 
 
 @app.post("/v1/matches/calculate", response_model=MatchResponse)

@@ -19,6 +19,10 @@ class AiErrorCode(StrEnum):
     AI_TIMEOUT = "AI_TIMEOUT"
     AI_UNAVAILABLE = "AI_UNAVAILABLE"
     AI_INVALID_RESPONSE = "AI_INVALID_RESPONSE"
+    AI_CONFIGURATION_ERROR = "AI_CONFIGURATION_ERROR"
+    AI_RATE_LIMITED = "AI_RATE_LIMITED"
+    AI_BUSY = "AI_BUSY"
+    AI_INVALID_REQUEST = "AI_INVALID_REQUEST"
 
 
 class SkillEvidence(BaseModel):
@@ -51,6 +55,8 @@ class ProjectEntry(BaseModel):
 
 
 class CvAnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     text: str = Field(
         min_length=1,
         max_length=100_000,
@@ -58,6 +64,8 @@ class CvAnalysisRequest(BaseModel):
     )
     correlation_id: str | None = Field(
         default=None,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9._:-]+$",
         description="Optional request correlation ID for tracing",
     )
 
@@ -69,6 +77,7 @@ class CvAnalysisResponse(BaseModel):
     experience: list[str] = Field(default_factory=list)
     certificates: list[str] = Field(default_factory=list)
     career_goal: str | None = None
+    prompt_version: str | None = None
     provider: str = Field(..., description="AI provider used: mock, openai, gemini, etc.")
     model: str = Field(default="mock-keyword", description="AI model identity used")
     model_version: str = Field(..., description="AI model or engine version")
