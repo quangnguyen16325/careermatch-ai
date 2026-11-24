@@ -14,6 +14,11 @@ import type {
 
 type Fetcher = typeof fetch;
 
+type ApiClientRequestOptions = Omit<ApiRequestOptions, "method"> & {
+  accessToken?: string;
+  fetcher?: Fetcher;
+};
+
 async function readResponseBody(
   response: Response,
 ): Promise<unknown> {
@@ -61,6 +66,7 @@ async function request<T>(
   endpoint: string,
   options: ApiRequestOptions = {},
   fetcher: Fetcher = fetch,
+  providedAccessToken?: string,
 ): Promise<T> {
   const {
     method = "GET",
@@ -70,17 +76,24 @@ async function request<T>(
     cache = "no-store",
   } = options;
 
-  const session = await getWorkspaceAccess();
+  let accessToken = providedAccessToken;
 
-  if (session.status !== "authenticated") {
-    throw getSessionError(session.status);
+  // Chỉ xác thực session nếu caller không truyền accessToken.
+  if (!accessToken) {
+    const session = await getWorkspaceAccess();
+
+    if (session.status !== "authenticated") {
+      throw getSessionError(session.status);
+    }
+
+    accessToken = session.accessToken;
   }
 
   const requestHeaders = new Headers(headers);
 
   requestHeaders.set(
     "Authorization",
-    `Bearer ${session.accessToken}`,
+    `Bearer ${accessToken}`,
   );
 
   requestHeaders.set("Accept", "application/json");
@@ -110,8 +123,10 @@ async function request<T>(
       cache,
     });
   } catch (error) {
-    if (error instanceof DOMException &&
-        error.name === "AbortError") {
+    if (
+      error instanceof DOMException &&
+      error.name === "AbortError"
+    ) {
       throw error;
     }
 
@@ -127,9 +142,6 @@ async function request<T>(
 
   if (!response.ok) {
     if (response.status === 401) {
-      // Không tự động retry POST/PUT/PATCH.
-      // Xóa access token cũ để lần kiểm tra session tiếp theo
-      // có thể thực hiện refresh lại.
       clearWorkspaceSession();
     }
 
@@ -142,14 +154,13 @@ async function request<T>(
 
     throw new ApiError({
       ...failure,
-      ...(requestId
-        ? { requestId }
-        : {}),
+      ...(requestId ? { requestId } : {}),
     });
   }
 
   return responseBody as T;
 }
+
 async function requestBlob(
   endpoint: string,
   signal?: AbortSignal,
@@ -209,23 +220,16 @@ async function requestBlob(
 }
 
 const apiClient = {
-     request<T>(
+  request<T>(
     method: ApiHttpMethod,
     endpoint: string,
-    options: Omit<ApiRequestOptions, "method"> & {
-      accessToken?: string;
-      fetcher?: Fetcher;
-    } = {},
+    options: ApiClientRequestOptions = {},
   ) {
     const {
       accessToken,
       fetcher: customFetcher,
       ...requestOptions
     } = options;
-
-    // Token được lấy tập trung từ workspaceSession.
-    // accessToken chỉ được nhận để tương thích với Employer API.
-    void accessToken;
 
     return request<T>(
       endpoint,
@@ -234,16 +238,18 @@ const apiClient = {
         method,
       },
       customFetcher ?? fetch,
+      accessToken,
     );
   },
 
-    getBlob(
-  endpoint: string,
-  signal?: AbortSignal,
-  fetcher?: Fetcher,
-) {
-  return requestBlob(endpoint, signal, fetcher);
-},
+  getBlob(
+    endpoint: string,
+    signal?: AbortSignal,
+    fetcher?: Fetcher,
+  ) {
+    return requestBlob(endpoint, signal, fetcher);
+  },
+
   get<T>(
     endpoint: string,
     options?: Omit<ApiRequestOptions, "method" | "body">,
@@ -311,5 +317,5 @@ const apiClient = {
 export {
   apiClient,
   request,
-    requestBlob,
+  requestBlob,
 };
