@@ -33,7 +33,7 @@ def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> C
         raise ValueError("Mock extraction requires the explicit mock provider")
     skills = []
     for skill in sorted(KNOWN_SKILLS):
-        evidence = re.search(re.escape(skill), text, flags=re.IGNORECASE)
+        evidence = re.search(r"\b" + re.escape(skill) + r"\b", text, flags=re.IGNORECASE)
         if evidence:
             skills.append(SkillEvidence(name=skill, confidence=0.9, evidence=evidence.group(0)))
     return CvAnalysisResponse(

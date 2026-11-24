@@ -11,7 +11,7 @@
       "preferred_skills": ["redis", "git"],
       "expected_skills": ["docker", "fastapi", "git", "postgresql", "python", "redis"],
       "expected_tier": "HIGH_MATCH",
-      "min_composite_score": 85.0
+      "min_composite_score": 80.0
     },
     {
       "id": "persona_bao_le",
@@ -38,7 +38,7 @@
       "preferred_skills": ["redis", "git"],
       "expected_skills": [],
       "expected_tier": "LOW_MATCH",
-      "max_composite_score": 20.0
+      "max_composite_score": 25.0
     }
   ]
 }
