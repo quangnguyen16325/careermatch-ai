@@ -1,3 +1,4 @@
+import { CvAnalysisWorker } from '../src/cvs/cv-analysis.worker.js';
 import {
   INestApplication,
   ValidationPipe,
@@ -23,6 +24,8 @@ describe('Private CV HTTP transport and authorization', () => {
   };
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [CvsModule] })
+      .overrideProvider(CvAnalysisWorker)
+      .useValue({})
       .overrideProvider(CvsService)
       .useValue(cvs)
       .overrideProvider(SessionService)
