@@ -162,7 +162,7 @@ export function ImmersiveHome() {
             <div className="product-hero-actions">
               <a
                 className="product-button product-button--primary"
-                href="/student"
+                href="/sign-in?workspace=student"
               >
                 Build your profile
                 <ArrowRight aria-hidden="true" size={17} />
@@ -489,7 +489,7 @@ export function ImmersiveHome() {
               </a>
               <a
                 className="product-button product-button--secondary"
-                href="/employer"
+                href="/sign-in?workspace=employer"
               >
                 Post a role
                 <ArrowUpRight aria-hidden="true" size={17} />
