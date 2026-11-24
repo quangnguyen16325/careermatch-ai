@@ -1,6 +1,8 @@
 # CM-047 staging preparation and recovery runbook
 
-Status on 2026-11-24: **configuration prepared; no staging server/domain has been supplied and no public deployment has been performed**. This runbook does not close CM-047 or prove HTTPS, offsite backup, external email or recovery on a real host.
+**Scope update 2026-11-24:** the project owner selected [local-only custom-domain demonstration](demo/local-domain-demo.md). This document is retained as optional public-staging preparation; its public-deployment steps are no longer required by the revised CM-047.
+
+Original preparation status on 2026-11-24: **configuration prepared; no staging server/domain has been supplied and no public deployment has been performed**. This public-staging preparation alone does not establish deployment or prove HTTPS, offsite backup, external email or recovery on a real host.
 
 ## Host and secrets
 
@@ -36,6 +38,6 @@ Before migration/deploy, retain the old reviewed image/revision and a complete p
 
 ## Prepared checks versus pending evidence
 
-Locally checked: Compose override interpolation/validation using non-secret fixtures, shell syntax, smoke CLI validation, and a paired backup/isolated PostgreSQL restore drill on the disposable local stack (execution specifics are recorded in the PR). Still pending: real DNS/TLS issuance, remote secret provisioning, external connectivity/SMTP, offsite retrieval, staging restart/restore and public functional smoke. Keep CM-047 In progress until those are executed.
+Locally checked: Compose override interpolation/validation using non-secret fixtures, shell syntax, smoke CLI validation, and a paired backup/isolated PostgreSQL restore drill on the disposable local stack (execution specifics are recorded in the PR). Still pending: real DNS/TLS issuance, remote secret provisioning, external connectivity/SMTP, offsite retrieval, staging restart/restore and public functional smoke. These remain prerequisites only if the team later chooses public staging. CM-047 completion follows its revised local-demo acceptance criteria.
 
 Local drill record: 2026-11-24, disposable `careermatch-cm046` stack. Both paired backups completed, checksum verification passed, and the second dump restored with `pg_restore --exit-on-error` into the separate `cm046_restore_drill` database. The restored CV metadata matched the synthetic fixture; archived CV bytes matched SHA-256 `feaf380955aea99e269ad9a553108e7b63c18ffee30bd63a55b16278e5097ed3`. The restored database and source fixture were removed after verification. This exercised dump restore plus archive-byte verification, not a full isolated-volume/application cutover or public staging recovery.
