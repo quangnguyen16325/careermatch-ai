@@ -1,0 +1,348 @@
+import asyncio
+import json
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr, ValidationError
+
+from app.config import Settings
+from app.main import app, get_gemini_provider, settings
+from app.provider import MAX_RESPONSE_BYTES, GeminiProvider, ProviderFailure, minimize_contacts
+from app.services import analyze_cv
+
+SOURCE = "Built APIs using Python and Docker. Education 2022-2026."
+KEY = "synthetic-private-key-never-print"
+
+
+def config(**extra):
+    values = {
+        "llm_provider": "gemini",
+        "llm_api_key": SecretStr(KEY),
+        "llm_model": "configured-model",
+        "llm_allow_external": True,
+    }
+    return Settings(_env_file=None, **(values | extra))
+
+
+def extraction(**extra):
+    return {
+        "skills": [{"name": "Python", "confidence": 0.9, "evidence": "using Python and Docker"}],
+        "education": [],
+        "projects": [],
+        "experience": [],
+        "certificates": [],
+        "career_goal": None,
+        **extra,
+    }
+
+
+def envelope(output=None, **extra):
+    return {
+        "modelVersion": "configured-model-001",
+        "candidates": [
+            {
+                "finishReason": "STOP",
+                "content": {
+                    "parts": [{"text": json.dumps(extraction() if output is None else output)}]
+                },
+            }
+        ],
+        **extra,
+    }
+
+
+def run(provider, source=SOURCE):
+    return asyncio.run(provider.analyze(source, "test-correlation"))
+
+
+def test_real_adapter_request_minimization_and_validated_metadata():
+    def handler(request):
+        assert str(request.url) == (
+            "https://generativelanguage.googleapis.com/v1beta/models/configured-model:generateContent"
+        )
+        assert request.headers["x-goog-api-key"] == KEY
+        body = json.loads(request.content)
+        assert KEY not in request.content.decode()
+        assert "private@example.com" not in request.content.decode()
+        assert "+84 912 345 678" not in request.content.decode()
+        assert "test-correlation" not in request.content.decode()
+        assert "2022-2026" in request.content.decode()
+        assert "tools" not in body
+        assert body["generationConfig"]["responseMimeType"] == "application/json"
+        assert body["generationConfig"]["responseJsonSchema"]["additionalProperties"] is False
+        return httpx.Response(200, json=envelope())
+
+    result = run(
+        GeminiProvider(config(), httpx.MockTransport(handler)),
+        SOURCE + " private@example.com +84 912 345 678",
+    )
+    assert result.provider == "gemini"
+    assert result.model == "configured-model"
+    assert result.model_version == "configured-model-001"
+    assert result.prompt_version == "cv-evidence-v1"
+    assert result.correlation_id == "test-correlation"
+    assert result.skills[0].name == "python"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("llm_allow_external", False),
+        ("llm_api_key", None),
+        ("llm_api_key", SecretStr("")),
+        ("llm_model", None),
+    ],
+)
+def test_missing_opt_in_or_credentials_never_calls_network(field, value):
+    called = []
+    cfg = config().model_copy(update={field: value})
+    with pytest.raises(ProviderFailure, match="AI_CONFIGURATION_ERROR"):
+        run(GeminiProvider(cfg, httpx.MockTransport(lambda request: called.append(request))))
+    assert called == []
+
+
+@pytest.mark.parametrize(
+    "status,code",
+    [
+        (401, "AI_UNAVAILABLE"),
+        (403, "AI_UNAVAILABLE"),
+        (404, "AI_UNAVAILABLE"),
+        (500, "AI_UNAVAILABLE"),
+        (429, "AI_RATE_LIMITED"),
+    ],
+)
+def test_provider_failures_are_safe_and_not_retried_by_default(status, code):
+    attempts = []
+
+    def handler(request):
+        attempts.append(1)
+        return httpx.Response(
+            status, json={"message": KEY + SOURCE}, headers={"retry-after": "120"}
+        )
+
+    with pytest.raises(ProviderFailure) as error:
+        run(GeminiProvider(config(), httpx.MockTransport(handler)))
+    assert error.value.code == code
+    assert len(attempts) == 1
+    assert KEY not in str(error.value) and SOURCE not in str(error.value)
+    if status == 429:
+        assert error.value.retry_after == 120
+
+
+def test_only_explicit_transient_responses_retry_with_a_fixed_bound():
+    attempts = []
+
+    def handler(request):
+        attempts.append(1)
+        return httpx.Response(503 if len(attempts) == 1 else 200, json=envelope())
+
+    assert run(GeminiProvider(config(llm_max_retries=1), httpx.MockTransport(handler))).skills
+    assert len(attempts) == 2
+    attempts.clear()
+    with pytest.raises(ProviderFailure):
+        run(
+            GeminiProvider(
+                config(llm_max_retries=1),
+                httpx.MockTransport(lambda request: (attempts.append(1) or httpx.Response(503))),
+            )
+        )
+    assert len(attempts) == 2
+
+
+def test_wall_timeout_cancels_and_releases_capacity_without_retry():
+    attempts = []
+
+    async def handler(request):
+        attempts.append(1)
+        await asyncio.sleep(1)
+        return httpx.Response(200, json=envelope())
+
+    provider = GeminiProvider(
+        config(llm_timeout_seconds=0.1, llm_max_retries=1), httpx.MockTransport(handler)
+    )
+    with pytest.raises(ProviderFailure, match="AI_TIMEOUT"):
+        run(provider)
+    assert provider.inflight == 0 and len(attempts) == 1
+
+
+def test_bounded_capacity_does_not_queue_or_send_excess_work():
+    async def check():
+        started, finish = asyncio.Event(), asyncio.Event()
+
+        async def handler(request):
+            started.set()
+            await finish.wait()
+            return httpx.Response(200, json=envelope())
+
+        provider = GeminiProvider(config(llm_max_inflight=1), httpx.MockTransport(handler))
+        task = asyncio.create_task(provider.analyze(SOURCE))
+        await started.wait()
+        with pytest.raises(ProviderFailure, match="AI_BUSY"):
+            await provider.analyze(SOURCE)
+        finish.set()
+        await task
+        assert provider.inflight == 0
+
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        {"candidates": None},
+        {"candidates": []},
+        {"candidates": ["bad"]},
+        envelope(candidates=[{"finishReason": "MAX_TOKENS"}]),
+        envelope(candidates=[{"finishReason": "STOP", "content": {"parts": ["bad"]}}]),
+        envelope(candidates=[{"finishReason": "STOP", "content": {"parts": [{"text": None}]}}]),
+        envelope(modelVersion=None),
+        envelope(modelVersion="private/version"),
+        envelope({**extraction(), "unknown": True}),
+        envelope(
+            {
+                **extraction(),
+                "skills": [{"name": "Rust", "confidence": 0.9, "evidence": "not in CV"}],
+            }
+        ),
+        envelope({**extraction(), "skills": extraction()["skills"] * 2}),
+        envelope(
+            {
+                **extraction(),
+                "skills": [{"name": "Python", "confidence": True, "evidence": "Python"}],
+            }
+        ),
+        envelope(
+            {
+                **extraction(),
+                "skills": [{"name": "Python", "confidence": 1.1, "evidence": "Python"}],
+            }
+        ),
+    ],
+)
+def test_malformed_unfinished_or_unsupported_evidence_is_not_a_success(payload):
+    with pytest.raises(ProviderFailure, match="AI_INVALID_RESPONSE"):
+        run(
+            GeminiProvider(
+                config(), httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
+            )
+        )
+
+
+def test_response_size_bound_and_no_redirect_following():
+    for response in [
+        httpx.Response(200, content=b"a" * (MAX_RESPONSE_BYTES + 1)),
+        httpx.Response(302, headers={"location": "https://untrusted.example/"}),
+    ]:
+        calls = []
+
+        def handler(request, calls=calls, response=response):
+            calls.append(request)
+            return response
+
+        with pytest.raises(ProviderFailure):
+            run(GeminiProvider(config(), httpx.MockTransport(handler)))
+        assert len(calls) == 1
+
+
+def test_contacts_masked_but_years_preserved_and_long_non_email_text_bounded():
+    assert "2022-2026" in minimize_contacts(SOURCE)
+    assert "@" not in minimize_contacts("a@example.com")
+    assert minimize_contacts("x" * 100_000) == "x" * 100_000
+
+
+def test_mock_does_not_masquerade_as_real_provider():
+    with pytest.raises(ValueError):
+        analyze_cv(SOURCE, "gemini")
+
+
+def test_config_limits_keys_and_model_paths_are_safe():
+    assert KEY not in repr(config())
+    for extra in [
+        {"llm_max_retries": 2},
+        {"llm_timeout_seconds": 46},
+        {"llm_max_inflight": 5},
+        {"llm_model": "../../escape"},
+    ]:
+        with pytest.raises(ValidationError):
+            config(**extra)
+
+
+def test_http_dispatch_safe_errors_and_validation(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
+    provider = GeminiProvider(
+        config(),
+        httpx.MockTransport(
+            lambda request: httpx.Response(429, text=KEY + SOURCE, headers={"retry-after": "12"})
+        ),
+    )
+    app.dependency_overrides[get_gemini_provider] = lambda: provider
+    try:
+        with TestClient(app) as client:
+            response = client.post("/v1/cv/analyze", json={"text": SOURCE})
+            assert response.status_code == 429
+            assert response.json()["error_code"] == "AI_RATE_LIMITED"
+            assert response.headers["Retry-After"] == "12"
+            assert response.headers["Cache-Control"] == "no-store"
+            assert KEY not in response.text and SOURCE not in response.text
+            invalid = client.post("/v1/cv/analyze", json={"text": SOURCE * 3000})
+            assert invalid.status_code == 422
+            assert SOURCE not in invalid.text
+            empty = client.post("/v1/cv/analyze", json={"text": "   "})
+            assert empty.status_code == 422
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_http_real_success_and_unknown_provider_fail_closed(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
+    app.dependency_overrides[get_gemini_provider] = lambda: GeminiProvider(
+        config(), httpx.MockTransport(lambda request: httpx.Response(200, json=envelope()))
+    )
+    try:
+        with TestClient(app) as client:
+            result = client.post("/v1/cv/analyze", json={"text": SOURCE})
+            assert result.status_code == 200 and result.json()["provider"] == "gemini"
+            monkeypatch.setattr(settings, "llm_provider", "unknown")
+            assert client.post("/v1/cv/analyze", json={"text": SOURCE}).status_code == 503
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(
+    "value,expected", [("invalid", 60), ("\u00b2", 60), ("99999999", 60), ("0", 1), ("5", 5)]
+)
+def test_rate_limit_header_is_bounded_and_safely_parsed(value, expected):
+    response = httpx.Response(429, headers=[(b"retry-after", value.encode("latin1"))])
+    with pytest.raises(ProviderFailure) as error:
+        run(GeminiProvider(config(), httpx.MockTransport(lambda request: response)))
+    assert error.value.code == "AI_RATE_LIMITED"
+    assert error.value.retry_after == expected
+
+
+def test_ambiguous_read_timeout_and_network_errors_are_not_retried():
+    for error in [
+        httpx.ReadTimeout("private transport detail"),
+        httpx.ConnectError("private detail"),
+    ]:
+        calls = []
+
+        def handler(request, calls=calls, error=error):
+            calls.append(1)
+            raise error
+
+        with pytest.raises(ProviderFailure) as caught:
+            run(GeminiProvider(config(llm_max_retries=1), httpx.MockTransport(handler)))
+        assert len(calls) == 1
+        assert "private" not in str(caught.value)
+
+
+def test_private_validation_does_not_echo_unknown_fields(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "mock")
+    with TestClient(app) as client:
+        response = client.post("/v1/cv/analyze", json={"text": SOURCE, "accountSecret": KEY})
+        assert response.status_code == 422
+        assert KEY not in response.text and SOURCE not in response.text
+        result = client.post("/v1/cv/analyze", json={"text": SOURCE})
+        assert result.headers["Cache-Control"] == "no-store"
