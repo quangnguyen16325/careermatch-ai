@@ -1,5 +1,7 @@
 # CM-048 reproducible three-role report demo
 
+For the selected custom-domain setup, follow [local-domain-demo](local-domain-demo.md): replace localhost URLs below with `http://careermatch.test:8088`, and use `scripts/demo/compose.sh` instead of bare `docker compose`. Mailpit is `http://mail.careermatch.test:8088`; AI docs are `http://ai.careermatch.test:8088/docs`.
+
 Use only an isolated local/demo database and synthetic CVs. This checklist extends the [existing walkthrough](mvp-demo-walkthrough.md) with current sign-in, profile and CV APIs. Never reset shared data to make a demo pass.
 
 ## Before the session
@@ -30,7 +32,7 @@ Use only an isolated local/demo database and synthetic CVs. This checklist exten
 - Show sign-in/recovery UI and local sink email using synthetic identities. Do not expose reset tokens in screenshots; recovery links are sensitive.
 - Sign out, confirm a private API rejects the old access session. Show the redacted CM-046 JSON artifact, named cases and exact CI run rather than executing a destructive regression against demo users.
 - Explain actual failure behavior: expired session 401, wrong role 403, foreign CV 404, oversize 413, invalid file 415, stale profile 409, storage failure 503.
-- State that public HTTPS/staging remains pending until a host/domain is provisioned; use the [staging checklist](../staging-operations.md), not a localhost URL as deployment evidence.
+- State that the selected deployment scope is local with custom domains, as verified in [local-domain-demo](local-domain-demo.md). Do not present it as public hosting; public staging/HTTPS is optional outside the current demo scope.
 
 ## Fallback and shutdown
 
