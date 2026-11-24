@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+!.env.staging.example
+!.env.demo.example
 node_modules/
 .pnpm-store/
 dist/
@@ -27,3 +29,5 @@ services/ai/**/*.pyc
 
 apps/web/test-results/
 apps/web/playwright-report/
+
+artifacts/

@@ -1,0 +1,11 @@
+{
+    email {$ACME_EMAIL}
+}
+{$STAGING_DOMAIN} {
+    encode gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy same-origin
+    }
+    reverse_proxy web:80
+}

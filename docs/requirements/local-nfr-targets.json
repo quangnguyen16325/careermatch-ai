@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scope": "Local synthetic-data demo; sequential HTTP timings, not a concurrency or production SLA",
+  "scenarios": [
+    { "id": "NFR-P01", "name": "Frontend HTML", "path": "/", "status": 200, "p95Ms": 1500 },
+    { "id": "NFR-P02", "name": "API readiness", "path": "/api/v1/health", "status": 200, "p95Ms": 1000 },
+    { "id": "NFR-P03", "name": "OpenAPI contract", "path": "/docs-json", "status": 200, "p95Ms": 2000 },
+    { "id": "NFR-S01", "name": "Anonymous private CV rejection", "path": "/api/v1/students/me/cvs", "status": 401, "p95Ms": 1000, "anonymous": true },
+    { "id": "NFR-P04", "name": "Owned career profile", "path": "/api/v1/students/me/profile", "status": 200, "p95Ms": 1000, "authenticated": true },
+    { "id": "NFR-P05", "name": "Owned paginated CV metadata", "path": "/api/v1/students/me/cvs?page=1&pageSize=20", "status": 200, "p95Ms": 1000, "authenticated": true }
+  ]
+}

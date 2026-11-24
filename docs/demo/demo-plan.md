@@ -1,5 +1,7 @@
 # CM-080 user manuals and demo plan
 
+> Update 2026-11-24: this historical execution record predates the sign-in and Admin Users integrations. Use [the final three-role checklist](final-three-role-checklist.md) and [evidence index](report-evidence-index.md) for the current report/demo; other preview boundaries still apply.
+
 Verified 2026-11-22 against an isolated Docker stack with the built Nginx frontend, NestJS and PostgreSQL. This package supersedes the earlier fixture-only baseline descriptions.
 
 ## Scope and routes

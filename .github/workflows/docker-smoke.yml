@@ -26,6 +26,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Validate staging preparation templates
+        run: |
+          bash -n scripts/staging/compose.sh scripts/staging/backup.sh
+          python3 scripts/staging/smoke.py --help
+          STAGING_DOMAIN=staging.invalid ACME_EMAIL=ops@example.com POSTGRES_PASSWORD=nonsecretconfigfixture JWT_ACCESS_SECRET=nonsecret-access-config-fixture32bytes JWT_REFRESH_SECRET=nonsecret-refresh-configfixture32bytes docker compose -f docker-compose.yml -f docker-compose.staging.yml config --quiet
       - run: docker compose config --quiet
       - run: docker compose up -d --build --wait --wait-timeout 180
       - run: python3 scripts/smoke-stack.py
@@ -64,6 +69,16 @@ jobs:
         run: docker compose exec -T -e CV_STORAGE_TEST_DISPOSABLE=1 api node test/cv-storage.database.mjs
       - name: Verify admin management and metrics against PostgreSQL
         run: docker compose exec -T -e ADMIN_TEST_DISPOSABLE=1 api node test/admin.database.mjs
+      - name: Verify signed tokens and private-data access with evidence
+        run: |
+          docker compose exec -T -e PRIVATE_ACCESS_TEST_DISPOSABLE=1 api node test/private-access.database.mjs
+          mkdir -p artifacts
+          docker compose cp api:/tmp/private-access-results.json artifacts/private-access-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-access-evidence
+          path: artifacts/private-access-results.json
+          if-no-files-found: error
       - name: Verify database extensions and migration
         run: |
           docker compose exec -T postgres psql -U careermatch -d careermatch -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname IN ('vector','pgcrypto');"
@@ -73,9 +88,31 @@ jobs:
         run: |
           docker compose up -d --wait --wait-timeout 180
           python3 scripts/smoke-stack.py
+      - name: Verify local demo domains in the real browser
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+          bash -n scripts/demo/*.sh
+          docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --wait --wait-timeout 180
+          python3 scripts/demo/smoke.py
+          DEMO_TEST_DISPOSABLE=1 pnpm --filter web exec node e2e/local-domain.smoke.mjs
+      - name: Verify local non-functional acceptance with redacted measurements
+        run: |
+          python3 scripts/demo/test_measure_nfr.py
+          python3 scripts/demo/measure-nfr.py --connect-loopback --with-demo-student --output artifacts/local-nfr-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-nfr-evidence
+          path: artifacts/local-nfr-results.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-domain-demo-proof
+          path: apps/web/test-results/local-domain-employer.png
+          if-no-files-found: warn
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color --tail=100
       - name: Stop disposable CI stack
         if: always()
-        run: docker compose down --volumes
+        run: docker compose -f docker-compose.yml -f docker-compose.demo.yml down --volumes
