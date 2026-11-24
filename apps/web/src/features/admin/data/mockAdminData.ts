@@ -1,4 +1,4 @@
-import type { AdminActivity, AdminEmployer, AdminReport, AdminUser, ModerationJob } from "../types";
+import type { AdminActivity, AdminReport, AdminUser, ModerationJob } from "../types";
 
 export const mockAdminUsers: AdminUser[] = [
   { id: "user-301", name: "Linh Nguyen", email: "linh.nguyen@example.com", role: "Student", registeredAt: "2026-11-17", status: "Active", location: "Ho Chi Minh City" },
@@ -11,12 +11,6 @@ export const mockAdminUsers: AdminUser[] = [
   { id: "user-308", name: "Riverstone Tech", email: "hello@riverstone.example", role: "Employer", registeredAt: "2026-11-05", status: "Active", location: "Hanoi" },
 ];
 
-export const mockAdminEmployers: AdminEmployer[] = [
-  { id: "employer-401", company: "Northstar Labs", contactName: "Bao Nguyen", email: "careers@northstarlabs.example", website: "https://northstarlabs.example", logoUrl: "", industry: "Software & Technology", size: "51-200 employees", registeredAt: "2026-11-16", status: "Pending", description: "A product engineering team building tools that help ambitious teams work better. Northstar is looking to grow its early-career hiring program." },
-  { id: "employer-402", company: "Brightside Digital", contactName: "Lan Vo", email: "people@brightside.example", website: "https://brightside.example", logoUrl: "", industry: "Digital Services", size: "11-50 employees", registeredAt: "2026-11-12", status: "Verified", description: "Digital studio partnering with growing teams on web products, customer research, and service design." },
-  { id: "employer-403", company: "Mosaic Works", contactName: "Huy Do", email: "team@mosaicworks.example", website: "https://mosaicworks.example", logoUrl: "", industry: "Human Resources", size: "51-200 employees", registeredAt: "2026-11-09", status: "Pending", description: "People operations and workplace consulting company focused on inclusive teams." },
-  { id: "employer-404", company: "Blue Harbor Retail", contactName: "Tuan Le", email: "jobs@blueharbor.example", website: "https://blueharbor.example", logoUrl: "", industry: "Retail", size: "201-500 employees", registeredAt: "2026-10-30", status: "Rejected", description: "Regional retail business. Verification documents did not establish an active business address." },
-];
 
 export const mockModerationJobs: ModerationJob[] = [
   { id: "moderation-501", title: "Frontend Engineer", company: "Northstar Labs", employer: "Bao Nguyen", submittedAt: "2026-11-17", deadline: "2027-03-30", status: "Pending", location: "Ho Chi Minh City - Hybrid", employmentType: "Full-time", salary: "$1,800-$2,600 / month", description: "Build accessible, responsive experiences for early-career talent and the teams that hire them.", requirements: "React, TypeScript, CSS, accessibility fundamentals, and 2+ years of product experience.", moderationReason: "" },
