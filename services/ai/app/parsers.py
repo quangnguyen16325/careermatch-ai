@@ -76,23 +76,23 @@ def extract_text_from_docx(content: bytes, max_paragraphs: int = 500) -> str:
 
 SECTION_PATTERNS = {
     "education": re.compile(
-        r"^(?:education|học vấn|học vấn & bằng cấp|academic|qualifications?)\s*[:\n]?",
+        r"^(?:education|học vấn|học vấn & bằng cấp|academic|qualifications?)\b\s*[:\n]?",
         re.IGNORECASE,
     ),
     "experience": re.compile(
-        r"^(?:experience|kinh nghiệm|work experience|employment|lịch sử làm việc)\s*[:\n]?",
+        r"^(?:experience|kinh nghiệm|work experience|employment|lịch sử làm việc)\b\s*[:\n]?",
         re.IGNORECASE,
     ),
     "projects": re.compile(
-        r"^(?:projects?|dự án|personal projects?|key projects?)\s*[:\n]?",
+        r"^(?:projects?|dự án|personal projects?|key projects?)\b\s*[:\n]?",
         re.IGNORECASE,
     ),
     "certificates": re.compile(
-        r"^(?:certificates?|certifications?|chứng chỉ|licenses?)\s*[:\n]?",
+        r"^(?:certificates?|certifications?|chứng chỉ|licenses?)\b\s*[:\n]?",
         re.IGNORECASE,
     ),
     "career_goal": re.compile(
-        r"^(?:career goal|objective|summary|tóm tắt|mục tiêu nghề nghiệp|giới thiệu)\s*[:\n]?",
+        r"^(?:career goal|objective|summary|tóm tắt|mục tiêu nghề nghiệp|giới thiệu)\b\s*[:\n]?",
         re.IGNORECASE,
     ),
 }
