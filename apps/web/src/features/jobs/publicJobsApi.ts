@@ -12,7 +12,7 @@ export type PublicJob = {
     location: string | null;
     description?: string | null;
   };
-  skills: { skill: { id: string; name: string }; isRequired: boolean }[];
+  skills: { skill: { id: string; name: string }; required: boolean }[];
 };
 export type JobPage = {
   data: PublicJob[];

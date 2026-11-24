@@ -36,6 +36,9 @@ test("public jobs support details, filters, empty state and connection recovery"
   await expect(
     page.getByRole("heading", { name: "About the role" }),
   ).toBeVisible();
+  await expect(
+    page.getByText("· Required", { exact: false }).first(),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Back to jobs" }).click();
   await page.getByLabel("Keywords").fill("no-match-" + randomUUID());
   await page.getByRole("button", { name: "Search jobs" }).click();
