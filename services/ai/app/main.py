@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from .config import settings
 from .document_api import router as document_router
-from .embeddings import calculate_semantic_similarity, generate_embedding
+from .embeddings import MOCK_EMBEDDING_MODEL, calculate_semantic_similarity, generate_embedding
 from .provider import GeminiProvider, ProviderFailure
 from .schemas import (
     CvAnalysisRequest,
@@ -119,12 +119,12 @@ def create_embedding(request: EmbeddingRequest) -> EmbeddingResponse:
     vector = generate_embedding(
         text=request.text,
         dimensions=request.dimensions,
-        model=request.model,
+        model=MOCK_EMBEDDING_MODEL,
     )
     return EmbeddingResponse(
         vector=vector,
         dimensions=len(vector),
-        model=request.model,
+        model=MOCK_EMBEDDING_MODEL,
         correlation_id=request.correlation_id,
     )
 

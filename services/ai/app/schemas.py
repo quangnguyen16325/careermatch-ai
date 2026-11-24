@@ -120,10 +120,12 @@ class MatchRequest(BaseModel):
     )
     student_experience: str | None = Field(
         default=None,
+        max_length=100_000,
         description="Optional student summary/experience text for semantic matching",
     )
     job_description: str | None = Field(
         default=None,
+        max_length=100_000,
         description="Optional job description text for semantic matching",
     )
     include_semantic: bool = Field(
@@ -138,7 +140,7 @@ class EmbeddingRequest(BaseModel):
         max_length=100_000,
         description="Text content to compute vector embedding for",
     )
-    model: str = Field(
+    model: Literal["mock-embedding-v1"] = Field(
         default="mock-embedding-v1",
         description="Embedding model name or engine version",
     )
@@ -154,7 +156,7 @@ class EmbeddingRequest(BaseModel):
 class EmbeddingResponse(BaseModel):
     vector: list[float] = Field(..., description="L2-normalized embedding vector")
     dimensions: int = Field(..., description="Vector length")
-    model: str = Field(..., description="Embedding model used")
+    model: Literal["mock-embedding-v1"] = Field(..., description="Embedding model used")
     engine_version: str = Field(default="deterministic-v1", description="Engine version")
     correlation_id: str | None = None
 

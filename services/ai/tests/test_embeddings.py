@@ -1,5 +1,6 @@
 import math
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.embeddings import (
@@ -63,7 +64,7 @@ def test_embeddings_api_endpoint():
         json={
             "text": "NestJS backend with PostgreSQL",
             "dimensions": 64,
-            "model": "test-mock-v1",
+            "model": "mock-embedding-v1",
             "correlation_id": "embed-test-1",
         },
     )
@@ -71,7 +72,7 @@ def test_embeddings_api_endpoint():
     data = response.json()
     assert data["dimensions"] == 64
     assert len(data["vector"]) == 64
-    assert data["model"] == "test-mock-v1"
+    assert data["model"] == "mock-embedding-v1"
     assert data["correlation_id"] == "embed-test-1"
 
 
@@ -117,3 +118,47 @@ def test_hybrid_matching_calculation():
     assert abs(data["score"] - expected_composite) < 0.05
     assert "Semantic similarity:" in data["explanation"]
     assert data["advisory_only"] is True
+
+
+@pytest.mark.parametrize("model", ["text-embedding-004", "test-mock-v1", "gemini"])
+def test_embeddings_reject_unsupported_model_identity(model):
+    response = client.post("/v1/embeddings", json={"text": "python", "model": model})
+    assert response.status_code == 422
+
+
+def test_direct_embedding_generator_rejects_unsupported_model():
+    with pytest.raises(ValueError, match="Unsupported embedding model"):
+        generate_embedding("python", model="text-embedding-004")
+
+
+@pytest.mark.parametrize("text", ["", "   ", "\t\n"])
+def test_blank_text_has_no_semantic_evidence(text):
+    assert all(value == 0 for value in generate_embedding(text))
+    assert calculate_semantic_similarity(text, text) == 0.0
+
+
+@pytest.mark.parametrize("required,experience,description", [
+    ([], "python", "python"),
+    (["python"], "   ", "python"),
+    (["python"], "python", "\t\n"),
+])
+def test_hybrid_requires_required_skills_and_nonblank_text(required, experience, description):
+    response = client.post("/v1/matches/calculate", json={
+        "student_skills": [], "required_skills": required,
+        "include_semantic": True, "student_experience": experience,
+        "job_description": description,
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["score"] == data["skill_score"] == 0.0
+    assert data["semantic_score"] is None
+    assert data["engine_version"] == "rule-based-v1"
+
+
+@pytest.mark.parametrize("field", ["student_experience", "job_description"])
+def test_hybrid_rejects_oversized_text(field):
+    response = client.post("/v1/matches/calculate", json={
+        "student_skills": [], "required_skills": ["python"],
+        "include_semantic": True, field: "x" * 100001,
+    })
+    assert response.status_code == 422

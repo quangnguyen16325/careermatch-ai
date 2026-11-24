@@ -64,8 +64,11 @@ def calculate_match(request: MatchRequest) -> MatchResponse:
     semantic_score: float | None = None
     if (
         request.include_semantic
+        and required
         and request.student_experience
         and request.job_description
+        and request.student_experience.strip()
+        and request.job_description.strip()
     ):
         similarity = calculate_semantic_similarity(
             request.student_experience,
