@@ -1,5 +1,6 @@
+import { BrandLogo } from "../../components/brand/BrandLogo";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, LoaderCircle, MailCheck } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { forgotPassword, mapAuthApiError, resendVerification } from "./authApi";
@@ -56,8 +57,7 @@ function AccountRecoveryPage({ mode }: AccountRecoveryPageProps) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.2),transparent_55%)]" />
       <div className="relative w-full max-w-md">
         <a className="mx-auto mb-6 flex w-fit items-center gap-2 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300" href="/">
-          <span className="grid size-9 place-items-center rounded-xl bg-emerald-400 text-slate-950"><MailCheck aria-hidden="true" size={18} /></span>
-          CareerMatch AI
+          <BrandLogo inverse />
         </a>
         <Card className="shadow-2xl shadow-black/20" padding="lg">
           <a className="inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="/sign-in.html">

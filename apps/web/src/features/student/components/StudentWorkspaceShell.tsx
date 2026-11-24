@@ -1,3 +1,4 @@
+import { BrandLogo } from "../../../components/brand/BrandLogo";
 import type { ReactNode } from "react";
 import { WorkspaceSignOutButton } from "../../auth/WorkspaceSignOutButton";
 const sections = [
@@ -26,7 +27,7 @@ export function StudentWorkspaceShell({
             href="/"
             className="inline-flex min-h-11 items-center text-lg font-semibold"
           >
-            CareerMatch AI
+            <BrandLogo compact />
           </a>
           <div className="flex items-center gap-4">
             <span className="text-sm text-slate-600">Student workspace</span>
