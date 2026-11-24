@@ -1,5 +1,5 @@
 import { Modal } from "../../../components/ui/Modal";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CalendarDays, Flag, Search, ShieldAlert, X } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -12,6 +12,7 @@ import { getAdminReports } from "../reports/adminReportsApi";
 import { mapAdminReport } from "../reports/reportMapping";
 import type { AdminReportTargetType } from "../reports/apiTypes";
 import { toAdminReportsQuery } from "../reports/reportQuery";
+import { getAdminReportDetails } from "../reports/adminReportsApi";
 
 function ReportManagementPage() {
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -26,7 +27,10 @@ function ReportManagementPage() {
   const [targetType, setTargetType] = useState<AdminReportTargetType | "All types">("All types");
   const [sortOrder, setSortOrder] = useState<ReportSortOrder>("newest");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = selectedId ? reports.find((report) => report && report.id === selectedId) ?? null : null;
+  const [selectedReport, setSelectedReport] = useState<AdminReport | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const [detailReloadVersion, setDetailReloadVersion] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,6 +44,21 @@ function ReportManagementPage() {
     }).finally(() => setIsLoading(false));
     return () => controller.abort();
   }, [pageNumber, reloadVersion, status, targetType]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    let active = true;
+    const controller = new AbortController();
+    void getAdminReportDetails(selectedId, controller.signal).then((record) => {
+      if (active) setSelectedReport(mapAdminReport(record));
+    }).catch((error: unknown) => {
+      if (!active || (error instanceof DOMException && error.name === "AbortError")) return;
+      setDetailError(error instanceof Error ? error.message : "Could not load report details.");
+    }).finally(() => {
+      if (active) setDetailLoading(false);
+    });
+    return () => { active = false; controller.abort(); };
+  }, [detailReloadVersion, selectedId]);
 
   const filtered = useMemo(() => filterAndSortReports(reports, { query, sortOrder } satisfies ReportFilterCriteria), [query, reports, sortOrder]);
   const hasFilters = Boolean(query.trim()) || status !== "All statuses" || targetType !== "All types";
@@ -77,6 +96,27 @@ function ReportManagementPage() {
     setLoadError("");
   }
 
+  function openReport(id: string) {
+    setSelectedReport(null);
+    setDetailError("");
+    setDetailLoading(true);
+    setSelectedId(id);
+  }
+
+  function closeReport() {
+    setSelectedId(null);
+    setSelectedReport(null);
+    setDetailError("");
+    setDetailLoading(false);
+  }
+
+  function retryReportDetails() {
+    setDetailLoading(true);
+    setDetailError("");
+    setSelectedReport(null);
+    setDetailReloadVersion((version) => version + 1);
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader description="Review reports returned by the Admin API. Reporter profiles and target labels are not included in the current response." eyebrow="Trust and safety · Live API" title="Reports" />
@@ -89,10 +129,10 @@ function ReportManagementPage() {
         <div className="flex items-end"><Button className="w-full sm:w-auto" disabled={!hasFilters && sortOrder === "newest"} icon={<X size={16} aria-hidden="true" />} onClick={resetFilters} variant="secondary">Reset filters</Button></div>
       </Card>
       <div aria-live="polite" role="status"><h2 className="font-semibold text-slate-950">Community reports</h2><p className="mt-1 text-sm text-slate-500">{isLoading ? "Loading report records..." : `Showing ${filtered.length} of ${reports.length} reports on page ${pageNumber} (${total} matching reports total)`}</p><p className="mt-1 text-xs text-slate-500">Status and type filters are server-side. Search and date ordering apply to the current page because the API does not expose search or sort parameters.</p></div>
-      {isLoading ? <Card aria-live="polite" className="py-12 text-center" role="status"><p className="text-sm text-slate-600">Loading reports...</p></Card> : loadError ? null : !reports.length ? <EmptyReports /> : filtered.length ? <ReportResults onView={(report) => setSelectedId(report.id)} reports={filtered} /> : <Card className="py-12 text-center"><Flag className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No matching reports on this page</h3><p className="mt-2 text-sm text-slate-600">Adjust the search or reset filters to see reports.</p><Button className="mt-4" disabled={!hasFilters && sortOrder === "newest"} onClick={resetFilters} variant="secondary">Reset filters</Button></Card>}
+      {isLoading ? <Card aria-live="polite" className="py-12 text-center" role="status"><p className="text-sm text-slate-600">Loading reports...</p></Card> : loadError ? null : !reports.length ? <EmptyReports /> : filtered.length ? <ReportResults onView={(report) => openReport(report.id)} reports={filtered} /> : <Card className="py-12 text-center"><Flag className="mx-auto size-10 text-slate-400" aria-hidden="true" /><h3 className="mt-4 text-lg font-semibold text-slate-950">No matching reports on this page</h3><p className="mt-2 text-sm text-slate-600">Adjust the search or reset filters to see reports.</p><Button className="mt-4" disabled={!hasFilters && sortOrder === "newest"} onClick={resetFilters} variant="secondary">Reset filters</Button></Card>}
       {!isLoading && !loadError && totalPages > 1 ? <nav aria-label="Report pages" className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">Page {pageNumber} of {totalPages}</p><div className="flex gap-2"><Button disabled={pageNumber <= 1} onClick={() => goToPage(pageNumber - 1)} variant="secondary">Previous</Button><Button disabled={pageNumber >= totalPages} onClick={() => goToPage(pageNumber + 1)} variant="secondary">Next</Button></div></nav> : null}
 
-      {selected ? <ReportDetailsDialog onClose={() => setSelectedId(null)} report={selected} /> : null}
+      {selectedId ? detailLoading ? <ReportDialogState title="Loading report details" onClose={closeReport}><p role="status">Loading report details...</p></ReportDialogState> : detailError ? <ReportDialogState title="Report details unavailable" onClose={closeReport}><p aria-live="assertive" className="text-sm text-rose-700" role="alert">{detailError}</p><div className="mt-5 flex justify-end gap-2"><Button onClick={closeReport} variant="secondary">Close</Button><Button onClick={retryReportDetails} variant="primary">Retry</Button></div></ReportDialogState> : selectedReport ? <ReportDetailsDialog onClose={closeReport} report={selectedReport} /> : null : null}
     </div>
   );
 }
@@ -151,6 +191,10 @@ function ReportDetailsDialog({ report, onClose }: { report: AdminReport; onClose
       </Modal>
     </div>
   );
+}
+
+function ReportDialogState({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"><Modal aria-labelledby="report-detail-state-title" aria-modal="true" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClose={onClose} role="dialog"><h2 className="text-lg font-semibold text-slate-950" id="report-detail-state-title">{title}</h2><div className="mt-3 text-sm text-slate-600">{children}</div></Modal></div>;
 }
 
 function Detail({ label, value }: { label: string; value: string }) { return <div><p className="text-xs text-slate-500">{label}</p><p className="mt-1 font-medium text-slate-800">{value}</p></div>; }
