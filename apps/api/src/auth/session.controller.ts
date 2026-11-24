@@ -1,3 +1,4 @@
+import { isAllowedSessionOrigin } from './session-origin.js';
 import {
   BadRequestException,
   Body,
@@ -54,10 +55,7 @@ export class SessionController {
   ) {}
 
   private origin(request: Request) {
-    if (
-      request.headers.origin !==
-      this.config.get<string>('WEB_ORIGIN', 'http://localhost:5173')
-    )
+    if (!isAllowedSessionOrigin(request.headers.origin, this.config))
       throw new ForbiddenException({ code: 'FORBIDDEN' });
   }
   private cookie(response: Response, token: string, expiresAt?: Date) {
