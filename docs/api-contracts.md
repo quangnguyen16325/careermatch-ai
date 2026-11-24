@@ -327,3 +327,7 @@ CM-043 delivers the backend verification/recovery flow with local SMTP evidence;
 frontend pages and public mail delivery remain separate work.
 Do not wait for the entire backend to finish: build frontend mocks and AI fixtures
 against the agreed contract while implementation progresses in parallel.
+
+## Real-provider text boundary — CM-106
+
+[Gemini adapter and failure contract](ai-provider-integration.md) adds explicit opt-in real text extraction to `POST /v1/cv/analyze`, with bounded deadlines/retries, strict evidence validation and additive prompt-version metadata. Mock remains the CI default; arbitrary provider labels can no longer masquerade as mock success. Validation errors are now safe 422 envelopes without raw input. This is not the queued/owned Nest CV-analysis pipeline, live quality evidence or semantic ranking; those remain separate.
