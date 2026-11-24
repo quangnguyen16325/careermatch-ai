@@ -2,6 +2,7 @@
 """Bounded local HTTP measurements. Never record credentials or response bodies."""
 import argparse
 import http.client
+import hashlib
 import json
 import math
 import os
@@ -95,7 +96,7 @@ def main():
                 raise ValueError('Test session cleanup failed')
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
     dirty = bool(subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=root, text=True).strip())
-    report = {'task': 'CM-035', 'executedAt': datetime.now(timezone.utc).isoformat(), 'revision': revision, 'trackedWorkingTreeDirty': dirty, 'environment': {'platform': platform.platform(), 'logicalCpus': os.cpu_count(), 'requestMode': 'sequential-new-connection', 'routing': 'loopback-with-Host-header' if args.connect_loopback else 'OS-DNS', 'samplesPerScenario': args.samples, 'warmupPerScenario': args.warmup}, 'scope': targets['scope'], 'results': results, 'passed': all(item['passed'] for item in results)}
+    report = {'task': 'CM-035', 'executedAt': datetime.now(timezone.utc).isoformat(), 'revision': revision, 'trackedWorkingTreeDirty': dirty, 'scriptSha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'targetsSha256': hashlib.sha256((root / 'docs/requirements/local-nfr-targets.json').read_bytes()).hexdigest(), 'skippedScenarios': [item['id'] for item in targets['scenarios'] if item.get('authenticated') and not token], 'environment': {'platform': platform.platform(), 'logicalCpus': os.cpu_count(), 'requestMode': 'sequential-new-connection', 'routing': 'loopback-with-Host-header' if args.connect_loopback else 'OS-DNS', 'samplesPerScenario': args.samples, 'warmupPerScenario': args.warmup}, 'scope': targets['scope'], 'results': results, 'passed': all(item['passed'] for item in results)}
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + '\n')
