@@ -1,5 +1,6 @@
 import re
 
+from .embeddings import calculate_semantic_similarity
 from .schemas import (
     CvAnalysisResponse,
     MatchRequest,
@@ -60,17 +61,43 @@ def calculate_match(request: MatchRequest) -> MatchResponse:
         skill_score = round(min(required_score * 0.9 + preferred_bonus, 1.0) * 100, 2)
         score = skill_score
 
-    explanation = (
-        f"Matched {len(student & required)} of {len(required)} required skills. "
-        f"Missing required skills: {', '.join(missing) if missing else 'none'}."
-    )
+    semantic_score: float | None = None
+    if (
+        request.include_semantic
+        and request.student_experience
+        and request.job_description
+    ):
+        similarity = calculate_semantic_similarity(
+            request.student_experience,
+            request.job_description,
+        )
+        semantic_score = round(similarity * 100, 2)
+        score = round(
+            min(100.0, max(0.0, 0.60 * skill_score + 0.40 * semantic_score)),
+            2,
+        )
+        engine_version = "hybrid-v1"
+        explanation = (
+            f"Matched {len(student & required)} of {len(required)} required skills "
+            f"(skill score: {skill_score}%). "
+            f"Semantic similarity: {semantic_score}%. "
+            f"Missing required skills: {', '.join(missing) if missing else 'none'}."
+        )
+    else:
+        score = skill_score
+        engine_version = "rule-based-v1"
+        explanation = (
+            f"Matched {len(student & required)} of {len(required)} required skills. "
+            f"Missing required skills: {', '.join(missing) if missing else 'none'}."
+        )
+
     return MatchResponse(
         score=score,
         skill_score=skill_score,
-        semantic_score=None,
+        semantic_score=semantic_score,
         matched_skills=matched,
         missing_skills=missing,
         explanation=explanation,
-        engine_version="rule-based-v1",
+        engine_version=engine_version,
         advisory_only=True,
     )
