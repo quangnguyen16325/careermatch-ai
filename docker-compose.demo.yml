@@ -1,0 +1,28 @@
+# Local-only custom-domain demo. Never combine this with the public staging override.
+services:
+  api:
+    environment:
+      WEB_ORIGIN: http://careermatch.test:${DEMO_HTTP_PORT:-8088}
+      AUTH_PUBLIC_WEB_URL: http://careermatch.test:${DEMO_HTTP_PORT:-8088}
+      AUTH_COOKIE_SECURE: 'false'
+      MAIL_MODE: local
+      AUTH_LOCAL_DEMO: 'true'
+  edge:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${DEMO_HTTP_PORT:-8088}:80'
+    volumes:
+      - ./infra/demo/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', '--header=Host: careermatch.test', 'http://127.0.0.1/']
+      interval: 5s
+      timeout: 5s
+      retries: 10
