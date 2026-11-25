@@ -3,10 +3,14 @@ import { StudentProfilePage } from "./StudentProfilePage";
 import { StudentCvsPage } from "./StudentCvsPage";
 import { JobDiscoveryPage } from "../../jobs/JobDiscoveryPage";
 import { SavedJobsPage } from "../../jobs/SavedJobsPage";
+import { JobRecommendationsPage } from "../../jobs/JobRecommendationsPage";
 export function StudentDashboardPage() {
   const requested = new URLSearchParams(location.search).get("section");
   const section =
-    requested === "cvs" || requested === "jobs" || requested === "saved-jobs"
+    requested === "cvs" ||
+    requested === "jobs" ||
+    requested === "saved-jobs" ||
+    requested === "recommendations"
       ? requested
       : "profile";
   return (
@@ -17,6 +21,8 @@ export function StudentDashboardPage() {
         <JobDiscoveryPage student />
       ) : section === "saved-jobs" ? (
         <SavedJobsPage />
+      ) : section === "recommendations" ? (
+        <JobRecommendationsPage />
       ) : (
         <StudentProfilePage />
       )}
