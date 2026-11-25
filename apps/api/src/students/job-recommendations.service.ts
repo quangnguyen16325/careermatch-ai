@@ -52,6 +52,7 @@ export class JobRecommendationsService {
 
     const records = await this.db.client.job.findMany({
       where: { status: JobStatus.PUBLISHED },
+      take: 101,
       orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
       include: {
         company: { select: { name: true, location: true } },
@@ -62,6 +63,13 @@ export class JobRecommendationsService {
         },
       },
     });
+    // Fail closed rather than silently ranking only a truncated catalog.
+    if (records.length > 100) {
+      throw new ServiceUnavailableException({
+        code: 'RECOMMENDATIONS_CAPACITY_EXCEEDED',
+        message: 'Recommendations are temporarily unavailable for this catalog size.',
+      });
+    }
     const jobs = [
       ...new Map(
         records
@@ -69,13 +77,21 @@ export class JobRecommendationsService {
           .map((job) => [job.id, job]),
       ).values(),
     ];
+    const start = (page - 1) * pageSize;
+    if (start >= jobs.length) {
+      return { data: [], meta: { page, pageSize, total: jobs.length,
+        totalPages: Math.ceil(jobs.length / pageSize) }, profileStatus: 'READY' };
+    }
     const scored: {
       job: (typeof jobs)[number];
       match: Awaited<ReturnType<CvAnalysisClient['calculateMatch']>>;
     }[] = [];
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     try {
       for (let offset = 0; offset < jobs.length; offset += 4) {
+        if (controller.signal.aborted) throw new AnalysisFailure('AI_TIMEOUT');
         const batch = jobs.slice(offset, offset + 4);
         const results = await Promise.all(
           batch.map(async (job) => ({
@@ -94,7 +110,7 @@ export class JobRecommendationsService {
                   .filter(({ required }) => !required)
                   .map(({ skill }) => skill.name),
               ),
-            }),
+            }, controller.signal),
           })),
         );
         scored.push(...results);
@@ -107,6 +123,9 @@ export class JobRecommendationsService {
         });
       }
       throw error;
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
     }
 
     scored.sort(
@@ -118,7 +137,6 @@ export class JobRecommendationsService {
     );
 
     const total = scored.length;
-    const start = (page - 1) * pageSize;
     const data: RankedJobRecommendation[] = scored
       .slice(start, start + pageSize)
       .map(({ job, match }, index) => ({

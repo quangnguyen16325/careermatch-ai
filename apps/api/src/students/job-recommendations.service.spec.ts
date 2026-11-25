@@ -104,6 +104,7 @@ describe('JobRecommendationsService', () => {
         requiredSkills: ['Python'],
         preferredSkills: [],
       }),
+      expect.any(AbortSignal),
     );
     expect(result).toMatchObject({
       profileStatus: 'READY',
@@ -152,4 +153,29 @@ describe('JobRecommendationsService', () => {
       service.getRecommendations('user-1', { page: 1, pageSize: 20 }),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
+  it('refuses oversized catalogs before any AI calls rather than returning partial ranks', async () => {
+    db.client.job.findMany.mockResolvedValue(Array.from({ length: 101 }, (_, i) => makeJob(`job-${i}`, new Date())));
+    await expect(service.getRecommendations('user-1', {})).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(db.client.job.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 101 }));
+    expect(ai.calculateMatch).not.toHaveBeenCalled();
+  });
+  it('does not score an out-of-range page', async () => {
+    db.client.job.findMany.mockResolvedValue([makeJob('job-1', new Date())]);
+    await expect(service.getRecommendations('user-1', { page: 999, pageSize: 1 })).resolves.toMatchObject({ data: [], meta: { total: 1 } });
+    expect(ai.calculateMatch).not.toHaveBeenCalled();
+  });
+  it('cancels scoring at the total request budget and starts no later batch', async () => {
+    vi.useFakeTimers();
+    try {
+      db.client.job.findMany.mockResolvedValue(Array.from({ length: 8 }, (_, i) => makeJob(`job-${i}`, new Date())));
+      ai.calculateMatch.mockImplementation((_, signal: AbortSignal) => new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(new AnalysisFailure('AI_TIMEOUT')), { once: true });
+      }));
+      const result = expect(service.getRecommendations('user-1', {})).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await vi.advanceTimersByTimeAsync(10000);
+      await result;
+      expect(ai.calculateMatch).toHaveBeenCalledTimes(4);
+    } finally { vi.useRealTimers(); }
+  });
+
 });

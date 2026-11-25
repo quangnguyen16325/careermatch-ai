@@ -84,8 +84,11 @@ export class CvAnalysisClient {
     type: string,
     limit: number,
     deadline: number,
+    parentSignal?: AbortSignal,
   ) {
-    const signal = AbortSignal.timeout(deadline);
+    const signal = parentSignal
+      ? AbortSignal.any([parentSignal, AbortSignal.timeout(deadline)])
+      : AbortSignal.timeout(deadline);
     try {
       const response = await fetch(this.base + path, {
         method: 'POST',
@@ -250,7 +253,7 @@ export class CvAnalysisClient {
     };
   }
 
-  async calculateMatch(request: MatchRequest): Promise<MatchResult> {
+  async calculateMatch(request: MatchRequest, signal?: AbortSignal): Promise<MatchResult> {
     const data = await this.call(
       '/v1/matches/calculate',
       JSON.stringify({
@@ -264,6 +267,7 @@ export class CvAnalysisClient {
       'application/json',
       32 * 1024,
       10000,
+      signal,
     );
     const score = data.score;
     const skillScore = data.skill_score;

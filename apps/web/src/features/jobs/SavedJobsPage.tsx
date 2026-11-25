@@ -56,6 +56,9 @@ export function SavedJobsPage() {
 
   function handleSavedChange(jobId: string, isSaved: boolean) {
     if (isSaved) return;
+    setError("");
+    setLoadedPage(0);
+    setAttempt(value => value + 1);
     if (result && result.data.length === 1 && result.meta.total > 1 && page > 1)
       setPage((value) => value - 1);
     setResult((current) => {
