@@ -19,6 +19,7 @@ import {
   toJobSearchParams,
   type JobSearchFilters,
 } from "./jobSearchState";
+import { SavedJobButton } from "./SavedJobButton";
 
 export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
   const [jobId, setJobId] = useState(() => new URLSearchParams(location.search).get("jobId"));
@@ -325,6 +326,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
             Review my career profile
             <ArrowUpRight aria-hidden="true" size={15} />
           </a>
+          {student && <div className="mt-5"><SavedJobButton key={detail.id} jobId={detail.id} /></div>}
         </Card>
       )}
 
@@ -377,6 +379,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                     View job
                     <ArrowUpRight aria-hidden="true" size={15} />
                   </a>
+                  {student && <div className="mt-4"><SavedJobButton jobId={job.id} /></div>}
                 </Card>
               ))}
             </div>
