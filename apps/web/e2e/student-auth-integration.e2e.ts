@@ -55,6 +55,7 @@ test("dedicated Student registration creates and verifies a real account then op
   await page.goto("/student?section=cvs");
   await expect(page.getByRole("heading", { name: "My CVs" })).toBeVisible();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in\?workspace=STUDENT$/i);
   await page.goto("/student");
   await expect(page).toHaveURL(/\/sign-in\?workspace=student$/i);
 });
