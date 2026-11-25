@@ -7,7 +7,6 @@
 import {
   login,
   register,
-  resendVerification,
   logout,
   mapAuthApiError,
   AuthApiError,
@@ -25,20 +24,18 @@ import {
 } from "../../auth/workspaceSession";
 
 /* =========================================================
-   1. TYPES
+   TYPES
 ========================================================= */
 
 export type StudentRegisterRequest = {
   fullName: string;
   email: string;
   password: string;
-  role: "STUDENT";
 };
 
-export type StudentLoginRequest = LoginRequest;
-
-export type StudentRegistrationResult = {
-  verificationRequested: boolean;
+export type StudentLoginRequest = {
+  email: string;
+  password: string;
 };
 
 export class StudentAuthError extends Error {
@@ -58,16 +55,11 @@ export class StudentAuthError extends Error {
     this.code = code;
     this.status = status;
     this.retryAfterSeconds = retryAfterSeconds;
-
-    Object.setPrototypeOf(
-      this,
-      StudentAuthError.prototype,
-    );
   }
 }
 
 /* =========================================================
-   2. ERROR MAPPING
+   ERROR MAPPING
 ========================================================= */
 
 function convertAuthError(
@@ -88,14 +80,6 @@ function convertAuthError(
     );
   }
 
-  if (error instanceof Error) {
-    return new StudentAuthError(
-      error.message,
-      "UNKNOWN",
-      0,
-    );
-  }
-
   return new StudentAuthError(
     "Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.",
     "UNKNOWN",
@@ -104,7 +88,7 @@ function convertAuthError(
 }
 
 /* =========================================================
-   3. REGISTER STUDENT
+   REGISTER STUDENT
 ========================================================= */
 
 /**
@@ -120,51 +104,25 @@ function convertAuthError(
  *   role: "STUDENT"
  * }
  *
- * After registration, request a verification email.
- *
- * If the verification email request fails, the account
- * remains created and the UI can offer resend verification.
+ * A new account must verify its email before login.
  */
 export async function registerStudent(
   input: StudentRegisterRequest,
-): Promise<StudentRegistrationResult> {
-  const normalizedEmail = input.email.trim().toLowerCase();
-
+): Promise<void> {
   try {
     await register({
       fullName: input.fullName.trim(),
-      email: normalizedEmail,
+      email: input.email.trim().toLowerCase(),
       password: input.password,
       role: "STUDENT",
     });
   } catch (error) {
     throw convertAuthError(error);
   }
-
-  try {
-    await resendVerification({
-      email: normalizedEmail,
-    });
-
-    return {
-      verificationRequested: true,
-    };
-  } catch {
-    /*
-     * Account creation already succeeded.
-     * Do not report registration failure here.
-     *
-     * The user can request another verification email
-     * through the resend-verification page.
-     */
-    return {
-      verificationRequested: false,
-    };
-  }
 }
 
 /* =========================================================
-   4. LOGIN STUDENT
+   LOGIN STUDENT
 ========================================================= */
 
 /**
@@ -193,11 +151,8 @@ export async function loginStudent(
     if (result.user.role !== "STUDENT") {
       clearWorkspaceSession();
 
-      /*
-       * The login endpoint may already have created
-       * an authentication cookie for another role.
-       * Attempt to invalidate it before rejecting access.
-       */
+      // Remove the refresh cookie if another role
+      // successfully authenticated through this page.
       try {
         await logout();
       } catch {
@@ -281,7 +236,7 @@ export async function loginStudent(
 }
 
 /* =========================================================
-   5. LOGOUT STUDENT
+   LOGOUT STUDENT
 ========================================================= */
 
 /**
