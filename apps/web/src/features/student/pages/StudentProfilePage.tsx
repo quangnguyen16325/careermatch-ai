@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, Check, CircleAlert, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { ApiError } from "../../../shared/api";
+import { StudentProfileSummary } from "../components/StudentProfileSummary";
+import { StudentSkillEditor } from "../components/StudentSkillEditor";
 import {
   createMyProfile,
   getMyProfile,
@@ -9,6 +12,7 @@ import {
   type StudentProfile,
 } from "../api";
 import { studentError } from "../studentErrors";
+import "../student-profile.css";
 const empty = {
   fullName: "",
   headline: "",
@@ -39,6 +43,7 @@ export function StudentProfilePage() {
   const [message, setMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
   const lock = useRef(false);
+  const profileDirty = JSON.stringify(form) !== JSON.stringify(profile ? values(profile) : empty);
   useEffect(() => {
     let current = true;
     setLoading(true);
@@ -94,33 +99,44 @@ export function StudentProfilePage() {
       setBusy(false);
     }
   }
+
+  function scrollTo(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
-    <Card padding="lg">
-      <h2 className="text-2xl font-semibold">My profile</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">
-        Introduce yourself to employers. CV analysis suggestions will not
-        overwrite this profile.
-      </p>
+    <div className="cm-profile-page">
+      <header className="cm-page-heading">
+        <div>
+          <p className="cm-eyebrow">Your career workspace <span aria-hidden="true">/</span> Profile</p>
+          <h1>My profile</h1>
+          <p>Bring your experience, goals and strengths together in one place.</p>
+        </div>
+        {profile && <span className="cm-profile-status"><span /> Profile saved</span>}
+      </header>
       {loading ? (
-        <p role="status" className="mt-6">
-          Loading your profile…
-        </p>
-      ) : (
+        <Card padding="lg" className="cm-loading-card"><LoaderCircle className="cm-spin" size={20} aria-hidden="true" /><p role="status">Loading your profile…</p></Card>
+      ) : ready ? (
         <>
-          {error && (
-            <p
-              role="alert"
-              className="mt-5 rounded-xl bg-rose-50 p-4 text-rose-800"
-            >
-              {error}
-            </p>
-          )}
-          {ready && (
-            <form className="mt-6 space-y-5" onSubmit={(e) => void save(e)}>
+          <StudentProfileSummary
+            profile={profile}
+            onEditProfile={() => scrollTo("student-profile-form")}
+            onEditSkills={() => scrollTo("student-skill-editor")}
+          />
+          <div className="cm-profile-workspace">
+          <Card id="student-profile-form" padding="lg" className="cm-profile-form-card">
+            <div className="cm-section-heading">
+              <span className="cm-section-heading__icon"><Sparkles size={18} aria-hidden="true" /></span>
+              <div><p className="cm-eyebrow">The essentials</p><h2>Profile details</h2><p>Tell employers what you’re working toward.</p></div>
+              {profileDirty && <span className="cm-unsaved-badge"><span aria-hidden="true" /> Unsaved changes</span>}
+            </div>
+            <p className="cm-form-intro">CV analysis suggestions stay separate and won’t overwrite the information you save here.</p>
+            {error && <p role="alert" className="cm-form-alert"><CircleAlert size={17} aria-hidden="true" />{error}</p>}
+            <form className="cm-profile-form" onSubmit={(e) => void save(e)}>
               {fields.map(([key, label, max]) => (
-                <div key={key}>
+                <div className={`cm-profile-field cm-profile-field--${key}`} key={key}>
                   <label
-                    className="mb-2 block font-semibold"
+                    className="cm-field-label"
                     htmlFor={`profile-${key}`}
                   >
                     {label}
@@ -135,6 +151,7 @@ export function StudentProfilePage() {
                         setForm({ ...form, [key]: e.target.value })
                       }
                       disabled={busy}
+                      placeholder={key === "biography" ? "A few lines about your background, interests and strengths…" : "What kind of opportunity are you working toward?"}
                     />
                   ) : (
                     <input
@@ -154,56 +171,43 @@ export function StudentProfilePage() {
                         setForm({ ...form, [key]: e.target.value })
                       }
                       disabled={busy}
+                      placeholder={key === "fullName" ? "Your full name" : key === "headline" ? "e.g. Computer science student · Frontend developer" : key === "location" ? "City, country" : ""}
                     />
                   )}
                 </div>
               ))}
-              <Button type="submit" size="lg" disabled={busy}>
-                {busy ? "Saving…" : "Save profile"}
+              <div className="cm-profile-form-actions">
+              <Button type="submit" size="lg" disabled={busy || !profileDirty}>
+                {busy ? <><LoaderCircle className="cm-spin" size={17} aria-hidden="true" /> Saving…</> : <>{profile ? "Save changes" : "Create profile"} <ArrowRight size={17} aria-hidden="true" /></>}
               </Button>
+              <Button variant="secondary" disabled={busy || !profileDirty} onClick={() => setForm(profile ? values(profile) : empty)}>Reset changes</Button>
+              <Button className="cm-reload-profile" variant="ghost" disabled={busy || profileDirty} onClick={() => setAttempt((current) => current + 1)}><RotateCcw size={15} aria-hidden="true" /> Reload saved profile</Button>
+              {message && <p role="status" className="cm-save-notice"><Check size={16} aria-hidden="true" />{message}</p>}
+              </div>
             </form>
+          </Card>
+          {profile ? (
+            <StudentSkillEditor profile={profile} onProfileChange={setProfile} />
+          ) : (
+            <Card id="student-skill-editor" padding="lg" className="cm-skill-locked">
+              <span className="cm-section-heading__icon"><CircleAlert size={18} aria-hidden="true" /></span>
+              <h2>Skills &amp; expertise</h2>
+              <p>Create your profile first. Your saved profile version keeps skill updates in sync.</p>
+              <Button size="sm" variant="secondary" onClick={() => scrollTo("student-profile-form")}>Complete profile <ArrowRight size={15} aria-hidden="true" /></Button>
+            </Card>
           )}
-          {message && (
-            <p role="status" className="mt-4 font-semibold text-emerald-800">
-              {message}
-            </p>
-          )}
-          <Button
-            variant="secondary"
-            className="mt-5"
-            disabled={busy}
-            onClick={() => {
-              if (
-                JSON.stringify(form) !==
-                  JSON.stringify(profile ? values(profile) : empty) &&
-                !window.confirm(
-                  "Discard your unsaved edits and reload the saved profile?",
-                )
-              )
-                return;
-              setAttempt((x) => x + 1);
-            }}
-          >
-            Reload saved profile
-          </Button>
-          {!!profile?.skills.length && (
-            <section className="mt-8 border-t border-slate-200 pt-6">
-              <h3 className="font-semibold">Confirmed skills</h3>
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {profile.skills.map((skill) => (
-                  <li
-                    className="rounded-full bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
-                    key={skill.skillId}
-                  >
-                    {skill.name}
-                    {skill.level ? ` · Level ${skill.level}` : ""}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          </div>
         </>
+      ) : (
+        <Card padding="lg" className="cm-load-error">
+          <span className="cm-load-error__icon"><CircleAlert size={21} aria-hidden="true" /></span>
+          <h2>We couldn’t load your profile</h2>
+          <p role="alert">{error || "Please try again. Your saved information has not been changed."}</p>
+          <Button className="mt-5" variant="secondary" onClick={() => setAttempt((current) => current + 1)}>
+            <RotateCcw size={16} aria-hidden="true" /> Try again
+          </Button>
+        </Card>
       )}
-    </Card>
+    </div>
   );
 }
