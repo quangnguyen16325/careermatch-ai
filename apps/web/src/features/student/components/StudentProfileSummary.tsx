@@ -113,14 +113,14 @@ function StudentProfileSummary({ profile, onEditProfile, onEditSkills }: Student
             )}
           </div>
 
-          <section className="cm-confirmed-skills" aria-labelledby="confirmed-skills-heading">
+          <section className="cm-confirmed-skills" aria-label="Confirmed skills">
             <div className="cm-confirmed-skills__heading">
               <div><p className="cm-eyebrow">Your expertise</p><h3 id="confirmed-skills-heading">Confirmed skills <span>{confirmedSkills.length}</span></h3></div>
               <Button size="sm" variant="ghost" className="cm-text-action" onClick={onEditSkills}>Manage skills <ArrowUpRight size={15} aria-hidden="true" /></Button>
             </div>
             {confirmedSkills.length ? (
               <ul className="cm-skill-chips">
-                {confirmedSkills.map((skill) => <li className="cm-skill-chip" key={skill.skillId}><span>{skill.name}</span>{skill.level !== null && <span className="cm-skill-chip__level">{["", "Beginner", "Basic", "Intermediate", "Advanced", "Expert"][skill.level]}</span>}</li>)}
+                {confirmedSkills.map((skill) => <li className="cm-skill-chip" key={skill.skillId}><span className="cm-skill-chip__name">{skill.name}{skill.level !== null && <span className="cm-skill-chip__level">Level {skill.level} · {["", "Beginner", "Basic", "Intermediate", "Advanced", "Expert"][skill.level]}</span>}</span></li>)}
               </ul>
             ) : (
               <div className="cm-empty-skills"><p>No skills added yet. Build a clear picture of your strengths.</p><Button size="sm" variant="secondary" onClick={onEditSkills}>Add your first skill</Button></div>
