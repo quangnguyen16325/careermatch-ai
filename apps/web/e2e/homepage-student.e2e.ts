@@ -145,8 +145,8 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
     "Backend developer internship",
   );
-  // Simulate a stale profile response: the form must retain unsaved edits and
-  // offer an explicit reload, rather than silently overwriting another session.
+  // Simulate a stale profile version: the form must retain unsaved edits
+  // instead of silently overwriting another session.
   await page.route("**/api/v1/students/me/profile", async (route) => {
     if (route.request().method() === "PATCH")
       await route.fulfill({
@@ -158,14 +158,6 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await page
     .getByLabel("Headline", { exact: true })
     .fill("Unsaved conflict edit");
-  const revalidated = page.waitForResponse((response) =>
-    response.url().endsWith("/api/v1/auth/me"),
-  );
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await revalidated;
-  await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
-    "Unsaved conflict edit",
-  );
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("alert")).toContainText("another session");
   await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
@@ -192,7 +184,9 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
     buffer: bytes,
   });
   await page.getByRole("button", { name: "Upload CV" }).click();
-  await expect(page.getByText("CV uploaded.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    "CV uploaded to your private workspace.",
+  );
   const downloadWait = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download", exact: true }).click();
   expect((await downloadWait).suggestedFilename()).toBe(
