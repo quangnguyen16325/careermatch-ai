@@ -7,6 +7,8 @@ import {
   type FormEvent,
 } from "react";
 
+import type { StudentRegistrationResult } from "../studentAuthService";
+
 /* =========================================================
    1. TYPES
 ========================================================= */
@@ -18,13 +20,7 @@ export interface StudentRegisterPayload {
   fullName: string;
 }
 
-export interface StudentRegisterResult {
-  id: string;
-  email: string;
-  role: "STUDENT" | "EMPLOYER";
-  status: "PENDING_VERIFICATION";
-  emailVerified: string | null;
-}
+export type StudentRegisterResult = StudentRegistrationResult;
 
 export interface StudentRegisterPageProps {
   onRegister: (
@@ -380,8 +376,7 @@ const styles: Record<string, CSSProperties> = {
    3. VALIDATION UTILITIES
 ========================================================= */
 
-const EMAIL_PATTERN =
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateEmail(email: string): string | undefined {
   const normalized = email.trim();
@@ -485,17 +480,19 @@ function getPasswordStrength(
 function getRegisterErrorMessage(error: unknown): string {
   const candidate = error as {
     code?: string;
+    message?: string;
     response?: {
       data?: {
         code?: string;
+        message?: string;
       };
     };
-    message?: string;
   };
 
   const code =
     candidate?.code ??
-    candidate?.response?.data?.code;
+    candidate?.response?.data?.code ??
+    candidate?.message;
 
   const messages: Record<string, string> = {
     EMAIL_ALREADY_EXISTS:
@@ -509,13 +506,22 @@ function getRegisterErrorMessage(error: unknown): string {
 
     INTERNAL_ERROR:
       "Hệ thống đang gặp sự cố. Vui lòng thử lại sau.",
+
+    EMAIL_INVALID:
+      "Địa chỉ email không hợp lệ.",
+
+    PASSWORD_INVALID:
+      "Mật khẩu không đáp ứng yêu cầu bảo mật.",
   };
 
   if (code && messages[code]) {
     return messages[code];
   }
 
-  return "Không thể đăng ký tài khoản. Vui lòng kiểm tra kết nối và thử lại.";
+  return (
+    candidate?.response?.data?.message ??
+    "Không thể đăng ký tài khoản. Vui lòng kiểm tra kết nối và thử lại."
+  );
 }
 
 /* =========================================================
@@ -547,6 +553,9 @@ export default function StudentRegisterPage({
 
   const [registeredEmail, setRegisteredEmail] = useState("");
 
+  const [verificationRequested, setVerificationRequested] =
+    useState(false);
+
   const strength = useMemo(
     () => getPasswordStrength(password),
     [password],
@@ -557,11 +566,11 @@ export default function StudentRegisterPage({
   ------------------------------------------------------- */
 
   const validateForm = (): boolean => {
-    const nextErrors: RegisterErrors = {};
-
-    nextErrors.fullName = validateFullName(fullName);
-    nextErrors.email = validateEmail(email);
-    nextErrors.password = validatePassword(password);
+    const nextErrors: RegisterErrors = {
+      fullName: validateFullName(fullName),
+      email: validateEmail(email),
+      password: validatePassword(password),
+    };
 
     if (!confirmPassword) {
       nextErrors.confirmPassword =
@@ -577,8 +586,10 @@ export default function StudentRegisterPage({
     }
 
     Object.keys(nextErrors).forEach((key) => {
-      if (!nextErrors[key as keyof RegisterErrors]) {
-        delete nextErrors[key as keyof RegisterErrors];
+      const errorKey = key as keyof RegisterErrors;
+
+      if (!nextErrors[errorKey]) {
+        delete nextErrors[errorKey];
       }
     });
 
@@ -591,9 +602,7 @@ export default function StudentRegisterPage({
      FIELD CHANGE HANDLERS
   ------------------------------------------------------- */
 
-  const handleFullNameChange = (
-    value: string,
-  ) => {
+  const handleFullNameChange = (value: string) => {
     setFullName(value);
     setServerError("");
 
@@ -605,9 +614,7 @@ export default function StudentRegisterPage({
     }
   };
 
-  const handleEmailChange = (
-    value: string,
-  ) => {
+  const handleEmailChange = (value: string) => {
     setEmail(value);
     setServerError("");
 
@@ -619,9 +626,7 @@ export default function StudentRegisterPage({
     }
   };
 
-  const handlePasswordChange = (
-    value: string,
-  ) => {
+  const handlePasswordChange = (value: string) => {
     setPassword(value);
     setServerError("");
 
@@ -646,9 +651,7 @@ export default function StudentRegisterPage({
     }
   };
 
-  const handleConfirmPasswordChange = (
-    value: string,
-  ) => {
+  const handleConfirmPasswordChange = (value: string) => {
     setConfirmPassword(value);
 
     setErrors((previous) => ({
@@ -675,13 +678,17 @@ export default function StudentRegisterPage({
       return;
     }
 
-    if (loading) return;
+    if (loading) {
+      return;
+    }
 
     setLoading(true);
 
+    const normalizedEmail = email.trim().toLowerCase();
+
     try {
       const payload: StudentRegisterPayload = {
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         password,
         role: "STUDENT",
         fullName: fullName.trim(),
@@ -689,16 +696,10 @@ export default function StudentRegisterPage({
 
       const result = await onRegister(payload);
 
-      if (
-        result.role !== "STUDENT" ||
-        result.status !== "PENDING_VERIFICATION"
-      ) {
-        throw new Error(
-          "Unexpected registration response.",
-        );
-      }
-
-      setRegisteredEmail(result.email);
+      setRegisteredEmail(normalizedEmail);
+      setVerificationRequested(
+        result.verificationRequested,
+      );
       setSubmitted(true);
     } catch (error) {
       setServerError(getRegisterErrorMessage(error));
@@ -716,19 +717,43 @@ export default function StudentRegisterPage({
       <main style={styles.page}>
         <section style={styles.formPanel}>
           <div style={styles.formContainer}>
-            <div style={styles.successPanel}>
-              <div style={styles.successIcon}>
-                ✓
+            <div
+              style={{
+                ...styles.successPanel,
+                ...(verificationRequested
+                  ? {}
+                  : {
+                      background: "#FFFBEB",
+                      border: "1px solid #FDE68A",
+                    }),
+              }}
+            >
+              <div
+                style={{
+                  ...styles.successIcon,
+                  ...(verificationRequested
+                    ? {}
+                    : {
+                        background: "#FEF3C7",
+                        color: "#92400E",
+                      }),
+                }}
+              >
+                {verificationRequested ? "✓" : "!"}
               </div>
 
               <h1
                 style={{
                   fontSize: 25,
-                  color: COLORS.green,
+                  color: verificationRequested
+                    ? COLORS.green
+                    : "#92400E",
                   margin: "0 0 12px",
                 }}
               >
-                Đăng ký thành công!
+                {verificationRequested
+                  ? "Đăng ký thành công!"
+                  : "Tài khoản đã được tạo"}
               </h1>
 
               <p
@@ -738,9 +763,9 @@ export default function StudentRegisterPage({
                   color: COLORS.text,
                 }}
               >
-                Tài khoản CareerMatch AI của bạn đã được
-                tạo. Vui lòng kiểm tra email để xác minh
-                tài khoản trước khi đăng nhập.
+                {verificationRequested
+                  ? "Tài khoản CareerMatch AI của bạn đã được tạo. Vui lòng kiểm tra email để xác minh tài khoản trước khi đăng nhập."
+                  : "Tài khoản CareerMatch AI đã được tạo, nhưng hệ thống chưa gửi được email xác minh. Bạn có thể yêu cầu gửi lại email xác minh."}
               </p>
 
               <p
@@ -764,6 +789,22 @@ export default function StudentRegisterPage({
                 Spam hoặc Junk. Không chia sẻ liên kết xác
                 minh với người khác.
               </p>
+
+              {!verificationRequested && (
+                <p
+                  style={{
+                    fontSize: 13,
+                    marginTop: 18,
+                  }}
+                >
+                  <a
+                    href="/resend-verification"
+                    style={styles.link}
+                  >
+                    Gửi lại email xác minh
+                  </a>
+                </p>
+              )}
             </div>
 
             <button
@@ -927,7 +968,8 @@ export default function StudentRegisterPage({
                 htmlFor={`${id}-full-name`}
                 style={styles.label}
               >
-                Họ và tên <span style={{ color: COLORS.red }}>*</span>
+                Họ và tên{" "}
+                <span style={{ color: COLORS.red }}>*</span>
               </label>
 
               <input
