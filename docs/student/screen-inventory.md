@@ -44,7 +44,8 @@ Primary experience: Mobile-first
 | ST-14 | Job Search | Search jobs |
 | ST-15 | Job Filters | Filter job listings |
 | ST-16 | Job Detail | View job details |
-| ST-17 | Match Explanation | Explain match score |
+| ST-17 | Match Explanation | Explain advisory score, matched skills, and missing skills |
+| ST-21 | Job Recommendations | Review ranked published jobs and match evidence |
 
 ## 6. Application & Notification
 
