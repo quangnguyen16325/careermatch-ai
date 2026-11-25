@@ -5,6 +5,7 @@ React, TypeScript, Vite and Tailwind frontend. Use the root [development guide](
 ## Entry points
 
 - `/`: public landing page.
+- `/student?section=recommendations`: authenticated Student recommendations, with ranked published jobs and advisory match evidence.
 - `/employer.html`: Employer company profile and job editor/management.
 - `/applicants.html?jobId=...`: Employer application list, filters and advisory ranking evidence. Without a query parameter, choose an owned job.
 - `/candidate-detail-preview.html?applicationId=...`: authorized application detail/history and supported status actions. The retained filename does not mean its default data source is a fixture.
@@ -31,6 +32,8 @@ Roles are read from `/auth/me`, never selected by the user. Employer and Admin w
 
 **Jobs:** `GET /jobs/my`, `GET /jobs/my/:id`, `POST /jobs`, `PATCH /jobs/:id`, submit-approval/withdraw/close transitions and draft deletion. The editor requires title 3–255 and description 10–10,000 characters. Category and standardized skill choices load from the public catalogs. Work modes are ONSITE/HYBRID/REMOTE. The management list uses API search/status/pagination and server-confirmed actions.
 
+**Student recommendations:** `/student?section=recommendations` calls the Student-only `GET /api/v1/students/me/recommendations` endpoint. Published jobs are ranked by the server before pagination. Cards show the advisory score, matched skills, missing required skills, and explanation; scores are skill-comparison references only, not hiring decisions or employment guarantees. Missing-profile, missing-skills, no-published-jobs, loading, validation, and API-failure states remain distinct. Recommendations use confirmed profile skills and are recalculated on read.
+
 **Employer candidate workflow:** `/applicants.html` is the primary API-backed entry, and `/candidates.html` remains as a compatible alias. The list uses `GET /applications?jobId&page&pageSize&search&status`; search and status filters plus pagination are server-side. The backend caps pageSize at 50 and searches candidate full name/email. Score filter/sort controls are omitted because the API has no global score query contract; supplied score and ranking evidence remain visible as advisory data and are never calculated in the frontend. Selecting a candidate opens `/candidate-detail-preview.html?applicationId=...`; the list search, job, status and page are retained when returning. Detail/history uses `GET /applications/:id`, with Employer company ownership enforced by the backend. Status actions use `POST /applications/:id/review`, `/shortlist`, `/accept` and `/reject` only for transitions currently allowed by backend rules. Optional notes/reasons follow DTO limits (review/shortlist/accept: 1000 characters; reject: 2000). The UI does not expose removal from shortlist, since no matching backend operation exists. `SHORTLISTED` and `INTERVIEW` applications can open `/interviews.html?applicationId=...`; interview eligibility, scheduling and ownership are still checked by the API. No application-bound CV contract exists, so details do not expose an unrelated latest CV or private storage key.
 
 **Interviews/outcomes:** `POST/GET /applications/:id/interviews`, Student accept/decline API responses, and `POST /applications/:id/outcome`. Invitations require a schedule at least one hour ahead and 15–180 minutes. Outcome selection supports ACCEPTED/REJECTED and requires explicit human confirmation. Employer cannot respond as Student. Final-state actions disappear after reloading confirmed server state.
@@ -49,7 +52,7 @@ Other live Admin areas include `/admin/companies`, `/admin/companies/:id/verify`
 
 Admin Dashboard metrics, report counts, job aggregates and recent audit events now come from the Admin Dashboard API. The Admin company-verification workflow is API-backed; the old mock-based Employers verification UI and fixture data have been removed. The Reports section and Admin Users also read from and update data through backend APIs. The old mock-based Candidate Management modules remain in the source tree for legacy/test dependencies, but the Employer `/candidates.html` route now renders the same API-backed Applicant Workflow as `/applicants.html`. Development fixture data-source classes remain test helpers; applicant/detail/interview entry points default to backend sources in both development and production.
 
-Student designs are delivered as a separate [interactive wireframe artifact](../../docs/student/wireframes/README.md). They do not imply that the Student profile/CV frontend and APIs are complete.
+Student designs are also available as a separate [interactive wireframe artifact](../../docs/student/wireframes/README.md); the wireframes are references, while the live Student pages use authenticated APIs for their data.
 
 ## Commands
 
