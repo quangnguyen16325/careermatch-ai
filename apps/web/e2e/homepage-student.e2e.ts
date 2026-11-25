@@ -166,7 +166,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await page.unroute("**/api/v1/students/me/profile");
   await page.getByRole("link", { name: "My CVs", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "No CVs in your library yet" }),
+    page.getByRole("heading", { name: "No CVs yet." }),
   ).toBeVisible();
   let cvUploadRequests = 0;
   await page.route("**/api/v1/students/me/cvs", async (route) => {
@@ -178,10 +178,10 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
     mimeType: "text/plain",
     buffer: Buffer.from("invalid document"),
   });
+  await page.getByRole("button", { name: "Upload CV", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Choose a PDF or DOCX file.",
   );
-  await expect(page.getByRole("button", { name: "Upload CV" })).toBeDisabled();
   expect(cvUploadRequests).toBe(0);
   const bytes = await readFile("../api/test/fixtures/analysis-readable.pdf");
   await page.getByLabel("CV document").setInputFiles({
@@ -194,7 +194,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await expect(
     page
       .getByRole("status")
-      .filter({ hasText: "CV uploaded to your private workspace." }),
+      .filter({ hasText: "CV uploaded." }),
   ).toBeVisible();
   expect(cvUploadRequests).toBe(1);
   const downloadWait = page.waitForEvent("download");
@@ -238,20 +238,20 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
     ).toBeVisible();
   }
   await page
-    .getByRole("button", { name: "Delete synthetic-journey.pdf", exact: true })
+    .getByRole("button", { name: "Delete", exact: true })
     .click();
   await page.getByRole("button", { name: "Keep CV" }).click();
   await expect(
     page.getByText("synthetic-journey.pdf", { exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Delete synthetic-journey.pdf", exact: true })
+    .getByRole("button", { name: "Delete", exact: true })
     .click();
   await page.getByRole("button", { name: "Confirm delete" }).click();
   await expect(
     page
       .getByRole("status")
-      .filter({ hasText: "CV and its analysis history were deleted." }),
+      .filter({ hasText: "CV deleted." }),
   ).toBeVisible();
   await expect(
     page.getByText("synthetic-journey.pdf", { exact: true }),

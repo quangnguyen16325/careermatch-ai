@@ -72,7 +72,7 @@ test("Student reviews real API-shaped CV analysis states and extracted skills", 
   await page.getByRole("button", { name: "Upload CV" }).click();
   await expect(page.getByRole("heading", { name: fileName })).toBeVisible();
 
-  const cv = page.locator(".cm-analysis-document-row").filter({ hasText: fileName });
+  const cv = page.locator(".cm-cv-document-item").filter({ hasText: fileName });
   await cv.getByRole("button", { name: "Analyze CV" }).click();
   await expect(page.locator(".cm-analysis-status-badge")).toContainText("Waiting for analysis");
   await expect(page.getByText("The request is saved and waiting for a worker.")).toBeVisible();
