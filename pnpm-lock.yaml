@@ -158,7 +158,7 @@ importers:
         specifier: ^4.1.14
         version: 4.3.3(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@types/node':
-        specifier: ^24.13.3
+        specifier: ^24.19.1
         version: 24.19.1
       '@types/react':
         specifier: ^19.2.18
