@@ -50,11 +50,11 @@ describe("Company Profile API client", () => {
 
     await expect(getMyCompanyProfile(companyFetch)).resolves.toEqual(profile);
     expect(authFetch).toHaveBeenNthCalledWith(1, expect.stringMatching(/\/auth\/refresh$/), expect.objectContaining({ credentials: "include" }));
-    expect(companyFetch).toHaveBeenCalledWith(expect.stringMatching(/\/companies\/my$/), expect.objectContaining({
-      method: "GET",
-      headers: { Authorization: "Bearer token" },
-      cache: "no-store",
-    }));
+    const [, companyRequest] = companyFetch.mock.calls[0] as [string, RequestInit];
+    expect(companyFetch.mock.calls[0]?.[0]).toMatch(/\/companies\/my$/);
+    expect(companyRequest.method).toBe("GET");
+    expect(new Headers(companyRequest.headers).get("Authorization")).toBe("Bearer token");
+    expect(companyRequest.cache).toBe("no-store");
   });
 
   it.each(["PENDING", "VERIFIED", "REJECTED"] as const)(
