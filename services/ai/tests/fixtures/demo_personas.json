@@ -1,0 +1,44 @@
+{
+  "personas": [
+    {
+      "id": "persona_alex_nguyen",
+      "name": "Alex Nguyen",
+      "category": "Strong Match",
+      "cv_text": "Alex Nguyen\nExperienced Senior Backend Engineer with 5+ years building scalable microservices in Python, FastAPI, Docker, and PostgreSQL. Proficient in Redis caching and CI/CD pipelines with Git.",
+      "student_experience": "Senior Backend Engineer with 5+ years building scalable microservices with Python, FastAPI, Docker, PostgreSQL, and Redis.",
+      "job_description": "We are seeking a Senior Backend Developer proficient in Python, FastAPI, Docker, and PostgreSQL to architect and build distributed microservices.",
+      "required_skills": ["python", "fastapi", "docker", "postgresql"],
+      "preferred_skills": ["redis", "git"],
+      "expected_skills": ["docker", "fastapi", "git", "postgresql", "python", "redis"],
+      "expected_tier": "HIGH_MATCH",
+      "min_composite_score": 80.0
+    },
+    {
+      "id": "persona_bao_le",
+      "name": "Bao Le",
+      "category": "Moderate Fit",
+      "cv_text": "Bao Le\nJunior Developer with 1 year experience writing Python backend services and collaborating via Git. Familiar with REST API fundamentals.",
+      "student_experience": "Junior Developer with 1 year of Python scripting and REST API maintenance using Git.",
+      "job_description": "We are seeking a Senior Backend Developer proficient in Python, FastAPI, Docker, and PostgreSQL to architect and build distributed microservices.",
+      "required_skills": ["python", "fastapi", "docker", "postgresql"],
+      "preferred_skills": ["redis", "git"],
+      "expected_skills": ["git", "python", "rest api"],
+      "expected_tier": "MODERATE_MATCH",
+      "min_composite_score": 25.0,
+      "max_composite_score": 79.9
+    },
+    {
+      "id": "persona_sarah_miller",
+      "name": "Sarah Miller",
+      "category": "Non-Tech / Skill Gap",
+      "cv_text": "Sarah Miller\nCreative Marketing Specialist with 4 years experience leading SEO content campaigns, digital brand outreach, and social media analytics.",
+      "student_experience": "Marketing Specialist leading creative brand storytelling and content acquisition.",
+      "job_description": "We are seeking a Senior Backend Developer proficient in Python, FastAPI, Docker, and PostgreSQL to architect and build distributed microservices.",
+      "required_skills": ["python", "fastapi", "docker", "postgresql"],
+      "preferred_skills": ["redis", "git"],
+      "expected_skills": [],
+      "expected_tier": "LOW_MATCH",
+      "max_composite_score": 25.0
+    }
+  ]
+}

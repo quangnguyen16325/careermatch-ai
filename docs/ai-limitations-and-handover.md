@@ -1,0 +1,54 @@
+# AI limitations and engineering handover
+
+Updated 2026-11-25 for the embeddings PR review.
+
+## Actual provider boundaries
+
+- CV extraction supports configured `LLM_PROVIDER=mock` or `gemini`; real Gemini
+  processing additionally requires model/key configuration, external processing
+  opt-in and request consent. See `.env.example` and the real-provider runbook.
+- The embeddings and similarity endpoints always use local
+  `mock-embedding-v1`. Changing the CV provider does not change embeddings.
+  Unsupported embedding model names return 422.
+- Embeddings use position-weighted SHA-256 token hashing and L2 normalization,
+  **384 dimensions by default** (request range 16–3072). There is no character
+  n-gram implementation, learned model or vector database in this PR.
+- Hybrid matching is opt-in; existing callers keep rule-based matching. The
+  backend remains the system of record. An end-to-end backend/UI switch to
+  hybrid ranking is separate work and is not completed by these endpoints.
+
+## Limitations
+
+Feature hashing measures token overlap and collisions, not learned semantics.
+The similarity formula maps cosine zero to 0.5; scores are not probabilities.
+Blank text has no semantic evidence. An empty required-skills set preserves the
+existing zero-score rule. Responses do not make hiring decisions.
+
+Mock extraction is limited to `KNOWN_SKILLS`. It does not prove real-provider
+quality, resist all prompt attacks, normalize every Unicode obfuscation, or
+understand negation/context. PDF/DOCX parsing lacks OCR and can interleave text
+in multi-column CVs. Resource and error behavior are defined by the parser and
+provider regression tests; inspect their configuration before changing limits.
+
+Only `/v1/matches/calculate` returns the full advisory match response;
+`/v1/matches/semantic` returns a standalone similarity value. Correlation fields
+on the new endpoints echo the request body value; they do not automatically
+create a UUID or propagate an incoming header.
+
+## Evidence and remaining work
+
+See `testing/ai-evaluation-and-quality-report.md` and the generated
+`testing/ai-mock-evaluation.json`. These measure 8 synthetic mock cases, not
+production accuracy. Regenerate from `services/ai` with:
+
+```sh
+.venv/bin/python -m scripts.evaluate_mock > ../../docs/testing/ai-mock-evaluation.json
+.venv/bin/pytest -q
+.venv/bin/ruff check app tests scripts
+```
+
+Before calling real AI evaluation complete, configure the real provider and
+measure a separately reviewed held-out corpus. CM-106 and CM-111 remain subject
+to their own acceptance criteria. Planned follow-ups include learned embeddings,
+backend hybrid-ranking integration, pgvector retrieval and OCR. Ollama is a
+future option; it is not a supported provider configuration today.

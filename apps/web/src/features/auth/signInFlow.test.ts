@@ -17,9 +17,9 @@ describe("sign-in flow", () => {
   });
 
   it.each([
-    ["EMPLOYER", "/employer.html"],
-    ["STUDENT", "/student.html"],
-    ["ADMIN", "/admin.html"],
+    ["EMPLOYER", "/employer"],
+    ["STUDENT", "/student"],
+    ["ADMIN", "/admin"],
   ])(
     "routes the verified %s role to its workspace",
     async (role, destination) => {

@@ -118,6 +118,71 @@ class MatchRequest(BaseModel):
         default=None,
         description="Optional job identifier for correlation",
     )
+    student_experience: str | None = Field(
+        default=None,
+        max_length=100_000,
+        description="Optional student summary/experience text for semantic matching",
+    )
+    job_description: str | None = Field(
+        default=None,
+        max_length=100_000,
+        description="Optional job description text for semantic matching",
+    )
+    include_semantic: bool = Field(
+        default=False,
+        description="Whether to incorporate semantic cosine similarity into composite score",
+    )
+
+
+class EmbeddingRequest(BaseModel):
+    text: str = Field(
+        min_length=1,
+        max_length=100_000,
+        description="Text content to compute vector embedding for",
+    )
+    model: Literal["mock-embedding-v1"] = Field(
+        default="mock-embedding-v1",
+        description="Embedding model name or engine version",
+    )
+    dimensions: int = Field(
+        default=384,
+        ge=16,
+        le=3072,
+        description="Number of vector dimensions",
+    )
+    correlation_id: str | None = Field(default=None, description="Request tracking ID")
+
+
+class EmbeddingResponse(BaseModel):
+    vector: list[float] = Field(..., description="L2-normalized embedding vector")
+    dimensions: int = Field(..., description="Vector length")
+    model: Literal["mock-embedding-v1"] = Field(..., description="Embedding model used")
+    engine_version: str = Field(default="deterministic-v1", description="Engine version")
+    correlation_id: str | None = None
+
+
+class SemanticSimilarityRequest(BaseModel):
+    text_a: str = Field(
+        min_length=1,
+        max_length=100_000,
+        description="First text (e.g. CV experience)",
+    )
+    text_b: str = Field(
+        min_length=1,
+        max_length=100_000,
+        description="Second text (e.g. Job description)",
+    )
+    correlation_id: str | None = None
+
+
+class SemanticSimilarityResponse(BaseModel):
+    similarity: float = Field(
+        ge=0.0,
+        le=1.0,
+        description="Cosine similarity normalized between 0.0 and 1.0",
+    )
+    engine_version: str = Field(default="cosine-v1", description="Algorithm version")
+    correlation_id: str | None = None
 
 
 class MatchResponse(BaseModel):

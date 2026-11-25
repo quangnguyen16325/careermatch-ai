@@ -1,8 +1,7 @@
-import { BrandLogo } from "../../components/brand/BrandLogo";
 import { useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
+import { AuthSpatialShell } from "./AuthSpatialShell";
 import { AuthApiError, mapAuthApiError } from "./authApi";
 import type { LoginRequest } from "./authTypes";
 import type { AuthValidationErrors } from "./authValidation";
@@ -19,7 +18,9 @@ function SignInPage() {
   const [formError, setFormError] = useState("");
   const [showVerificationLink, setShowVerificationLink] = useState(false);
   const requestedWorkspace = requestedSignInWorkspace(window.location.search);
-  const logoutWasUnconfirmed = new URLSearchParams(window.location.search).get("signout") === "unconfirmed";
+  const logoutWasUnconfirmed =
+    new URLSearchParams(window.location.search).get("signout") ===
+    "unconfirmed";
 
   function updateEmail(value: string) {
     setEmail(value);
@@ -58,18 +59,26 @@ function SignInPage() {
         return;
       }
       if (result.status === "forbidden") {
-        setFormError("This account does not have access to the requested workspace.");
+        setFormError(
+          "This account does not have access to the requested workspace.",
+        );
       } else if (result.status === "unauthenticated") {
         setFormError("Sign-in could not be verified. Please try again.");
       } else {
-        setFormError("We could not verify your account right now. Check your connection and try again.");
+        setFormError(
+          "We could not verify your account right now. Check your connection and try again.",
+        );
       }
     } catch (error) {
       const mapped = mapAuthApiError(error);
-      setShowVerificationLink(error instanceof AuthApiError && error.code === "EMAIL_NOT_VERIFIED");
-      setFormError(mapped.retryAfterSeconds
-        ? `${mapped.message} Try again in ${mapped.retryAfterSeconds} seconds.`
-        : mapped.message);
+      setShowVerificationLink(
+        error instanceof AuthApiError && error.code === "EMAIL_NOT_VERIFIED",
+      );
+      setFormError(
+        mapped.retryAfterSeconds
+          ? `${mapped.message} Try again in ${mapped.retryAfterSeconds} seconds.`
+          : mapped.message,
+      );
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -77,89 +86,173 @@ function SignInPage() {
   }
 
   return (
-    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-slate-950 px-4 py-10 text-slate-950 sm:px-6">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.2),transparent_55%)]" />
-      <div className="relative w-full max-w-md">
-        <a className="mx-auto mb-6 flex w-fit items-center gap-2 text-sm font-bold tracking-tight text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300" href="/">
-          <BrandLogo inverse />
-        </a>
-        <Card className="border-white/70 shadow-2xl shadow-black/20" padding="lg">
-          <div className="mb-7">
-            <p className="text-sm font-semibold text-emerald-800">Student, Employer and Admin workspaces</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Sign in to your account</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Your account role is verified securely before opening a workspace.</p>
-          </div>
-
-          {logoutWasUnconfirmed ? (
-            <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950" role="status">
-              The server could not confirm sign out because the connection failed. The local access token was cleared; check your connection before continuing.
-            </div>
-          ) : null}
-
-          <form className="space-y-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-800" htmlFor="sign-in-email">Email address</label>
-              <input
-                autoComplete="username"
-                className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/15"
-                id="sign-in-email"
-                type="email"
-                name="email"
-                value={email}
-                onChange={(event) => updateEmail(event.target.value)}
-                aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={fieldErrors.email ? "sign-in-email-error" : undefined}
-                required
-              />
-              {fieldErrors.email ? <p className="mt-2 text-sm font-medium text-rose-700" id="sign-in-email-error">{fieldErrors.email}</p> : null}
-            </div>
-
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <label className="text-sm font-semibold text-slate-800" htmlFor="sign-in-password">Password</label>
-                <a className="rounded text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="/forgot-password.html">Forgot password?</a>
-              </div>
-              <div className="relative">
-                <input
-                  autoComplete="current-password"
-                  className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 pr-14 text-base outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/15"
-                  id="sign-in-password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={password}
-                  onChange={(event) => updatePassword(event.target.value)}
-                  aria-invalid={Boolean(fieldErrors.password)}
-                  aria-describedby={fieldErrors.password ? "sign-in-password-error" : undefined}
-                  required
-                />
-                <button
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  className="absolute inset-y-1 right-1 inline-grid min-h-10 min-w-10 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-700"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  type="button"
-                >
-                  {showPassword ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
-                </button>
-              </div>
-              {fieldErrors.password ? <p className="mt-2 text-sm font-medium text-rose-700" id="sign-in-password-error">{fieldErrors.password}</p> : null}
-            </div>
-
-            {formError ? <div aria-live="assertive" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800" role="alert">{formError}</div> : null}
-            {showVerificationLink ? <a className="-mt-3 inline-flex min-h-10 items-center rounded-lg text-sm font-semibold text-emerald-900 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="/resend-verification.html">Resend verification email</a> : null}
-
-            <Button className="w-full" disabled={isSubmitting} size="lg" type="submit">
-              {isSubmitting ? <LoaderCircle aria-hidden="true" className="animate-spin" size={18} /> : null}
-              {isSubmitting ? "Verifying account..." : "Sign in"}
-            </Button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-slate-600">New to CareerMatch? <a className="font-semibold text-emerald-900 underline" href={`/register.html${requestedWorkspace === "EMPLOYER" ? "?role=EMPLOYER" : ""}`}>Create an account</a></p>
-          <p className="mt-6 border-t border-slate-100 pt-5 text-center text-xs leading-5 text-slate-500">Admin access is assigned by the organization. This page does not provide Admin registration or role selection.</p>
-        </Card>
-        <p className="mt-5 text-center text-xs text-slate-400">Protected workspace access is also enforced by the backend APIs.</p>
+    <AuthSpatialShell
+      variant="sign-in"
+      footnote="Protected workspace access is also enforced by the backend APIs."
+    >
+      <div className="mb-7">
+        <p className="text-sm font-semibold text-[#007c5a]">
+          Student, Employer and Admin workspaces
+        </p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#17212c] sm:text-3xl">
+          Sign in to your account
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-[#5c6672]">
+          Your account role is verified securely before opening a workspace.
+        </p>
       </div>
-    </main>
+
+      {logoutWasUnconfirmed ? (
+        <div
+          className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950"
+          role="status"
+        >
+          The server could not confirm sign out because the connection failed.
+          The local access token was cleared; check your connection before
+          continuing.
+        </div>
+      ) : null}
+
+      <form
+        className="space-y-5"
+        onSubmit={(event) => void handleSubmit(event)}
+        noValidate
+      >
+        <div>
+          <label
+            className="mb-2 block text-sm font-semibold text-slate-800"
+            htmlFor="sign-in-email"
+          >
+            Email address
+          </label>
+          <input
+            autoComplete="username"
+            spellCheck={false}
+            enterKeyHint="next"
+            className="field"
+            id="sign-in-email"
+            type="email"
+            name="email"
+            value={email}
+            onChange={(event) => updateEmail(event.target.value)}
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={
+              fieldErrors.email ? "sign-in-email-error" : undefined
+            }
+            required
+          />
+          {fieldErrors.email ? (
+            <p
+              className="mt-2 text-sm font-medium text-rose-700"
+              id="sign-in-email-error"
+            >
+              {fieldErrors.email}
+            </p>
+          ) : null}
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <label
+              className="text-sm font-semibold text-slate-800"
+              htmlFor="sign-in-password"
+            >
+              Password
+            </label>
+            <a
+              className="rounded text-sm font-semibold text-[#007c5a] underline-offset-4 hover:underline"
+              href="/forgot-password"
+            >
+              Forgot password?
+            </a>
+          </div>
+          <div className="relative">
+            <input
+              autoComplete="current-password"
+              enterKeyHint="done"
+              className="field pr-14"
+              id="sign-in-password"
+              type={showPassword ? "text" : "password"}
+              name="password"
+              value={password}
+              onChange={(event) => updatePassword(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={
+                fieldErrors.password ? "sign-in-password-error" : undefined
+              }
+              required
+            />
+            <button
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              className="absolute inset-y-1 right-1 inline-grid min-h-10 min-w-10 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
+              onClick={() => setShowPassword((visible) => !visible)}
+              type="button"
+            >
+              {showPassword ? (
+                <EyeOff aria-hidden="true" size={18} />
+              ) : (
+                <Eye aria-hidden="true" size={18} />
+              )}
+            </button>
+          </div>
+          {fieldErrors.password ? (
+            <p
+              className="mt-2 text-sm font-medium text-rose-700"
+              id="sign-in-password-error"
+            >
+              {fieldErrors.password}
+            </p>
+          ) : null}
+        </div>
+
+        {formError ? (
+          <div
+            aria-live="assertive"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800"
+            role="alert"
+          >
+            {formError}
+          </div>
+        ) : null}
+        {showVerificationLink ? (
+          <a
+            className="-mt-3 inline-flex min-h-10 items-center rounded-lg text-sm font-semibold text-[#006b4e] underline-offset-4 hover:underline"
+            href="/resend-verification"
+          >
+            Resend verification email
+          </a>
+        ) : null}
+
+        <Button className="w-full" disabled={isSubmitting} size="lg" type="submit">
+          {isSubmitting ? (
+            <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
+          ) : null}
+          {isSubmitting ? "Verifying account..." : "Sign in"}
+        </Button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-[#5c6672]">
+        New to CareerMatch?{" "}
+        <a
+          className="font-semibold text-[#006b4e] underline underline-offset-4 hover:text-[#004f39]"
+          href={`/register${requestedWorkspace === "EMPLOYER" ? "?role=EMPLOYER" : ""}`}
+        >
+          Create an account
+        </a>
+      </p>
+      {requestedWorkspace === "STUDENT" ? (
+        <p className="mt-4 text-center text-sm">
+          <a className="font-semibold text-[#006b4e] underline" href="/student?auth=login">
+            Open Student sign-in
+          </a>
+        </p>
+      ) : null}
+      <p className="mt-6 border-t border-slate-200/80 pt-5 text-center text-xs leading-5 text-slate-500">
+        Admin access is assigned by the organization. This page does not provide
+        Admin registration or role selection.
+      </p>
+    </AuthSpatialShell>
   );
 }
 

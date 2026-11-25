@@ -7,6 +7,7 @@
 import {
   login,
   register,
+  resendVerification,
   logout,
   mapAuthApiError,
   AuthApiError,
@@ -26,6 +27,8 @@ import {
 /* =========================================================
    TYPES
 ========================================================= */
+
+export type StudentRegistrationResult = { verificationRequested: boolean };
 
 export type StudentRegisterRequest = {
   fullName: string;
@@ -108,7 +111,7 @@ function convertAuthError(
  */
 export async function registerStudent(
   input: StudentRegisterRequest,
-): Promise<void> {
+): Promise<StudentRegistrationResult> {
   try {
     await register({
       fullName: input.fullName.trim(),
@@ -116,6 +119,14 @@ export async function registerStudent(
       password: input.password,
       role: "STUDENT",
     });
+    // Registration creates the pending account; email delivery is a separate API.
+    // Do not report account creation as failed if this second request fails.
+    try {
+      await resendVerification({ email: input.email.trim().toLowerCase() });
+      return { verificationRequested: true };
+    } catch {
+      return { verificationRequested: false };
+    }
   } catch (error) {
     throw convertAuthError(error);
   }

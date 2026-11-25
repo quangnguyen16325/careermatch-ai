@@ -14,14 +14,14 @@ export function StudentWorkspaceShell({
   section?: string;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950">
+    <div className="cm-studio-bg min-h-screen text-[#17212c]">
       <a
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4"
         href="#student-content"
       >
         Skip to content
       </a>
-      <header className="border-b border-slate-200 bg-white">
+      <header className="cm-glass-header">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4">
           <a
             href="/"
@@ -30,7 +30,9 @@ export function StudentWorkspaceShell({
             <BrandLogo compact />
           </a>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-slate-600">Student workspace</span>
+            <span className="rounded-full border border-[#d6e4de] bg-[#eef7f3] px-3 py-1 text-xs font-semibold text-[#006b4e]">
+              Student workspace
+            </span>
             <WorkspaceSignOutButton workspace="STUDENT" />
           </div>
         </div>
@@ -47,9 +49,9 @@ export function StudentWorkspaceShell({
             {sections.map(([id, label]) => (
               <a
                 key={id}
-                href={`/student.html?section=${id}`}
+                href={`/student?section=${id}`}
                 aria-current={section === id ? "page" : undefined}
-                className={`inline-flex min-h-12 items-center rounded-xl px-4 text-sm font-semibold ${section === id ? "bg-emerald-100 text-emerald-950" : "text-slate-600 hover:bg-slate-200"}`}
+                className={`inline-flex min-h-12 items-center rounded-xl px-4 text-sm font-semibold transition ${section === id ? "border border-[#bfe0d0] bg-[#e9f6ef] text-[#06573f] shadow-xs" : "text-slate-600 hover:bg-white/80 hover:text-[#17212c]"}`}
               >
                 {label}
               </a>

@@ -1,0 +1,21 @@
+{
+  "name": "CareerMatch AI",
+  "short_name": "CareerMatch",
+  "description": "Explainable CV analysis, skill evidence, and human-centered job matching for students and employers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#007c5a",
+  "icons": [
+    {
+      "src": "/brand/favicon-64.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

@@ -35,7 +35,7 @@ async function loginAsAdmin(page: Page) {
 }
 
 async function openReports(page: Page) {
-  await page.goto("/admin.html");
+  await page.goto("/admin");
   await page
     .getByRole("group", { name: "Admin sections" })
     .getByRole("button", { name: "Reports", exact: true })

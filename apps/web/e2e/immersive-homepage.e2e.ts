@@ -10,14 +10,14 @@ test("product homepage preserves working application entry points", async ({
     "Your next chapter.Already in you.",
   );
   const routes = [
-    ["Sign in", "/sign-in.html"],
-    ["Build your profile", "/student.html"],
-    ["Browse jobs", "/jobs.html"],
-    ["Create an account", "/register.html"],
-    ["Post a role", "/employer.html"],
-    ["Open Student workspace", "/student.html"],
-    ["Open Employer workspace", "/employer.html"],
-    ["Open Admin workspace", "/admin.html"],
+    ["Sign in", "/sign-in"],
+    ["Build your profile", "/sign-in?workspace=student"],
+    ["Browse jobs", "/jobs"],
+    ["Create an account", "/register"],
+    ["Post a role", "/sign-in?workspace=employer"],
+    ["Open Student workspace", "/student"],
+    ["Open Employer workspace", "/employer"],
+    ["Open Admin workspace", "/admin"],
   ] as const;
   for (const [name, href] of routes)
     await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute(

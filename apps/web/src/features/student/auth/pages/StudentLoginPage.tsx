@@ -1,3 +1,4 @@
+import type { LoginResponse } from "../../../auth/authTypes";
 
 import {
   useId,
@@ -15,20 +16,7 @@ export interface StudentLoginPayload {
   password: string;
 }
 
-export interface StudentLoginUser {
-  id: string;
-  email: string;
-  role: "STUDENT" | "EMPLOYER" | "ADMIN";
-  status: "ACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED";
-  emailVerified: string | null;
-}
-
-export interface StudentLoginResult {
-  accessToken: string;
-  tokenType: "Bearer";
-  expiresIn: number;
-  user: StudentLoginUser;
-}
+export type StudentLoginResult = LoginResponse;
 
 export interface StudentLoginPageProps {
   onLogin: (

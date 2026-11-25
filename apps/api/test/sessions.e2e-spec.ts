@@ -169,6 +169,36 @@ describe('session HTTP boundary', () => {
     expect(response.text).toBe('');
     expect(response.headers['set-cookie'][0]).toContain('Path=/api/v1/auth');
   });
+  it('does not clear site data for rejected logout requests', async () => {
+    for (const originHeader of [undefined, 'https://foreign.example']) {
+      const call = request(app.getHttpServer()).post('/api/v1/auth/logout');
+      if (originHeader) call.set('Origin', originHeader);
+      const response = await call.expect(403);
+      expect(response.headers['clear-site-data']).toBeUndefined();
+    }
+    const invalid = await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Origin', origin)
+      .send({ extra: true })
+      .expect(400);
+    expect(invalid.headers['clear-site-data']).toBeUndefined();
+  });
+  it('clears only same-origin storage and cache after successful logout', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Origin', origin)
+      .expect(204);
+    expect(response.headers['clear-site-data']).toBe('"storage", "cache"');
+    expect(response.headers['set-cookie'][0]).toContain('Path=/api/v1/auth');
+  });
+  it('does not report successful data cleanup when session revocation fails', async () => {
+    logout.mockRejectedValue(new Error('Synthetic revocation failure'));
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Origin', origin)
+      .expect(500);
+    expect(response.headers['clear-site-data']).toBeUndefined();
+  });
   it('me passes bearer token to live session validation', async () => {
     await request(app.getHttpServer())
       .get('/api/v1/auth/me')

@@ -13,16 +13,22 @@ describe("Employer candidate navigation", () => {
     expect(candidateEntries).toHaveLength(1);
     expect(candidateEntries[0]).toMatchObject({
       label: "Candidates",
-      href: "/applicants.html",
+      href: "/applicants",
     });
   });
 
   it("keeps the legacy candidates URL associated with the canonical navigation", () => {
+    expect(getEmployerActiveNavigationItem("/candidates")?.href).toBe(
+      "/applicants",
+    );
     expect(getEmployerActiveNavigationItem("/candidates.html")?.href).toBe(
-      "/applicants.html",
+      "/applicants",
+    );
+    expect(getEmployerActiveNavigationItem("/applicants")?.href).toBe(
+      "/applicants",
     );
     expect(getEmployerActiveNavigationItem("/applicants.html")?.href).toBe(
-      "/applicants.html",
+      "/applicants",
     );
   });
 });

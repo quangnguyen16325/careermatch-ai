@@ -11,7 +11,8 @@ if not 1 <= args.port <= 65535:
     parser.error('Port must be between 1 and 65535')
 checks = [
     ('careermatch.test', '/', 200),
-    ('careermatch.test', '/sign-in.html', 200),
+    ('careermatch.test', '/sign-in', 200),
+    ('careermatch.test', '/sign-in.html?workspace=student', 301),
     ('careermatch.test', '/docs-json', 200),
     ('careermatch.test', '/api/v1/health', 200),
     ('careermatch.test', '/api/v1/students/me/cvs', 401),
@@ -28,6 +29,8 @@ for host, path, expected in checks:
         data = response.read()
         if response.status != expected:
             raise SystemExit(f'FAIL {host}{path}: {response.status}, expected {expected}')
+        if expected == 301 and response.getheader('Location') != '/sign-in?workspace=student':
+            raise SystemExit('FAIL: legacy sign-in redirect lost its route/query')
         if path == '/api/v1/students/me/cvs':
             if response.getheader('Cache-Control') != 'no-store' or json.loads(data).get('code') != 'AUTHENTICATION_REQUIRED':
                 raise SystemExit('FAIL: unsafe anonymous CV response')

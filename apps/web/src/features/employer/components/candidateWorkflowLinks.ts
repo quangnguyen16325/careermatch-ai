@@ -1,21 +1,29 @@
 function getInterviewWorkspaceHref(applicationId: string): string {
-  return `/interviews.html?applicationId=${encodeURIComponent(applicationId)}`;
+  return `/interviews?applicationId=${encodeURIComponent(applicationId)}`;
 }
 
-function getCandidateDetailHref(applicationId: string, returnToSearch: string): string {
+function getCandidateDetailHref(
+  applicationId: string,
+  returnToSearch: string,
+): string {
   const params = new URLSearchParams({ applicationId });
-  params.set("returnTo", `/applicants.html${returnToSearch}`);
-  return `/candidate-detail-preview.html?${params.toString()}`;
+  params.set("returnTo", `/applicants${returnToSearch}`);
+  return `/candidate-detail-preview?${params.toString()}`;
 }
 
-function getApplicantListHref(jobId: string, returnTo?: string | null): string {
+function getApplicantListHref(
+  jobId: string,
+  returnTo?: string | null,
+): string {
   if (
+    returnTo === "/applicants" ||
+    returnTo?.startsWith("/applicants?") ||
     returnTo === "/applicants.html" ||
     returnTo?.startsWith("/applicants.html?")
   ) {
-    return returnTo;
+    return returnTo.replace(/^\/applicants\.html(?=$|\?)/, "/applicants");
   }
-  return `/applicants.html?jobId=${encodeURIComponent(jobId)}`;
+  return `/applicants?jobId=${encodeURIComponent(jobId)}`;
 }
 
 function getApplicationIdFromSearch(search: string): string {
