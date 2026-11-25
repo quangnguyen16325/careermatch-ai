@@ -6,6 +6,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
@@ -28,6 +29,8 @@ import {
   UpdateProfileDto,
 } from './dto/profile.dto.js';
 import { StudentValidationFilter } from './student-validation.filter.js';
+import { QueryRecommendationsDto } from './dto/query-recommendations.dto.js';
+import { JobRecommendationsService } from './job-recommendations.service.js';
 import { StudentsService } from './students.service.js';
 @ApiTags('student-profile')
 @ApiBearerAuth()
@@ -39,7 +42,27 @@ import { StudentsService } from './students.service.js';
 @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
 @ApiResponse({ status: 403, description: 'FORBIDDEN' })
 export class StudentsController {
-  constructor(private readonly students: StudentsService) {}
+  constructor(
+    private readonly students: StudentsService,
+    private readonly recommendations: JobRecommendationsService,
+  ) {}
+
+  @Get('recommendations')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Get ranked published jobs with advisory match explanations',
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'Recommendation service unavailable',
+  })
+  getRecommendations(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: QueryRecommendationsDto,
+  ) {
+    return this.recommendations.getRecommendations(user.id, query);
+  }
+
   @Get('profile')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Get the authenticated Student career profile' })
