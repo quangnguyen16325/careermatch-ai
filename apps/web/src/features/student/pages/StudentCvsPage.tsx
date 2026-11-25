@@ -359,7 +359,7 @@ export function StudentCvsPage() {
                 onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
                 onDrop={dropFile}
               >
-            <input ref={fileInput} id="cv-file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={busy} onChange={selectFile} className="cm-analysis-file-input" />
+            <input ref={fileInput} id="cv-file" type="file" aria-label="CV document" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={busy} onChange={selectFile} className="cm-analysis-file-input" />
             {!file ? (
               <div className="cm-analysis-dropzone__empty">
                 <span><FileUp size={22} aria-hidden="true" /></span>
