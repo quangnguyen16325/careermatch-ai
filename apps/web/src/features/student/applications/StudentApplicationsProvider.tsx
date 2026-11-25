@@ -85,7 +85,7 @@ export function StudentApplicationsProvider({
         setUncertainJobIds(new Set());
         setLoadState("ready");
       }
-      return current;
+      return sequence === loadSequence.current ? current : null;
     } catch (error: unknown) {
       if (sequence === loadSequence.current) {
         setLoadError(errorMessage(error));
@@ -207,6 +207,10 @@ export function StudentApplicationsProvider({
       setFeedback(jobId, null);
       try {
         const application = await submitJobApplication(jobId);
+        // A GET started before this acknowledgement cannot replace newer state.
+        loadSequence.current += 1;
+        setLoadState("ready");
+        setLoadError("");
         setApplications((current) => [
           ...current.filter((item) => item.jobId !== jobId),
           application,
@@ -254,6 +258,9 @@ export function StudentApplicationsProvider({
       setFeedback(jobId, null);
       try {
         const updated = await withdrawJobApplication(application);
+        loadSequence.current += 1;
+        setLoadState("ready");
+        setLoadError("");
         setApplications((current) =>
           current.map((item) => (item.jobId === jobId ? updated : item)),
         );
