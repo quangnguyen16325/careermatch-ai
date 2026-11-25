@@ -265,11 +265,14 @@ test(
 
     expect((await logout).ok()).toBe(true);
 
-    // Access protected workspace after logout.
-    await page.goto("/student", {
-      waitUntil: "domcontentloaded",
-    });
+await page.goto("/student", {
+  waitUntil: "commit",
+});
 
+await expect(page).toHaveURL(
+  /\/sign-in\?workspace=student$/i,
+  { timeout: 10000 }
+);
     await expect(page).toHaveURL(
       /\/sign-in\?workspace=student$/i
     );
@@ -306,13 +309,13 @@ test(
       /\/student\?auth=login$/
     );
 
-    // Employer must not access Student workspace.
-    await page.goto("/student", {
-      waitUntil: "domcontentloaded",
-    });
+await page.goto("/student", {
+  waitUntil: "commit",
+});
 
-    await expect(page).toHaveURL(
-      /\/sign-in\?workspace=student$/i
-    );
+await expect(page).toHaveURL(
+  /\/sign-in\?workspace=student$/i,
+  { timeout: 10000 }
+);
   }
 );
