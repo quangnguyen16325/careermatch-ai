@@ -168,25 +168,35 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await expect(
     page.getByRole("heading", { name: "No CVs in your library yet" }),
   ).toBeVisible();
+  let cvUploadRequests = 0;
+  await page.route("**/api/v1/students/me/cvs", async (route) => {
+    if (route.request().method() === "POST") cvUploadRequests += 1;
+    await route.continue();
+  });
   await page.getByLabel("CV document").setInputFiles({
     name: "wrong.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("invalid document"),
   });
-  await page.getByRole("button", { name: "Upload CV" }).click();
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(page.getByRole("alert")).toContainText(
     "Choose a PDF or DOCX file.",
   );
+  await expect(page.getByRole("button", { name: "Upload CV" })).toBeDisabled();
+  expect(cvUploadRequests).toBe(0);
   const bytes = await readFile("../api/test/fixtures/analysis-readable.pdf");
   await page.getByLabel("CV document").setInputFiles({
     name: "synthetic-journey.pdf",
     mimeType: "application/pdf",
     buffer: bytes,
   });
+  await expect(page.getByRole("button", { name: "Upload CV" })).toBeEnabled();
   await page.getByRole("button", { name: "Upload CV" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "CV uploaded to your private workspace.",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "CV uploaded to your private workspace." }),
+  ).toBeVisible();
+  expect(cvUploadRequests).toBe(1);
   const downloadWait = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download", exact: true }).click();
   expect((await downloadWait).suggestedFilename()).toBe(
@@ -203,7 +213,9 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
       page.getByText("python", { exact: false }).first(),
     ).toBeVisible();
     await expect(
-      page.getByText("Provider: mock", { exact: false }),
+      page
+        .locator('dl[aria-label="Analysis details"]')
+        .getByText("mock", { exact: true }),
     ).toBeVisible();
     await page.reload();
     await expect(
@@ -225,14 +237,22 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
       page.getByText(/Analysis queued|Analyzing your CV/),
     ).toBeVisible();
   }
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Delete synthetic-journey.pdf", exact: true })
+    .click();
   await page.getByRole("button", { name: "Keep CV" }).click();
   await expect(
     page.getByText("synthetic-journey.pdf", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Delete synthetic-journey.pdf", exact: true })
+    .click();
   await page.getByRole("button", { name: "Confirm delete" }).click();
-  await expect(page.getByText("CV deleted.", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "CV and its analysis history were deleted." }),
+  ).toBeVisible();
   await expect(
     page.getByText("synthetic-journey.pdf", { exact: true }),
   ).toHaveCount(0);
