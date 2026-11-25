@@ -17,6 +17,20 @@ type RuntimeGlobal = typeof globalThis & {
 const env =
   (globalThis as RuntimeGlobal).process?.env ?? {};
 
+async function expectStudentWorkspaceRequiresSignIn(
+  page: import("@playwright/test").Page,
+) {
+  try {
+    await page.goto("/student");
+  } catch (error) {
+    // The protected route replaces the document with sign-in. Chromium may
+    // report that expected client redirect as an interrupted goto.
+    expect(String(error)).toContain("interrupted by another navigation");
+  }
+
+  await expect(page).toHaveURL(/\/sign-in\?workspace=student$/i);
+}
+
 test(
   "dedicated Student form rejects nonexistent credentials and links to recovery",
   async ({ page }) => {
@@ -265,17 +279,7 @@ test(
 
     expect((await logout).ok()).toBe(true);
 
-await page.goto("/student", {
-  waitUntil: "commit",
-});
-
-await expect(page).toHaveURL(
-  /\/sign-in\?workspace=student$/i,
-  { timeout: 10000 }
-);
-    await expect(page).toHaveURL(
-      /\/sign-in\?workspace=student$/i
-    );
+    await expectStudentWorkspaceRequiresSignIn(page);
   }
 );
 
@@ -309,13 +313,6 @@ test(
       /\/student\?auth=login$/
     );
 
-await page.goto("/student", {
-  waitUntil: "commit",
-});
-
-await expect(page).toHaveURL(
-  /\/sign-in\?workspace=student$/i,
-  { timeout: 10000 }
-);
+    await expectStudentWorkspaceRequiresSignIn(page);
   }
 );
