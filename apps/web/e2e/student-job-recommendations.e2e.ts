@@ -64,6 +64,9 @@ async function loginStudent(page: Page) {
     .fill("Password123!");
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/student$/);
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible({
+    timeout: 15000,
+  });
 }
 
 async function stubSavedJobStatus(page: Page) {
