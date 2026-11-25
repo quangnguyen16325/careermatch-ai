@@ -18,6 +18,10 @@ export function studentError(error: unknown): string {
       return "This item is no longer available. Reload the list.";
     if (error.status === 429)
       return "Too many requests. Wait a moment before trying again.";
+    if (error.status >= 500)
+      return "The analysis service is temporarily unavailable. Refresh the status before starting another analysis.";
   }
+  if (error instanceof Error && error.name === "AnalysisResponseError")
+    return error.message;
   return "We could not complete this request. Check your connection and try again.";
 }
