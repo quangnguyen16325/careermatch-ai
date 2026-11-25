@@ -20,6 +20,7 @@ import {
   type JobSearchFilters,
 } from "./jobSearchState";
 import { SavedJobButton } from "./SavedJobButton";
+import { StudentJobApplicationAction } from "../student/applications/StudentJobApplicationAction";
 
 export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
   const [jobId, setJobId] = useState(() => new URLSearchParams(location.search).get("jobId"));
@@ -326,7 +327,15 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
             Review my career profile
             <ArrowUpRight aria-hidden="true" size={15} />
           </a>
-          {student && <div className="mt-5"><SavedJobButton key={detail.id} jobId={detail.id} /></div>}
+          {student && (
+            <div className="mt-5 space-y-3">
+              <SavedJobButton key={detail.id} jobId={detail.id} />
+              <StudentJobApplicationAction
+                jobId={detail.id}
+                jobTitle={detail.title}
+              />
+            </div>
+          )}
         </Card>
       )}
 
@@ -379,7 +388,15 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                     View job
                     <ArrowUpRight aria-hidden="true" size={15} />
                   </a>
-                  {student && <div className="mt-4"><SavedJobButton jobId={job.id} /></div>}
+                  {student && (
+                    <div className="mt-4 space-y-3">
+                      <SavedJobButton jobId={job.id} />
+                      <StudentJobApplicationAction
+                        jobId={job.id}
+                        jobTitle={job.title}
+                      />
+                    </div>
+                  )}
                 </Card>
               ))}
             </div>
