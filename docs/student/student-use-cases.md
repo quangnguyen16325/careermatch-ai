@@ -138,6 +138,20 @@ Common preconditions for protected actions: an authenticated, active STUDENT acc
 
 **Alternatives/exceptions:** no results gives a clear-filters action; failed fetch retains the search and offers Retry; an unpublished/deleted job gives an unavailable detail state. Recheck availability at mutation time even if the list was loaded earlier. Do not show private drafts from Employer endpoints. **Postconditions:** no business state changed by browsing. **Acceptance:** filters and pagination produce server results; no-result and unavailable states are distinct; reopening a result uses the correct job ID. Trace: ST-14–ST-17, Jobs controller and CM-058–CM-060.
 
+### UC-ST-06: Review ranked job recommendations
+
+**Actor/trigger:** Authenticated Student opens Recommended jobs. **Preconditions:** active Student session; recommendations use only confirmed profile skills and published jobs.
+
+**Main flow:**
+
+1. Load `GET /api/v1/students/me/recommendations` with bounded pagination.
+2. The API derives the Student identity, loads confirmed skills, and requests a validated advisory match for each unique published job.
+3. Rank all eligible jobs by score descending; break ties by publication time descending and job ID ascending before paginating.
+4. Display rank, the 0–100 advisory score, matched skills, missing required skills, and a plain-language match explanation.
+5. Student may open job details or save a job using the existing job workflows.
+
+**Alternatives/exceptions:** no profile prompts profile completion; no confirmed skills prompts skill completion; no published jobs shows a distinct empty state. Loading is explicit. API/AI failure shows an error and retry, never a partial success list. Invalid/duplicate results are rejected by the client contract validation. Scores are references only: they do not predict employment, guarantee an outcome, automatically reject a candidate, or make hiring decisions. **Postconditions:** browsing does not persist or mutate match data. **Acceptance:** only published jobs appear; ranking is deterministic; match evidence is consistent with the returned score; each job appears at most once. Trace: `GET /api/v1/students/me/recommendations`, CM-060.
+
 ### UC-ST-03: Save and remove a job
 
 **Actor/trigger:** Student selects Save on a job, opens Saved jobs, or removes a saved job. **Preconditions:** Student session; saving requires an available published job.
