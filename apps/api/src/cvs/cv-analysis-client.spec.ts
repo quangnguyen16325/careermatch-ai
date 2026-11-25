@@ -163,3 +163,19 @@ describe('AI boundary validation', () => {
     ).rejects.toMatchObject({ code: 'AI_INVALID_RESPONSE' });
   });
 });
+
+describe('match request cancellation', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('propagates a shared request budget to the outbound fetch', async () => {
+    const controller = new AbortController();
+    const pending = vi.fn().mockImplementation((_, options: RequestInit) => new Promise((_, reject) => {
+      options.signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+    }));
+    vi.stubGlobal('fetch', pending);
+    const client = new CvAnalysisClient(new ConfigService({ AI_SERVICE_URL: 'http://ai:8001' }));
+    const assertion = expect(client.calculateMatch({ studentId: 's', jobId: 'j', studentSkills: ['python'], requiredSkills: ['python'], preferredSkills: [] }, controller.signal)).rejects.toMatchObject({ code: 'AI_TIMEOUT' });
+    controller.abort();
+    await assertion;
+    expect(pending).toHaveBeenCalledTimes(1);
+  });
+});
