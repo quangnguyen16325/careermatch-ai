@@ -177,7 +177,7 @@ export function StudentProfilePage() {
                 </div>
               ))}
               <div className="cm-profile-form-actions">
-              <Button type="submit" size="lg" disabled={busy || !profileDirty}>
+              <Button type="submit" size="lg" aria-label="Save profile" disabled={busy || !profileDirty}>
                 {busy ? <><LoaderCircle className="cm-spin" size={17} aria-hidden="true" /> Saving…</> : <>{profile ? "Save changes" : "Create profile"} <ArrowRight size={17} aria-hidden="true" /></>}
               </Button>
               <Button variant="secondary" disabled={busy || !profileDirty} onClick={() => setForm(profile ? values(profile) : empty)}>Reset changes</Button>
