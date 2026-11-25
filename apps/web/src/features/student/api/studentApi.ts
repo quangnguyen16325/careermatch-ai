@@ -1,4 +1,5 @@
-import { apiClient } from "../../../shared/api";
+import { ApiError, apiClient, getApiUrl, normalizeApiFailure } from "../../../shared/api";
+import { clearWorkspaceSession, getWorkspaceAccessToken } from "../../auth/workspaceSession";
 type StudentEducation = {
   institution: string;
   qualification: string;
@@ -127,12 +128,62 @@ function getMyCvs(page = 1, pageSize = 20) {
   return apiClient.get<CvListResponse>(`/students/me/cvs?${query.toString()}`);
 }
 
-function uploadMyCv(file: File) {
+function uploadMyCv(file: File, onProgress?: (progress: CvUploadProgress) => void) {
   const formData = new FormData();
   formData.append("file", file);
-
-  return apiClient.post<CvMetadata>("/students/me/cvs", formData);
+  return uploadWithProgress(formData, onProgress);
 }
+
+type CvUploadProgress = { loaded: number; total: number; percentage: number | null };
+
+function uploadWithProgress(body: FormData, onProgress?: (progress: CvUploadProgress) => void): Promise<CvMetadata> {
+  return getWorkspaceAccessToken().then((accessToken) => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", getApiUrl("/students/me/cvs"));
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader("Authorization", `Bearer ${accessToken}`);
+    xhr.upload.addEventListener("progress", (event) => {
+      onProgress?.({
+        loaded: event.loaded,
+        total: event.total,
+        percentage: event.lengthComputable && event.total > 0
+          ? Math.min(100, Math.round((event.loaded / event.total) * 100))
+          : null,
+      });
+    });
+    xhr.addEventListener("load", () => {
+      const contentType = xhr.getResponseHeader("content-type") ?? "";
+      let payload: unknown = null;
+      if (contentType.includes("application/json")) {
+        try { payload = JSON.parse(xhr.responseText); } catch { payload = null; }
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        if (xhr.status === 401) {
+          clearWorkspaceSession();
+          window.dispatchEvent(new CustomEvent("workspace:session-expired"));
+        }
+        const failure = normalizeApiFailure(xhr.status, payload);
+        const requestId = xhr.getResponseHeader("X-Request-Id");
+        reject(new ApiError({ ...failure, ...(requestId ? { requestId } : {}) }));
+        return;
+      }
+      resolve(payload as CvMetadata);
+    });
+    xhr.addEventListener("error", () => reject(new ApiError(normalizeApiFailure(0, {
+      code: "NETWORK_ERROR",
+      message: "Unable to connect to the server.",
+    }))));
+    xhr.addEventListener("abort", () => reject(new DOMException("Upload canceled.", "AbortError")));
+    try { xhr.send(body); } catch {
+      reject(new ApiError(normalizeApiFailure(0, {
+        code: "NETWORK_ERROR",
+        message: "Unable to connect to the server.",
+      })));
+    }
+  }));
+}
+
+export type { CvUploadProgress };
 function downloadMyCv(cvId: string) {
   return apiClient.getBlob(
     `/students/me/cvs/${encodeURIComponent(cvId)}/download`,
