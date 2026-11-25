@@ -173,7 +173,9 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   );
   await page.unroute("**/api/v1/students/me/profile");
   await page.getByRole("link", { name: "My CVs", exact: true }).click();
-  await expect(page.getByText("No CVs yet.", { exact: false })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "No CVs in your library yet" }),
+  ).toBeVisible();
   await page.getByLabel("CV document").setInputFiles({
     name: "wrong.txt",
     mimeType: "text/plain",
