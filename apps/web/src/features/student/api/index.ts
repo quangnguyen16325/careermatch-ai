@@ -14,6 +14,7 @@ export type {
   CreateStudentProfileRequest,
   CvListResponse,
   CvMetadata,
+  CvUploadProgress,
   ReplaceStudentSkillsRequest,
   SkillCatalogItem,
   StudentEducation,
