@@ -1,38 +1,65 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowUpRight, Briefcase, MapPin, Search } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import {
   publicJobsRequest,
+  publicJobFiltersRequest,
   type JobPage,
   type PublicJob,
+  type PublicJobFilters,
 } from "./publicJobsApi";
+import {
+  EMPTY_JOB_SEARCH_FILTERS,
+  JOB_WORK_MODES,
+  jobSearchUrl,
+  normalizeJobSearch,
+  parseJobSearch,
+  sameJobSearch,
+  toJobSearchParams,
+  type JobSearchFilters,
+} from "./jobSearchState";
 
 export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
-  const params = new URLSearchParams(location.search);
-  const jobId = params.get("jobId");
-  const base = student ? "/student?section=jobs" : "/jobs";
-  const [form, setForm] = useState({
-    search: params.get("search") ?? "",
-    location: params.get("location") ?? "",
-    workMode: params.get("workMode") ?? "",
-  });
-  const [query, setQuery] = useState({ ...form, page: 1 });
+  const [jobId, setJobId] = useState(() => new URLSearchParams(location.search).get("jobId"));
+  const [form, setForm] = useState<JobSearchFilters>(() => parseJobSearch(location.search));
+  const [query, setQuery] = useState(() => parseJobSearch(location.search));
   const [result, setResult] = useState<JobPage | null>(null),
     [detail, setDetail] = useState<PublicJob | null>(null);
-  const [busy, setBusy] = useState(true),
-    [error, setError] = useState(""),
-    [attempt, setAttempt] = useState(0);
+  const [completedRequestKey, setCompletedRequestKey] = useState("");
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [filterOptions, setFilterOptions] = useState<PublicJobFilters>({ categories: [], skills: [] });
+  const [filterOptionsResolvedAttempt, setFilterOptionsResolvedAttempt] = useState(-1);
+  const [filterOptionsError, setFilterOptionsError] = useState("");
+  const [filterOptionsAttempt, setFilterOptionsAttempt] = useState(0);
+  const filterOptionsBusy = filterOptionsResolvedAttempt !== filterOptionsAttempt;
+  const requestKey = `${student ? "student" : "public"}:${jobId ?? "list"}:${attempt}:${toJobSearchParams(query).toString()}`;
+  const busy = completedRequestKey !== requestKey;
 
   useEffect(() => {
     const controller = new AbortController();
-    setBusy(true);
-    setError("");
-    setResult(null);
-    setDetail(null);
-    const q = new URLSearchParams({ page: String(query.page), pageSize: "9" });
-    for (const key of ["search", "location", "workMode"] as const)
-      if (query[key].trim()) q.set(key, query[key].trim());
+    let current = true;
+    void publicJobFiltersRequest(controller.signal)
+      .then((options) => {
+        if (current) setFilterOptions(options);
+      })
+      .catch((cause: unknown) => {
+        if (current && !controller.signal.aborted)
+          setFilterOptionsError(cause instanceof Error ? cause.message : "Job filters could not be loaded.");
+      })
+      .finally(() => {
+        if (current) setFilterOptionsResolvedAttempt(filterOptionsAttempt);
+      });
+    return () => {
+      current = false;
+      controller.abort();
+    };
+  }, [filterOptionsAttempt]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const q = toJobSearchParams(query);
     void (
       jobId
         ? publicJobsRequest<PublicJob>(
@@ -41,9 +68,18 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
           ).then((value) => {
             if (!controller.signal.aborted) setDetail(value);
           })
-        : publicJobsRequest<JobPage>(`?${q}`, controller.signal).then(
+        : publicJobsRequest<JobPage>(`?${q.toString()}`, controller.signal).then(
             (value) => {
-              if (!controller.signal.aborted) setResult(value);
+              if (controller.signal.aborted) return;
+              const lastPage = Math.max(1, value.meta.totalPages);
+              if (query.page > lastPage) {
+                const safeQuery = { ...query, page: lastPage };
+                setQuery(safeQuery);
+                setForm(safeQuery);
+                history.replaceState(null, "", jobSearchUrl(student, safeQuery));
+                return;
+              }
+              setResult(value);
             },
           )
     )
@@ -56,14 +92,72 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
           );
       })
       .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
+        if (!controller.signal.aborted) setCompletedRequestKey(requestKey);
       });
     return () => controller.abort();
-  }, [query, jobId, attempt]);
+  }, [query, jobId, attempt, student, requestKey]);
+
+  useEffect(() => {
+    function restoreFromUrl() {
+      const params = new URLSearchParams(location.search);
+      const restored = parseJobSearch(location.search);
+      setJobId(params.get("jobId"));
+      setForm(restored);
+      setQuery(restored);
+      setDetail(null);
+      setError("");
+    }
+    window.addEventListener("popstate", restoreFromUrl);
+    return () => window.removeEventListener("popstate", restoreFromUrl);
+  }, []);
 
   function search(event: FormEvent) {
     event.preventDefault();
-    setQuery({ ...form, page: 1 });
+    applyFilters(form);
+  }
+
+  function applyFilters(nextFilters: JobSearchFilters) {
+    const next = normalizeJobSearch(nextFilters, 1);
+    setForm(next);
+    if (sameJobSearch(query, next)) return;
+    setError("");
+    setQuery(next);
+    history.pushState(null, "", jobSearchUrl(student, next));
+  }
+
+  function goToPage(nextPage: number) {
+    if (!result || busy || nextPage < 1 || nextPage > result.meta.totalPages || nextPage === query.page) return;
+    const next = { ...query, page: nextPage };
+    setQuery(next);
+    history.pushState(null, "", jobSearchUrl(student, next));
+  }
+
+  function retryFilters() {
+    setFilterOptionsError("");
+    setFilterOptionsAttempt((value) => value + 1);
+  }
+
+  function retryJobs() {
+    setError("");
+    setAttempt((value) => value + 1);
+  }
+
+  const appliedFilters = useMemo(() => {
+    const active: string[] = [];
+    if (query.search) active.push(`Keyword: ${query.search}`);
+    if (query.location) active.push(`Location: ${query.location}`);
+    if (query.workMode) active.push(`Work mode: ${query.workMode}`);
+    const category = filterOptions.categories.find((item) => item.id === query.categoryId);
+    if (category) active.push(`Category: ${category.name}`);
+    for (const skillId of query.skillIds) {
+      const skill = filterOptions.skills.find((item) => item.id === skillId);
+      if (skill) active.push(`Skill: ${skill.name}`);
+    }
+    return active;
+  }, [filterOptions, query]);
+
+  function listHref(job?: PublicJob) {
+    return jobSearchUrl(student, query, job?.id);
   }
 
   return (
@@ -82,7 +176,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
       </div>
 
       {jobId ? (
-        <a className="action-link" href={base}>
+        <a className="action-link" href={jobSearchUrl(student, query)}>
           <ArrowLeft size={16} aria-hidden="true" />
           Back to jobs
         </a>
@@ -90,33 +184,27 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
         <Card padding="lg">
           <form
             onSubmit={search}
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto]"
+            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
           >
-            <div>
-              <label
-                htmlFor="job-search"
-                className="mb-2 block text-sm font-semibold text-slate-800"
-              >
-                Keywords
-              </label>
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label htmlFor="job-search" className="text-sm font-semibold text-slate-800">Keywords</label>
+                {form.search && <button type="button" className="text-xs font-semibold text-[#007c5a] hover:underline" onClick={() => applyFilters({ ...form, search: "" })}>Clear keyword</button>}
+              </div>
               <input
                 className="field"
                 id="job-search"
                 name="search"
+                type="search"
                 enterKeyHint="search"
-                placeholder="Title, skills or company"
+                placeholder="Title, description or company"
                 value={form.search}
                 maxLength={200}
-                onChange={(e) => setForm({ ...form, search: e.target.value })}
+                onChange={(e) => setForm((current) => ({ ...current, search: e.target.value }))}
               />
             </div>
-            <div>
-              <label
-                htmlFor="job-location"
-                className="mb-2 block text-sm font-semibold text-slate-800"
-              >
-                Location
-              </label>
+            <div className="min-w-0">
+              <label htmlFor="job-location" className="mb-2 block text-sm font-semibold text-slate-800">Location</label>
               <input
                 className="field"
                 id="job-location"
@@ -125,39 +213,43 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                 placeholder="City or region"
                 value={form.location}
                 maxLength={160}
-                onChange={(e) => setForm({ ...form, location: e.target.value })}
+                onChange={(e) => setForm((current) => ({ ...current, location: e.target.value }))}
               />
             </div>
-            <div>
-              <label
-                htmlFor="job-work-mode"
-                className="mb-2 block text-sm font-semibold text-slate-800"
-              >
-                Work mode
-              </label>
+            <div className="min-w-0">
+              <label htmlFor="job-work-mode" className="mb-2 block text-sm font-semibold text-slate-800">Work mode</label>
               <select
                 id="job-work-mode"
                 name="workMode"
                 className="field"
                 value={form.workMode}
-                onChange={(e) => setForm({ ...form, workMode: e.target.value })}
+                onChange={(event) => { const workMode = event.currentTarget.value as JobSearchFilters["workMode"]; setForm((current) => ({ ...current, workMode })); }}
               >
                 <option value="">All modes</option>
-                <option value="REMOTE">Remote</option>
-                <option value="HYBRID">Hybrid</option>
-                <option value="ONSITE">On site</option>
+                {JOB_WORK_MODES.map((mode) => <option key={mode} value={mode}>{mode === "ONSITE" ? "On site" : mode[0] + mode.slice(1).toLowerCase()}</option>)}
               </select>
             </div>
-            <Button
-              className="self-end"
-              size="lg"
-              type="submit"
-              disabled={busy}
-              icon={<Search aria-hidden="true" size={18} />}
-            >
-              Search jobs
-            </Button>
+            <div className="min-w-0">
+              <label htmlFor="job-category" className="mb-2 block text-sm font-semibold text-slate-800">Career category</label>
+              <select id="job-category" name="categoryId" className="field" value={form.categoryId} disabled={filterOptionsBusy || Boolean(filterOptionsError)} onChange={(event) => { const categoryId = event.currentTarget.value; setForm((current) => ({ ...current, categoryId })); }}>
+                <option value="">All categories</option>
+                {filterOptions.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="job-skills" className="mb-2 block text-sm font-semibold text-slate-800">Skills</label>
+              <select id="job-skills" name="skillIds" className="field min-h-28" multiple size={4} value={form.skillIds} disabled={filterOptionsBusy || Boolean(filterOptionsError)} onChange={(event) => { const skillIds = Array.from(event.currentTarget.selectedOptions, (option) => option.value); setForm((current) => ({ ...current, skillIds })); }}>
+                {filterOptions.skills.map((skill) => <option key={skill.id} value={skill.id}>{skill.name}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-slate-500">Choose one or more skills.</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <Button className="flex-1" size="lg" type="submit" disabled={busy} icon={<Search aria-hidden="true" size={18} />}>Search jobs</Button>
+              {appliedFilters.length > 0 && <Button className="flex-1" variant="secondary" size="lg" type="button" disabled={busy} onClick={() => applyFilters(EMPTY_JOB_SEARCH_FILTERS)}>Clear all filters</Button>}
+            </div>
           </form>
+          {filterOptionsError && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert"><p>{filterOptionsError}</p><Button size="sm" variant="secondary" onClick={retryFilters}>Retry filters</Button></div>}
+          {appliedFilters.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Applied job filters">{appliedFilters.map((filter, index) => <span key={`${index}-${filter}`} className="rounded-full border border-[#cde5da] bg-[#edf7f2] px-3 py-1 text-xs font-medium text-[#175740]">{filter}</span>)}</div>}
         </Card>
       )}
 
@@ -175,7 +267,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
           <Button
             className="mt-4"
             variant="secondary"
-            onClick={() => setAttempt((x) => x + 1)}
+            onClick={retryJobs}
           >
             Try again
           </Button>
@@ -236,7 +328,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
         </Card>
       )}
 
-      {!busy && result && (
+      {!busy && !error && !jobId && result && (
         <>
           <p role="status" className="text-sm font-medium text-[#5c6672]">
             {result.meta.total} published{" "}
@@ -250,16 +342,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
               <p className="mt-2 text-sm text-[#5c6672]">
                 Try a broader keyword or another location.
               </p>
-              <Button
-                className="mt-4"
-                variant="secondary"
-                onClick={() => {
-                  setForm({ search: "", location: "", workMode: "" });
-                  setQuery({ search: "", location: "", workMode: "", page: 1 });
-                }}
-              >
-                Clear filters
-              </Button>
+              <Button className="mt-4" variant="secondary" onClick={() => applyFilters(EMPTY_JOB_SEARCH_FILTERS)}>Clear filters</Button>
             </Card>
           ) : (
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -277,11 +360,9 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                       {job.workMode}
                     </span>
                   </div>
+                  {job.category?.name && <span className="mt-3 self-start rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{job.category.name}</span>}
                   <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#17212c]">
-                    <a
-                      className="transition hover:text-[#007c5a]"
-                      href={`${base}${student ? "&" : "?"}jobId=${encodeURIComponent(job.id)}`}
-                    >
+                    <a className="transition hover:text-[#007c5a]" href={listHref(job)}>
                       {job.title}
                     </a>
                   </h3>
@@ -292,11 +373,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                   <p className="mt-4 line-clamp-3 break-words text-sm leading-6 text-[#5c6672]">
                     {job.description}
                   </p>
-                  <a
-                    className="action-link mt-auto self-start pt-2"
-                    style={{ marginTop: "22px" }}
-                    href={`${base}${student ? "&" : "?"}jobId=${encodeURIComponent(job.id)}`}
-                  >
+                  <a className="action-link mt-auto self-start pt-2" style={{ marginTop: "22px" }} href={listHref(job)}>
                     View job
                     <ArrowUpRight aria-hidden="true" size={15} />
                   </a>
@@ -304,28 +381,11 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
               ))}
             </div>
           )}
-          <nav
-            aria-label="Job pages"
-            className="flex flex-wrap items-center gap-4 pt-2"
-          >
-            <Button
-              variant="secondary"
-              disabled={query.page <= 1}
-              onClick={() => setQuery({ ...query, page: query.page - 1 })}
-            >
-              Previous
-            </Button>
-            <span className="text-sm font-medium text-[#5c6672]">
-              Page {query.page} of {Math.max(1, result.meta.totalPages)}
-            </span>
-            <Button
-              variant="secondary"
-              disabled={query.page >= result.meta.totalPages}
-              onClick={() => setQuery({ ...query, page: query.page + 1 })}
-            >
-              Next
-            </Button>
-          </nav>
+          {result.meta.totalPages > 0 && <nav aria-label="Job pages" className="flex flex-wrap items-center gap-4 pt-2">
+            <Button variant="secondary" disabled={busy || result.meta.page <= 1} onClick={() => goToPage(result.meta.page - 1)}>Previous</Button>
+            <span className="text-sm font-medium text-[#5c6672]">Page {result.meta.page} of {result.meta.totalPages}</span>
+            <Button variant="secondary" disabled={busy || result.meta.page >= result.meta.totalPages} onClick={() => goToPage(result.meta.page + 1)}>Next</Button>
+          </nav>}
         </>
       )}
     </div>
