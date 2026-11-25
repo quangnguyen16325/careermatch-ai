@@ -111,13 +111,13 @@ function StudentSkillEditor({ profile, onProfileChange }: StudentSkillEditorProp
         <section className="cm-conflict-panel" role="alert" aria-labelledby="conflict-heading">
           <div className="cm-conflict-panel__icon"><CircleHelp size={19} aria-hidden="true" /></div>
           <div className="cm-conflict-panel__body">
-            <h3 id="conflict-heading">Your profile changed elsewhere</h3>
+            <h3 id="conflict-heading">Review the latest saved profile</h3>
             <p>Your unsaved skill changes are still available. Review the latest profile before deciding what to save.</p>
             {skills.error && <p className="cm-conflict-error" role="alert">{skills.error}</p>}
             <div className="cm-latest-skills"><strong>Latest confirmed skills</strong>{skills.savedSkills.length ? <ul>{skills.savedSkills.map((skill) => <li key={skill.skillId}>{skill.name}{skill.level === null ? "" : ` · ${levelLabels[skill.level]}`}</li>)}</ul> : <p>No confirmed skills are saved.</p>}</div>
             <div className="cm-conflict-actions">
               <Button size="sm" variant="secondary" onClick={() => void skills.loadLatestAfterConflict()}><RotateCcw size={15} aria-hidden="true" /> Review latest profile</Button>
-              {skills.latestProfileLoaded && <Button size="sm" onClick={skills.continueWithDraft}>Continue editing</Button>}
+              {skills.latestProfileLoaded && <Button size="sm" aria-label="Continue with my draft" onClick={skills.continueWithDraft}>Continue editing</Button>}
               <Button size="sm" variant="ghost" onClick={skills.resetDraft}>Discard draft</Button>
             </div>
           </div>
@@ -129,7 +129,7 @@ function StudentSkillEditor({ profile, onProfileChange }: StudentSkillEditorProp
 
       <div className="cm-editor-actions">
         <Button className="cm-save-button" disabled={!skills.dirty || skills.saving || skills.needsConflictReview} onClick={() => void skills.saveSkills()}>{skills.saving && <LoaderCircle className="cm-spin" size={16} aria-hidden="true" />}{skills.saving ? "Saving skills…" : "Save skills"}</Button>
-        <Button variant="secondary" disabled={!skills.dirty || skills.saving} onClick={skills.resetDraft}>Cancel</Button>
+        <Button variant="secondary" aria-label="Cancel changes" disabled={!skills.dirty || skills.saving} onClick={skills.resetDraft}>Cancel</Button>
         {!skills.dirty && !skills.saving && !skills.needsConflictReview && <span className="cm-save-hint">Your saved skills are up to date.</span>}
       </div>
     </Card>
