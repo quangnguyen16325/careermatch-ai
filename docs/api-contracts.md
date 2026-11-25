@@ -3,10 +3,12 @@
 Prepared for CM-036. Review date: 2026-11-17.
 
 This document records the frontend/backend integration contracts and distinguishes
-implemented modules from proposals. Authentication/session/recovery and
-[Student and Career Profile](student-profile-api.md) routes are implemented.
+implemented modules from proposals. Authentication/session/recovery,
+[Student and Career Profile](student-profile-api.md), and authenticated Student
+recommendation routes are implemented.
 [Recruitment](recruitment-api.md) and [notification](notifications.md) delivery
-have their own current contract documents. [Owned CV analysis](cv-analysis-pipeline.md) is implemented; remaining AI/recommendation proposals require their own delivery and quality evidence.
+have their own current contract documents. [Owned CV analysis](cv-analysis-pipeline.md)
+is implemented. Verify exact response shapes against Swagger and focused tests.
 Verify implemented routes in Swagger; a contract or wireframe alone does not
 prove feature completion or final scope approval.
 
@@ -49,6 +51,65 @@ routes must explicitly adopt it. Other proposed behavior below remains future wo
   text; trim and lowercase email addresses. Do not trim or silently truncate passwords.
 - Authenticated resource responses use `Cache-Control: no-store`. Never return
   password hashes, token digests, verification/reset tokens, or storage keys.
+
+## Student job recommendations — CM-060
+
+### GET /api/v1/students/me/recommendations — authenticated STUDENT
+
+Accepts `page` (default 1) and `pageSize` (default 20, range 1–100). The server
+derives the Student from the authenticated session. It compares confirmed profile
+skills with jobs whose status is `PUBLISHED`; drafts, pending approvals, rejected,
+and closed jobs are excluded. Results are unique by job ID, ranked by score
+descending, then publication time descending and ID ascending. Pagination is
+applied after ranking so `rank` remains the position in the full list.
+
+The response contains `data`, `meta` (`page`, `pageSize`, `total`, `totalPages`),
+and `profileStatus` (`PROFILE_MISSING`, `SKILLS_MISSING`, or `READY`). Each result
+includes the public job summary, 1-based `rank`, and `match`:
+
+```json
+{
+  "data": [{
+    "id": "job-uuid",
+    "title": "Backend Engineer",
+    "description": "Build services.",
+    "location": "Hanoi",
+    "workMode": "HYBRID",
+    "publishedAt": "2026-11-17T03:00:00.000Z",
+    "company": { "name": "Example Co", "location": "Hanoi" },
+    "category": { "id": "category-uuid", "name": "Engineering" },
+    "skills": [{
+      "skill": { "id": "skill-uuid", "name": "Python" },
+      "required": true
+    }],
+    "rank": 1,
+    "match": {
+      "score": 90,
+      "skillScore": 90,
+      "semanticScore": null,
+      "matchedSkills": ["Python"],
+      "missingSkills": ["Docker"],
+      "explanation": "Matched 1 of 2 required skills.",
+      "engineVersion": "rule-based-v1",
+      "advisoryOnly": true
+    }
+  }],
+  "meta": { "page": 1, "pageSize": 20, "total": 1, "totalPages": 1 },
+  "profileStatus": "READY"
+}
+```
+
+Scores are a 0–100 advisory skill comparison, not a hiring decision, candidate
+ranking for employers, or employment guarantee. The current rule-based calculation
+uses confirmed skills only: required-skill coverage contributes up to 90 points,
+preferred-skill matches add up to 10 points, and missing skills list unmet
+requirements. Jobs with no required skills receive a score of zero. Semantic score
+is `null`; scores do not automatically filter or reject a job. A missing profile
+or empty confirmed-skill list returns an empty page with the corresponding
+`profileStatus`; a ready profile with no published jobs returns an empty `READY`
+page. Match data is recalculated per request rather than persisted. Invalid AI
+responses or unavailable AI service return `503` without a partial/success-shaped
+recommendation list.
 
 Proposed error format:
 
