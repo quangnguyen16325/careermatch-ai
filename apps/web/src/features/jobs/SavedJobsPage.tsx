@@ -1,0 +1,196 @@
+import { useEffect, useState } from "react";
+import { ArrowUpRight, MapPin } from "lucide-react";
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
+import { SavedJobButton } from "./SavedJobButton";
+import {
+  getSavedJobs,
+  type SavedJobsPage as SavedJobsResult,
+} from "./savedJobsApi";
+import { EMPTY_JOB_SEARCH_FILTERS, jobSearchUrl } from "./jobSearchState";
+
+export function SavedJobsPage() {
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<SavedJobsResult | null>(null);
+  const [loadedPage, setLoadedPage] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const [error, setError] = useState("");
+  const busy = loadedPage !== page || loadedPage === 0;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getSavedJobs(page, 9, controller.signal)
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        const lastPage = Math.max(1, response.meta.totalPages);
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+        setResult(response);
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Saved jobs could not be loaded.",
+          );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadedPage(page);
+      });
+    return () => controller.abort();
+  }, [page, attempt]);
+
+  function retry() {
+    setError("");
+    setLoadedPage(0);
+    setAttempt((value) => value + 1);
+  }
+
+  function goToPage(nextPage: number) {
+    setError("");
+    setPage(nextPage);
+  }
+
+  function handleSavedChange(jobId: string, isSaved: boolean) {
+    if (isSaved) return;
+    if (result && result.data.length === 1 && result.meta.total > 1 && page > 1)
+      setPage((value) => value - 1);
+    setResult((current) => {
+      if (!current) return current;
+      const data = current.data.filter((job) => job.id !== jobId);
+      const total = Math.max(
+        0,
+        current.meta.total - (data.length < current.data.length ? 1 : 0),
+      );
+      return {
+        ...current,
+        data,
+        meta: {
+          ...current.meta,
+          total,
+          totalPages: Math.ceil(total / current.meta.pageSize),
+        },
+      };
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm font-semibold text-[#007c5a]">Your shortlist</p>
+        <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#17212c]">
+          Saved jobs
+        </h2>
+        <p className="mt-3 leading-7 text-[#5c6672]">
+          Keep track of published opportunities you may want to apply for.
+        </p>
+      </div>
+
+      {busy && (
+        <p role="status" className="text-sm font-medium text-[#5c6672]">
+          Loading saved jobs…
+        </p>
+      )}
+      {error && (
+        <Card>
+          <p role="alert" className="font-medium text-rose-800">
+            {error}
+          </p>
+          <Button className="mt-4" variant="secondary" onClick={retry}>
+            Try again
+          </Button>
+        </Card>
+      )}
+      {!busy && !error && result && !result.data.length && (
+        <Card>
+          <h3 className="text-lg font-semibold text-[#17212c]">
+            No saved jobs yet
+          </h3>
+          <p className="mt-2 text-sm text-[#5c6672]">
+            Save an opportunity to keep it here for later.
+          </p>
+          <a className="action-link mt-4" href="/student?section=jobs">
+            Find jobs <ArrowUpRight aria-hidden="true" size={15} />
+          </a>
+        </Card>
+      )}
+      {!busy && !error && result && result.data.length > 0 && (
+        <>
+          <p role="status" className="text-sm font-medium text-[#5c6672]">
+            {result.meta.total} saved {result.meta.total === 1 ? "job" : "jobs"}
+          </p>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {result.data.map((job) => (
+              <Card key={job.id} as="article" className="flex min-w-0 flex-col">
+                <p className="text-xs font-semibold text-[#007c5a]">
+                  {job.company.name}
+                </p>
+                <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#17212c]">
+                  <a
+                    className="transition hover:text-[#007c5a]"
+                    href={jobSearchUrl(
+                      true,
+                      { ...EMPTY_JOB_SEARCH_FILTERS, page: 1 },
+                      job.id,
+                    )}
+                  >
+                    {job.title}
+                  </a>
+                </h3>
+                <p className="mt-2.5 flex items-center gap-1.5 text-sm text-[#5c6672]">
+                  <MapPin aria-hidden="true" size={14} />
+                  {job.location || "Location not specified"} · {job.workMode}
+                </p>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+                  <a
+                    className="action-link"
+                    href={jobSearchUrl(
+                      true,
+                      { ...EMPTY_JOB_SEARCH_FILTERS, page: 1 },
+                      job.id,
+                    )}
+                  >
+                    View job <ArrowUpRight aria-hidden="true" size={15} />
+                  </a>
+                  <SavedJobButton
+                    jobId={job.id}
+                    onSavedChange={(isSaved) =>
+                      handleSavedChange(job.id, isSaved)
+                    }
+                  />
+                </div>
+              </Card>
+            ))}
+          </div>
+          {result.meta.totalPages > 1 && (
+            <nav
+              aria-label="Saved job pages"
+              className="flex flex-wrap items-center gap-4 pt-2"
+            >
+              <Button
+                variant="secondary"
+                disabled={busy || page <= 1}
+                onClick={() => goToPage(page - 1)}
+              >
+                Previous
+              </Button>
+              <span className="text-sm font-medium text-[#5c6672]">
+                Page {result.meta.page} of {result.meta.totalPages}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={busy || page >= result.meta.totalPages}
+                onClick={() => goToPage(page + 1)}
+              >
+                Next
+              </Button>
+            </nav>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
