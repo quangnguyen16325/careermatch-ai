@@ -12,7 +12,8 @@ import {
 } from "../api";
 import { getAnalysis, startAnalysis, validateCvUpload, type CvAnalysis } from "../api/analysisApi";
 import { studentError } from "../studentErrors";
-import { CvAnalysisPanel } from "../components/cv/CvAnalysisPanel";
+import { CvAnalysisDashboard } from "../components/analysis/CvAnalysisDashboard";
+import "../student-cv-analysis.css";
 import { CvDeleteDialog } from "../components/cv/CvDeleteDialog";
 import { CvDocumentList } from "../components/cv/CvDocumentList";
 import { CvUploadPanel } from "../components/cv/CvUploadPanel";
@@ -159,6 +160,12 @@ export function StudentCvsPage() {
     });
   }
 
+  function retryAnalysis() {
+    const cv = list?.items.find(item => item.id === job?.cvId);
+    if (cv) analyze(cv);
+    else setPollError("This CV is not on the current page. Find it in your documents before starting a new analysis.");
+  }
+
   function remove(cv: CvMetadata) {
     void action(async () => {
       await deleteMyCv(cv.id);
@@ -237,7 +244,7 @@ export function StudentCvsPage() {
         onUploadFirst={scrollToUpload}
       />
 
-      {job && <CvAnalysisPanel analysis={analysis} polling={isAnalyzing} pollError={pollError} onRefresh={() => setPollAttempt((current) => current + 1)} />}
+      {job && <CvAnalysisDashboard analysis={analysis} loading={isAnalyzing} error={pollError} onRefresh={() => setPollAttempt((current) => current + 1)} onRetryAnalysis={retryAnalysis} />}
 
       <CvDeleteDialog cv={deleteTarget} deleting={busy && !!deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={() => deleteTarget && remove(deleteTarget)} />
     </div>

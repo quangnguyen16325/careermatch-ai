@@ -390,3 +390,14 @@ against the agreed contract while implementation progresses in parallel.
 ## Real-provider text boundary — CM-106
 
 [Gemini adapter and failure contract](ai-provider-integration.md) adds explicit opt-in real text extraction to `POST /v1/cv/analyze`, with bounded deadlines/retries, strict evidence validation and additive prompt-version metadata. Mock remains the CI default; arbitrary provider labels can no longer masquerade as mock success. Validation errors are now safe 422 envelopes without raw input. This is not the queued/owned Nest CV-analysis pipeline, live quality evidence or semantic ranking; those remain separate.
+
+### Recommendation request limits
+
+The current local-demo recommendation endpoint ranks the complete published catalog
+only up to 100 jobs. It queries at most 101 rows and returns HTTP 503 with
+`RECOMMENDATIONS_CAPACITY_EXCEEDED` above that limit, rather than pretending a
+truncated subset is a global ranking. Scoring has a shared 10-second deadline,
+up to four concurrent internal AI requests, and cancellation on failure; it never
+enables semantic/external processing. Out-of-range pages return empty results
+without scoring. Larger catalogs need a separate bounded batch/cache or retrieval
+implementation before this limit can be raised.
