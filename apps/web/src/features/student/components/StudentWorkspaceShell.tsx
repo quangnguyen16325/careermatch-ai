@@ -7,6 +7,7 @@ const sections = [
   ["jobs", "Find jobs"],
   ["recommendations", "Recommended jobs"],
   ["saved-jobs", "Saved jobs"],
+  ["applications", "My applications"],
 ] as const;
 export function StudentWorkspaceShell({
   children,
