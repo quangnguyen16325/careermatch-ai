@@ -6,20 +6,29 @@ import {
   type FormEvent,
 } from "react";
 
-import type {
-  LoginRequest,
-  LoginResponse,
-} from "../../../auth/authTypes";
-
 /* =========================================================
    1. TYPES
 ========================================================= */
 
-export type StudentLoginPayload = LoginRequest;
+export interface StudentLoginPayload {
+  email: string;
+  password: string;
+}
 
-export type StudentLoginUser = LoginResponse["user"];
+export interface StudentLoginUser {
+  id: string;
+  email: string;
+  role: "STUDENT" | "EMPLOYER" | "ADMIN";
+  status: "ACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED";
+  emailVerified: string | null;
+}
 
-export type StudentLoginResult = LoginResponse;
+export interface StudentLoginResult {
+  accessToken: string;
+  tokenType: "Bearer";
+  expiresIn: number;
+  user: StudentLoginUser;
+}
 
 export interface StudentLoginPageProps {
   onLogin: (
@@ -35,12 +44,6 @@ export interface StudentLoginPageProps {
 type LoginErrors = {
   email?: string;
   password?: string;
-};
-
-type LoginFeedback = {
-  code?: string;
-  message: string;
-  type: "error" | "warning";
 };
 
 /* =========================================================
@@ -358,7 +361,8 @@ const styles: Record<string, CSSProperties> = {
    3. VALIDATION
 ========================================================= */
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN =
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateEmail(
   email: string,
@@ -400,7 +404,6 @@ function validatePassword(
 
 type ApiErrorShape = {
   code?: string;
-  message?: string;
   response?: {
     status?: number;
     data?: {
@@ -410,49 +413,28 @@ type ApiErrorShape = {
   };
 };
 
-const KNOWN_LOGIN_ERROR_CODES = [
-  "INVALID_CREDENTIALS",
-  "EMAIL_NOT_VERIFIED",
-  "ACCOUNT_SUSPENDED",
-  "RATE_LIMITED",
-  "FORBIDDEN",
-  "VALIDATION_ERROR",
-  "INTERNAL_ERROR",
-  "SESSION_UNAVAILABLE",
-  "UNKNOWN",
-];
-
 function extractApiErrorCode(
   error: unknown,
 ): string | undefined {
-  if (!error || typeof error !== "object") {
-    return undefined;
-  }
-
   const candidate = error as ApiErrorShape;
 
-  const possibleCodes = [
-    candidate.code,
-    candidate.response?.data?.code,
-    candidate.message,
-  ];
-
-  return possibleCodes.find(
-    (value): value is string =>
-      typeof value === "string" &&
-      KNOWN_LOGIN_ERROR_CODES.includes(value),
+  return (
+    candidate?.code ??
+    candidate?.response?.data?.code
   );
 }
 
 function getLoginErrorMessage(
   error: unknown,
-): LoginFeedback {
+): {
+  message: string;
+  type: "error" | "warning";
+} {
   const code = extractApiErrorCode(error);
 
   switch (code) {
     case "INVALID_CREDENTIALS":
       return {
-        code,
         message:
           "Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra và thử lại.",
         type: "error",
@@ -460,15 +442,13 @@ function getLoginErrorMessage(
 
     case "EMAIL_NOT_VERIFIED":
       return {
-        code,
         message:
-          "Email của bạn chưa được xác minh. Vui lòng kiểm tra hộp thư hoặc yêu cầu gửi lại email xác minh.",
+          "Email của bạn chưa được xác minh. Vui lòng kiểm tra hộp thư để kích hoạt tài khoản.",
         type: "warning",
       };
 
     case "ACCOUNT_SUSPENDED":
       return {
-        code,
         message:
           "Tài khoản hiện không hoạt động. Vui lòng liên hệ bộ phận hỗ trợ.",
         type: "warning",
@@ -476,7 +456,6 @@ function getLoginErrorMessage(
 
     case "RATE_LIMITED":
       return {
-        code,
         message:
           "Bạn đã đăng nhập quá nhiều lần. Vui lòng đợi trước khi thử lại.",
         type: "warning",
@@ -484,30 +463,20 @@ function getLoginErrorMessage(
 
     case "FORBIDDEN":
       return {
-        code,
         message:
-          "Tài khoản này không có quyền truy cập Student Workspace.",
+          "Yêu cầu đăng nhập không được cho phép. Vui lòng kiểm tra cấu hình kết nối.",
         type: "error",
       };
 
     case "VALIDATION_ERROR":
       return {
-        code,
-        message: "Thông tin đăng nhập không hợp lệ.",
-        type: "error",
-      };
-
-    case "SESSION_UNAVAILABLE":
-      return {
-        code,
         message:
-          "Không thể xác minh phiên đăng nhập. Vui lòng thử lại.",
+          "Thông tin đăng nhập không hợp lệ.",
         type: "error",
       };
 
     case "INTERNAL_ERROR":
       return {
-        code,
         message:
           "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
         type: "error",
@@ -515,7 +484,6 @@ function getLoginErrorMessage(
 
     default:
       return {
-        code,
         message:
           "Không thể đăng nhập. Vui lòng kiểm tra kết nối và thử lại.",
         type: "error",
@@ -539,13 +507,18 @@ export default function StudentLoginPage({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] =
+    useState(false);
+
   const [loading, setLoading] = useState(false);
 
-  const [errors, setErrors] = useState<LoginErrors>({});
+  const [errors, setErrors] =
+    useState<LoginErrors>({});
 
-  const [serverError, setServerError] =
-    useState<LoginFeedback | null>(null);
+  const [serverError, setServerError] = useState<{
+    message: string;
+    type: "error" | "warning";
+  } | null>(null);
 
   const [success, setSuccess] = useState(false);
 
@@ -554,16 +527,14 @@ export default function StudentLoginPage({
   ------------------------------------------------------- */
 
   const validateForm = (): boolean => {
-    const nextErrors: LoginErrors = {
-      email: validateEmail(email),
-      password: validatePassword(password),
-    };
+    const nextErrors: LoginErrors = {};
+
+    nextErrors.email = validateEmail(email);
+    nextErrors.password = validatePassword(password);
 
     Object.keys(nextErrors).forEach((key) => {
-      const errorKey = key as keyof LoginErrors;
-
-      if (!nextErrors[errorKey]) {
-        delete nextErrors[errorKey];
+      if (!nextErrors[key as keyof LoginErrors]) {
+        delete nextErrors[key as keyof LoginErrors];
       }
     });
 
@@ -579,7 +550,6 @@ export default function StudentLoginPage({
   const handleEmailChange = (value: string) => {
     setEmail(value);
     setServerError(null);
-    setSuccess(false);
 
     if (errors.email) {
       setErrors((previous) => ({
@@ -592,7 +562,6 @@ export default function StudentLoginPage({
   const handlePasswordChange = (value: string) => {
     setPassword(value);
     setServerError(null);
-    setSuccess(false);
 
     if (errors.password) {
       setErrors((previous) => ({
@@ -614,13 +583,8 @@ export default function StudentLoginPage({
     setServerError(null);
     setSuccess(false);
 
-    if (!validateForm()) {
-      return;
-    }
-
-    if (loading) {
-      return;
-    }
+    if (!validateForm()) return;
+    if (loading) return;
 
     setLoading(true);
 
@@ -637,26 +601,34 @@ export default function StudentLoginPage({
         !result.accessToken ||
         !result.user?.id
       ) {
-        throw new Error("INVALID_AUTH_RESPONSE");
+        throw new Error(
+          "Invalid authentication response.",
+        );
       }
 
       if (result.user.role !== "STUDENT") {
-        throw new Error("FORBIDDEN");
+        throw new Error(
+          "This account does not belong to Student workspace.",
+        );
       }
 
       if (result.user.status !== "ACTIVE") {
-        if (result.user.status === "PENDING_VERIFICATION") {
-          throw new Error("EMAIL_NOT_VERIFIED");
-        }
-
-        throw new Error("ACCOUNT_SUSPENDED");
+        throw new Error(
+          "This account is not active.",
+        );
       }
 
       setSuccess(true);
 
+      /*
+       * Session handling belongs to the authentication
+       * integration layer, not this visual component.
+       */
       onLoginSuccess?.(result);
     } catch (error) {
-      setServerError(getLoginErrorMessage(error));
+      const message = getLoginErrorMessage(error);
+
+      setServerError(message);
     } finally {
       setLoading(false);
     }
@@ -698,6 +670,7 @@ export default function StudentLoginPage({
               <div style={styles.statisticValue}>
                 AI Matching
               </div>
+
               <div style={styles.statisticLabel}>
                 Gợi ý cơ hội phù hợp
               </div>
@@ -707,6 +680,7 @@ export default function StudentLoginPage({
               <div style={styles.statisticValue}>
                 Skill Gap
               </div>
+
               <div style={styles.statisticLabel}>
                 Phân tích kỹ năng
               </div>
@@ -716,6 +690,7 @@ export default function StudentLoginPage({
               <div style={styles.statisticValue}>
                 Career Path
               </div>
+
               <div style={styles.statisticLabel}>
                 Định hướng phát triển
               </div>
@@ -725,6 +700,7 @@ export default function StudentLoginPage({
               <div style={styles.statisticValue}>
                 Your Choice
               </div>
+
               <div style={styles.statisticLabel}>
                 Bạn là người quyết định
               </div>
@@ -793,23 +769,6 @@ export default function StudentLoginPage({
             </div>
           )}
 
-          {serverError?.code === "EMAIL_NOT_VERIFIED" && (
-            <p
-              style={{
-                marginTop: -12,
-                marginBottom: 20,
-                fontSize: 12,
-              }}
-            >
-              <a
-                href="/resend-verification"
-                style={styles.link}
-              >
-                Gửi lại email xác minh
-              </a>
-            </p>
-          )}
-
           {success && (
             <div
               role="status"
@@ -828,7 +787,10 @@ export default function StudentLoginPage({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate>
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+          >
             {/* EMAIL */}
 
             <div style={styles.field}>
@@ -884,7 +846,9 @@ export default function StudentLoginPage({
               <div style={styles.passwordWrapper}>
                 <input
                   id={`${id}-password`}
-                  type={showPassword ? "text" : "password"}
+                  type={
+                    showPassword ? "text" : "password"
+                  }
                   autoComplete="current-password"
                   placeholder="Nhập mật khẩu"
                   maxLength={128}
