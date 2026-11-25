@@ -6,6 +6,9 @@ import {
   type TokenMode,
 } from "../../student/auth/pages/StudentAccountRecoveryPages";
 
+import { resolveAuthRoute } from "../../auth/authRoute";
+import { takeAccountTokenFromCurrentUrl } from "../../auth/accountTokenUrl";
+
 /* =========================================================
    DETERMINE TOKEN PAGE
 ========================================================= */
@@ -13,7 +16,7 @@ import {
 function resolveTokenMode(): TokenMode {
   const pathname = window.location.pathname;
 
-  if (pathname.endsWith("/verify-email.html")) {
+  if (resolveAuthRoute(pathname) === "verify-email") {
     return "verify";
   }
 
@@ -33,7 +36,8 @@ if (!rootElement) {
 }
 
 const mode = resolveTokenMode();
+const token = takeAccountTokenFromCurrentUrl();
 
 createRoot(rootElement).render(
-  <StudentTokenPage mode={mode} />,
+  <StudentTokenPage mode={mode} token={token} />,
 );

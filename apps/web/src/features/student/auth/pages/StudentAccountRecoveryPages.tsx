@@ -33,6 +33,7 @@ interface StudentRecoveryPageProps {
 
 interface StudentTokenPageProps {
   mode: TokenMode;
+  token: string | null;
 }
 
 /* =========================================================
@@ -367,14 +368,14 @@ export function StudentRecoveryPage({
       </form>
 
       <AuthLinks>
-        <a href="/sign-in.html">
+        <a href="/sign-in?workspace=student">
           Quay lại đăng nhập
         </a>
 
         {!isResend && (
           <>
             <span>·</span>
-            <a href="/resend-verification.html">
+            <a href="/resend-verification?workspace=student">
               Chưa xác minh email?
             </a>
           </>
@@ -383,7 +384,7 @@ export function StudentRecoveryPage({
         {isResend && (
           <>
             <span>·</span>
-            <a href="/forgot-password.html">
+            <a href="/forgot-password?workspace=student">
               Quên mật khẩu?
             </a>
           </>
@@ -405,26 +406,14 @@ export function StudentRecoveryPage({
  *
  * The token is stored in the URL fragment, not query string.
  */
-function readTokenFromFragment(): string {
-  if (typeof window === "undefined") {
-    return "";
-  }
-
-  const fragment = window.location.hash.startsWith("#")
-    ? window.location.hash.slice(1)
-    : window.location.hash;
-
-  return new URLSearchParams(fragment).get("token") ?? "";
-}
-
 /* =========================================================
    VERIFY EMAIL / RESET PASSWORD
 ========================================================= */
 
 export function StudentTokenPage({
   mode,
+  token,
 }: StudentTokenPageProps) {
-  const [token] = useState(readTokenFromFragment);
 
   const [busy, setBusy] = useState(
     mode === "verify",
@@ -603,14 +592,14 @@ export function StudentTokenPage({
         )}
 
         <AuthLinks>
-          <a href="/sign-in.html">
+          <a href="/sign-in?workspace=student">
             Đi đến đăng nhập
           </a>
 
           {error && (
             <>
               <span>·</span>
-              <a href="/resend-verification.html">
+              <a href="/resend-verification?workspace=student">
                 Gửi lại email xác minh
               </a>
             </>
@@ -718,7 +707,7 @@ export function StudentTokenPage({
       )}
 
       <AuthLinks>
-        <a href="/sign-in.html">
+        <a href="/sign-in?workspace=student">
           Quay lại đăng nhập
         </a>
       </AuthLinks>

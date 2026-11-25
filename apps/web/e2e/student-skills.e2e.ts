@@ -139,3 +139,55 @@ test("skill version conflict keeps the draft and waits for explicit review", asy
   await page.getByRole("button", { name: "Save skills", exact: true }).click();
   expect((await cleanup).ok()).toBe(true);
 });
+
+for (const dirty of [false, true]) {
+  test(`skills conflict refresh protects ${dirty ? "dirty" : "pristine"} profile details`, async ({ page }) => {
+    await loginAsSeededStudent(page);
+    await page.goto("/student");
+    const headline = page.getByLabel("Headline", { exact: true });
+    await expect(headline).toBeVisible();
+    if (dirty) await headline.fill("My unsaved draft");
+    await page.route("**/api/v1/students/me/profile", async route => {
+      const response = await route.fetch();
+      const profile = await response.json();
+      await route.fulfill({ response, json: { ...profile, headline: "Changed in another tab", version: profile.version + 1 } });
+    });
+    await page.route("**/api/v1/students/me/skills", route => route.fulfill({
+      status: 409, contentType: "application/json", body: JSON.stringify({ code: "PROFILE_VERSION_CONFLICT" }),
+    }));
+    await page.getByLabel("React level").selectOption("4");
+    await page.getByRole("button", { name: "Save skills", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Review the latest saved profile" })).toBeVisible();
+    await expect(headline).toHaveValue(dirty ? "My unsaved draft" : "Changed in another tab");
+    await expect(page.getByRole("button", { name: "Save profile", exact: true })).toBeDisabled();
+    if (dirty) {
+      await page.getByRole("button", { name: "Reset changes", exact: true }).click();
+      await expect(headline).toHaveValue("Changed in another tab");
+      await expect(page.getByRole("button", { name: "Save profile", exact: true })).toBeDisabled();
+    }
+  });
+}
+
+test("profile edits typed during a pending skill save are preserved", async ({ page }) => {
+  await loginAsSeededStudent(page);
+  await page.goto("/student");
+  const level = page.getByLabel("React level");
+  await expect(level).toBeVisible();
+  await level.selectOption((await level.inputValue()) === "4" ? "3" : "4");
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const entered = new Promise<void>(resolve => { started = resolve; });
+  await page.route("**/api/v1/students/me/skills", async route => {
+    started();
+    await gate;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Save skills", exact: true }).click();
+  await entered;
+  await page.getByLabel("Headline", { exact: true }).fill("Typed while skills save was pending");
+  const response = page.waitForResponse(r => r.url().endsWith("/students/me/skills") && r.request().method() === "PUT");
+  release();
+  expect((await response).ok()).toBe(true);
+  await expect(page.getByText("Skills saved.", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Headline", { exact: true })).toHaveValue("Typed while skills save was pending");
+});

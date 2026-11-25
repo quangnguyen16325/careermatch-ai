@@ -13,6 +13,7 @@ import {
 } from "../api";
 import { studentError } from "../studentErrors";
 import "../student-profile.css";
+import { reconcileProfileRefresh } from "../skills/profileRefresh";
 const empty = {
   fullName: "",
   headline: "",
@@ -36,6 +37,8 @@ function values(profile: StudentProfile): Fields {
 export function StudentProfilePage() {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [form, setForm] = useState(empty);
+  const [formBase, setFormBase] = useState<StudentProfile | null>(null);
+  const [needsProfileReview, setNeedsProfileReview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,7 +46,9 @@ export function StudentProfilePage() {
   const [message, setMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
   const lock = useRef(false);
-  const profileDirty = JSON.stringify(form) !== JSON.stringify(profile ? values(profile) : empty);
+  const profileDirty = JSON.stringify(form) !== JSON.stringify(formBase ? values(formBase) : empty);
+  const currentDraft = useRef({ form, formBase, profile });
+  currentDraft.current = { form, formBase, profile };
   useEffect(() => {
     let current = true;
     setLoading(true);
@@ -54,6 +59,8 @@ export function StudentProfilePage() {
       .then((result) => {
         if (current) {
           setProfile(result);
+          setFormBase(result);
+          setNeedsProfileReview(false);
           setForm(values(result));
           setReady(true);
         }
@@ -62,6 +69,8 @@ export function StudentProfilePage() {
         if (!current) return;
         if (error instanceof ApiError && error.status === 404) {
           setProfile(null);
+          setFormBase(null);
+          setNeedsProfileReview(false);
           setForm(empty);
           setReady(true);
         } else setError(studentError(error));
@@ -75,7 +84,7 @@ export function StudentProfilePage() {
   }, [attempt]);
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (lock.current || !ready) return;
+    if (lock.current || !ready || needsProfileReview) return;
     if (!form.fullName.trim()) {
       setError("Enter your full name.");
       return;
@@ -87,9 +96,11 @@ export function StudentProfilePage() {
     const data = { ...form, fullName: form.fullName.trim() };
     try {
       const result = profile
-        ? await updateMyProfile({ ...data, expectedVersion: profile.version })
+        ? await updateMyProfile({ ...data, expectedVersion: formBase!.version })
         : await createMyProfile(data);
       setProfile(result);
+      setFormBase(result);
+      setNeedsProfileReview(false);
       setForm(values(result));
       setMessage("Profile saved.");
     } catch (error) {
@@ -98,6 +109,27 @@ export function StudentProfilePage() {
       lock.current = false;
       setBusy(false);
     }
+  }
+
+  function onSkillProfileChange(latest: StudentProfile) {
+    const current = currentDraft.current;
+    if (current.profile && latest.version < current.profile.version) return;
+    setProfile(latest);
+    if (!current.formBase) return;
+    const dirtyNow = JSON.stringify(current.form) !== JSON.stringify(values(current.formBase));
+    const decision = reconcileProfileRefresh(current.formBase, dirtyNow, latest);
+    if (decision.syncForm) setForm(values(latest));
+    if (decision.advanceVersion) setFormBase(latest);
+    if (decision.needsReview) {
+      setNeedsProfileReview(true);
+      setError("Profile details changed elsewhere. Your draft is preserved. Review it before using Reset changes to load the latest saved details.");
+    }
+  }
+  function resetProfileDraft() {
+    setForm(profile ? values(profile) : empty);
+    setFormBase(profile);
+    setNeedsProfileReview(false);
+    setError("");
   }
 
   function scrollTo(id: string) {
@@ -177,17 +209,17 @@ export function StudentProfilePage() {
                 </div>
               ))}
               <div className="cm-profile-form-actions">
-              <Button type="submit" size="lg" aria-label="Save profile" disabled={busy || !profileDirty}>
+              <Button type="submit" size="lg" aria-label="Save profile" disabled={busy || !profileDirty || needsProfileReview}>
                 {busy ? <><LoaderCircle className="cm-spin" size={17} aria-hidden="true" /> Saving…</> : <>{profile ? "Save changes" : "Create profile"} <ArrowRight size={17} aria-hidden="true" /></>}
               </Button>
-              <Button variant="secondary" disabled={busy || !profileDirty} onClick={() => setForm(profile ? values(profile) : empty)}>Reset changes</Button>
+              <Button variant="secondary" disabled={busy || !profileDirty} onClick={resetProfileDraft}>Reset changes</Button>
               <Button className="cm-reload-profile" variant="ghost" disabled={busy || profileDirty} onClick={() => setAttempt((current) => current + 1)}><RotateCcw size={15} aria-hidden="true" /> Reload saved profile</Button>
               {message && <p role="status" className="cm-save-notice"><Check size={16} aria-hidden="true" />{message}</p>}
               </div>
             </form>
           </Card>
           {profile ? (
-            <StudentSkillEditor profile={profile} onProfileChange={setProfile} />
+            <StudentSkillEditor profile={profile} onProfileChange={onSkillProfileChange} />
           ) : (
             <Card id="student-skill-editor" padding="lg" className="cm-skill-locked">
               <span className="cm-section-heading__icon"><CircleAlert size={18} aria-hidden="true" /></span>

@@ -5,6 +5,8 @@ import {
   StudentRecoveryPage,
   type RecoveryMode,
 } from "./pages/StudentAccountRecoveryPages";
+import { resolveAuthRoute } from "../../auth/authRoute";
+
 /* =========================================================
    DETERMINE RECOVERY PAGE
 ========================================================= */
@@ -12,7 +14,7 @@ import {
 function resolveRecoveryMode(): RecoveryMode {
   const pathname = window.location.pathname;
 
-  if (pathname.endsWith("/resend-verification.html")) {
+  if (resolveAuthRoute(pathname) === "resend-verification") {
     return "resend";
   }
 

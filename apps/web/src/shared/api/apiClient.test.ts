@@ -76,7 +76,7 @@ describe("Shared API Client", () => {
     ];
 
     expect(url).toBe(
-      "http://localhost:3000/api/v1/students/me/profile",
+      "/api/v1/students/me/profile",
     );
 
     expect(options.method).toBe("GET");
@@ -120,7 +120,7 @@ describe("Shared API Client", () => {
     ];
 
     expect(url).toBe(
-      "http://localhost:3000/api/v1/companies/my",
+      "/api/v1/companies/my",
     );
 
     expect(options.method).toBe("GET");

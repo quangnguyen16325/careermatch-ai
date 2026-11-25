@@ -123,7 +123,7 @@ export function CvUploadPanel({
         <label className="cm-cv-consent">
           <input type="checkbox" checked={consent} onChange={(event) => onConsentChange(event.target.checked)} disabled={uploading} />
           <span className="cm-cv-consent__box" aria-hidden="true"><ShieldCheck size={14} /></span>
-          <span><strong>External AI analysis</strong><span>Allow this CV text to be sent to the configured external AI provider. Leave unchecked for local analysis. Suggestions are never saved to your profile automatically.</span></span>
+          <span><strong>External AI analysis</strong><span>Allow this CV text to be sent to the configured external AI provider. Without consent, an external-provider analysis cannot run. Local analysis requires the mock provider to be configured separately. Suggestions are never saved to your profile automatically.</span></span>
         </label>
       </form>
     </Card>

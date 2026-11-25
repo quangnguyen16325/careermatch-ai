@@ -73,7 +73,7 @@ test(
     }).click();
 
     await expect(page).toHaveURL(
-      /\/forgot-password$/
+      /\/forgot-password\?workspace=student$/
     );
   }
 );
@@ -316,3 +316,17 @@ test(
     await expectStudentWorkspaceRequiresSignIn(page);
   }
 );
+
+
+test("Student recovery variants support clean routes and strip tokens before verification", async ({ page }) => {
+  await page.goto("/resend-verification?workspace=student");
+  await expect(page.getByRole("heading", { name: "Gửi lại email xác minh" })).toBeVisible();
+  const token = "s".repeat(43);
+  await page.route("**/api/v1/auth/verify-email", route => route.fulfill({ status: 200, json: { message: "Verified" } }));
+  await page.goto(`/verify-email?workspace=student#token=${token}`);
+  await expect(page.getByText("Email của bạn đã được xác minh thành công.", { exact: false })).toBeVisible();
+  await expect(page).toHaveURL(/\/verify-email\?workspace=student$/);
+  await page.goto(`/reset-password?workspace=student#token=${token}`);
+  await expect(page.getByRole("heading", { name: "Đặt lại mật khẩu", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/reset-password\?workspace=student$/);
+});
