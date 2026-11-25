@@ -16,6 +16,14 @@ Response fields: `id`, `cvId`, `status`, `provider`, `model`, nullable `modelVer
 
 **Analysis never overwrites the Student profile or confirmed StudentSkill rows.** Show suggestions for review, then use the existing versioned profile/skill APIs after an explicit user decision. An analysis read is not an application-submission snapshot or Employer file-access grant.
 
+## Student analysis progress and results
+
+The Student CV workspace starts a request through the queue endpoint above and polls the returned owned analysis URL. `QUEUED` is presented as waiting for a worker, `PROCESSING` as active work, and `COMPLETED`/`FAILED` as terminal states. The response has no percentage, step counter or estimated completion time; the UI therefore uses an indeterminate activity indicator and never derives a numeric progress value from elapsed time. A refresh repeats the GET for the same CV and analysis IDs. A failed run can be explicitly retried as a new analysis after the existing request is terminal.
+
+Completed `result.skills` are shown with the backend confidence and source evidence. `catalogSkills` identifies only catalog matches and supplies their `skillId`; the UI groups these separately from unlinked suggestions. This contract does not return a skill category or proficiency level, so the screen does not invent either. Empty results are shown as a completed analysis with no supported skills. A runtime response guard rejects unexpected statuses, malformed skill evidence or invalid confidence values and offers a status refresh. Authentication/authorization errors retain their Student-specific guidance. No analysis result mutates the saved profile.
+
+Run the Student frontend unit and component contract tests with `pnpm --filter web test`; the analysis presentation and API boundary coverage lives in `apps/web/src/features/student/api/analysisApi.test.ts`.
+
 ## Durable lifecycle and fencing
 
 The `20261124020000_durable_cv_analysis` additive migration adds requested/start/lease/processing-token/consent/version fields, a dispatch index and a partial unique active-analysis index. Queue state lives in PostgreSQL; no in-memory promise is the source of accepted work. New accepted rows have requestedAt and provider/model snapshots. Legacy imported active rows with requestedAt NULL are intentionally not dispatched/recovered automatically.
