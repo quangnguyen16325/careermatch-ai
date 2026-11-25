@@ -45,6 +45,9 @@ test("Student searches, filters, paginates, and retains applied job criteria", a
   await page.locator('input[autocomplete="current-password"]').fill("Password123!");
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/student$/);
+  // The redirect starts a new document; wait for its session check to finish
+  // before navigating again, rather than aborting an in-flight refresh rotation.
+  await expect(page.getByLabel("Full name", { exact: true })).toHaveValue("Alex Nguyen");
   await page.goto("/student?section=jobs");
   await expect(page.getByRole("heading", { name: "Find your next opportunity" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Backend Engineer" })).toBeVisible();
