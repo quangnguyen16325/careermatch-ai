@@ -8,6 +8,7 @@ import {
   type SavedJobsPage as SavedJobsResult,
 } from "./savedJobsApi";
 import { EMPTY_JOB_SEARCH_FILTERS, jobSearchUrl } from "./jobSearchState";
+import { StudentJobApplicationAction } from "../student/applications/StudentJobApplicationAction";
 
 export function SavedJobsPage() {
   const [page, setPage] = useState(1);
@@ -165,6 +166,10 @@ export function SavedJobsPage() {
                     }
                   />
                 </div>
+                <StudentJobApplicationAction
+                  jobId={job.id}
+                  jobTitle={job.title}
+                />
               </Card>
             ))}
           </div>
