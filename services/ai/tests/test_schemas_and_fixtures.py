@@ -129,7 +129,8 @@ def test_catalog_aliases_return_one_skill_with_source_evidence():
     cv = load_sample_cvs()["catalog_aliases"]
     result = analyze_cv(cv["text"], provider="mock")
     assert [item.name for item in result.skills] == cv["expected_skills"]
-    assert [item.evidence for item in result.skills] == ["NodeJS", "psql", "ReactJS", "RESTful APIs"]
+    expected_evidence = ["NodeJS", "psql", "ReactJS", "RESTful APIs"]
+    assert [item.evidence for item in result.skills] == expected_evidence
     assert not analyze_cv("reactjsnative, PostgresTool, graph node", provider="mock").skills
 
 
