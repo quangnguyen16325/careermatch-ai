@@ -88,3 +88,7 @@ skills heading ends the preceding section. Each list contains up to 20 excerpts
 of up to 1,000 characters each. The same text limit applies to the career goal.
 Missing sections yield empty lists or a null goal. Skill evidence retains the
 matched source spelling, including repeated spaces and embedded zero-width spaces.
+
+Successful CV analysis, embedding and matching requests echo the validated
+X-Correlation-ID header in the response header and correlation_id field. If the
+header is absent, the service uses the body ID or generates a UUID v4.
