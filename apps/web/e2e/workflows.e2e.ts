@@ -1,11 +1,11 @@
 import {test,expect,type Page} from "@playwright/test";
 const accounts={employer:"recruiter.techcorp@careermatch.local",student:"student.alex@careermatch.local",admin:"admin@careermatch.local"};
-async function login(page:Page,role:keyof typeof accounts){
+async function login(page:Page,role:keyof typeof accounts,email=accounts[role]){
  await page.goto("/");
  const result=await page.evaluate(async(email)=>{
   const response=await fetch("/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:"Password123!"})});
   if(!response.ok)throw new Error(`Login failed: ${response.status}`);return response.json() as Promise<{accessToken:string}>;
- },accounts[role]);return result.accessToken;
+ },email);return result.accessToken;
 }
 async function api(page:Page,token:string,path:string,method="GET",body?:object){
  return page.evaluate(async({token,path,method,body})=>{
@@ -127,10 +127,13 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  await page.getByRole("button",{name:"Close listing",exact:true}).click();await page.getByRole("alertdialog").getByRole("button",{name:"Close listing",exact:true}).click();
  await expect(page.getByText(/The decision outcome could not be confirmed/)).toBeVisible();expect(attempts).toBe(1);await expect(page.getByText(/The API confirmed this decision/)).toHaveCount(0);await page.unroute("**/admin/jobs/*/moderate");
  const studentToken=await login(page,"student");const application=await api(page,studentToken,"/applications","POST",{jobId:job.id,coverLetter:"Synthetic application created by the disposable browser regression."});expect(application.status).toBe(201);const appId=application.body.id as string;
+ const otherStudentToken=await login(page,"student","student.baole@careermatch.local");expect((await api(page,otherStudentToken,`/applications/${appId}`)).status).toBe(403);
  const employerToken=await login(page,"employer");await page.goto(`/candidates?jobId=${job.id}`);await expect(page.getByRole("heading",{name:"Applicants and ranking",exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel("Match score unavailable",{exact:true})).toBeVisible();
  await page.getByRole("link",{name:"View candidate",exact:true}).click();await page.getByRole("button",{name:"Start review",exact:true}).click();await page.getByRole("button",{name:"Confirm action",exact:true}).click();await expect(page.getByText("Application updated to REVIEWING.",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Add to shortlist",exact:true}).click();await page.getByRole("button",{name:"Confirm",exact:true}).click();await expect(page.getByRole("dialog").locator("dl").getByText("SHORTLISTED",{exact:true})).toBeVisible();
- await page.reload();await expect(page.getByRole("dialog").locator("dl").getByText("SHORTLISTED",{exact:true})).toBeVisible();await page.getByRole("button",{name:"Close candidate details",exact:true}).click();await page.getByRole("link",{name:"Open interview workspace",exact:true}).click();await expect(page).toHaveURL(new RegExp(`/interviews\\?applicationId=${appId}`));await expect(page.getByRole("combobox").first()).toHaveValue(appId);
+ await page.reload();await expect(page.getByRole("dialog").locator("dl").getByText("SHORTLISTED",{exact:true})).toBeVisible();
+ const applicationDetails=await api(page,studentToken,`/applications/${appId}`);expect(applicationDetails.status).toBe(200);expect(applicationDetails.body.history.map((entry:{toStatus:string})=>entry.toStatus)).toEqual(["SUBMITTED","REVIEWING","SHORTLISTED"]);
+ await page.getByRole("button",{name:"Close candidate details",exact:true}).click();await page.getByRole("link",{name:"Open interview workspace",exact:true}).click();await expect(page).toHaveURL(new RegExp(`/interviews\\?applicationId=${appId}`));await expect(page.getByRole("combobox").first()).toHaveValue(appId);
  const date=new Date(Date.now()+2*86400000);const local=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
  await page.getByLabel("Date and time (local)",{exact:true}).fill(local);await page.getByLabel("Duration (minutes)",{exact:true}).fill("45");await page.getByLabel("Location (optional)",{exact:true}).fill("Synthetic test meeting room");
  const studentPage=await page.context().newPage();const studentInboxToken=await login(studentPage,"student");const unreadBefore=(await api(studentPage,studentInboxToken,"/notifications/unread-count")).body.unreadCount as number;
@@ -143,11 +146,15 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  await studentPage.setViewportSize({width:390,height:844});await notificationCard.getByRole("button",{name:"Mark as read",exact:true}).click();await expect(notificationCard.getByText("Read",{exact:true})).toBeVisible();
  await expect(studentPage.getByRole("link",{name:unreadBefore>0?`Notifications, ${unreadBefore} unread`:"Notifications",exact:true})).toBeVisible({timeout:15000});
  expect((await api(page,studentToken,`/interviews/${interview.id}/accept`,"POST")).status).toBe(200);
+ const declinedInvitation=await api(page,employerToken,`/applications/${appId}/interviews`,"POST",{scheduledAt:new Date(Date.now()+3*86400000).toISOString(),durationMin:30,location:"Synthetic follow-up interview room"});expect(declinedInvitation.status).toBe(201);const declinedInterviewId=declinedInvitation.body.id as string;
+ expect((await api(page,otherStudentToken,`/interviews/${declinedInterviewId}/decline`,"POST",{reason:"Not my invitation"})).status).toBe(403);
+ const declineResponse=await api(page,studentToken,`/interviews/${declinedInterviewId}/decline`,"POST",{reason:"Schedule conflict"});expect(declineResponse.status).toBe(200);expect(declineResponse.body.status).toBe("DECLINED");
+ expect((await api(page,studentToken,`/interviews/${declinedInterviewId}/decline`,"POST",{reason:"Duplicate response"})).status).toBe(400);
  await studentPage.close();
  await login(page,"employer");await page.goto("/interviews");
- const row=page.locator('section[aria-labelledby="interview-list-heading"] > div').filter({hasText:title+" updated"});await expect(row.getByText("Accepted by candidate",{exact:true})).toBeVisible();
- await row.getByRole("button",{name:"Record hiring outcome",exact:true}).click();await row.getByLabel("Outcome (entered by Employer)").selectOption("ACCEPTED");await row.getByLabel("Notes (optional)",{exact:true}).fill("Human decision entered after reviewing the candidate and interview evidence.");await row.getByRole("button",{name:"Review hiring decision",exact:true}).click();await page.getByRole("dialog",{name:"Confirm hiring outcome"}).getByRole("button",{name:"Confirm",exact:true}).click();
- await expect(row.getByText(/Outcome:\s*ACCEPTED/)).toBeVisible();await page.reload();await expect(row.getByText(/Outcome:\s*ACCEPTED/)).toBeVisible();await expect(row.getByRole("button",{name:"Record hiring outcome",exact:true})).toHaveCount(0);
+ const interviewRows=page.locator('section[aria-labelledby="interview-list-heading"] > div').filter({hasText:title+" updated"});const acceptedRow=interviewRows.filter({hasText:"Accepted by candidate"});await expect(acceptedRow.getByText("Accepted by candidate",{exact:true})).toBeVisible();
+ await acceptedRow.getByRole("button",{name:"Record hiring outcome",exact:true}).click();await acceptedRow.getByLabel("Outcome (entered by Employer)").selectOption("ACCEPTED");await acceptedRow.getByLabel("Notes (optional)",{exact:true}).fill("Human decision entered after reviewing the candidate and interview evidence.");await acceptedRow.getByRole("button",{name:"Review hiring decision",exact:true}).click();await page.getByRole("dialog",{name:"Confirm hiring outcome"}).getByRole("button",{name:"Confirm",exact:true}).click();
+ await expect(interviewRows.getByText(/Outcome:\s*ACCEPTED/).first()).toBeVisible();await page.reload();await expect(interviewRows.getByText(/Outcome:\s*ACCEPTED/).first()).toBeVisible();await expect(interviewRows.getByRole("button",{name:"Record hiring outcome",exact:true})).toHaveCount(0);
  await page.setViewportSize({width:390,height:844});await noOverflow(page);
 });
 
