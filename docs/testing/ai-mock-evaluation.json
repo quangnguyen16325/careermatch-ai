@@ -6,11 +6,11 @@
   "averaging": "micro",
   "fixtures_sha256": {
     "demo_personas.json": "857bb74372183bd0aabaa1ab261ec5013fdefbe8b90256f33f061a63e78a6b0f",
-    "edge_case_fixtures.json": "c06681cc256f861532e5456a8d169da5aaab4ee1c432627255d3823a320cedc5"
+    "edge_case_fixtures.json": "96db2ff9df7c924521c3001f69f11930beb99a1021059dd383d00c35a8b7a3bc"
   },
-  "sample_count": 8,
+  "sample_count": 10,
   "counts": {
-    "true_positive": 16,
+    "true_positive": 22,
     "false_positive": 0,
     "false_negative": 0
   },
@@ -111,6 +111,38 @@
         "python"
       ],
       "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "skills_only_in_directive",
+      "expected": [
+        "python"
+      ],
+      "predicted": [
+        "python"
+      ],
+      "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "aliases_and_source_spacing",
+      "expected": [
+        "node.js",
+        "postgresql",
+        "python",
+        "react",
+        "rest api"
+      ],
+      "predicted": [
+        "node.js",
+        "postgresql",
+        "python",
+        "react",
+        "rest api"
+      ],
+      "true_positive": 5,
       "false_positive": 0,
       "false_negative": 0
     },
