@@ -101,6 +101,17 @@
 .cm-profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .9rem; margin-top: 1.15rem; }
 .cm-profile-field { min-width: 0; }
 .cm-profile-field--biography, .cm-profile-field--careerGoal { grid-column: 1 / -1; }
+.cm-profile-records, .cm-profile-field--graduation-year { grid-column: 1 / -1; }
+.cm-profile-records { display: grid; gap: .75rem; border-top: 1px solid #edf1ee; padding-top: 1rem; }
+.cm-profile-records__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; }
+.cm-profile-records__heading h3 { margin: 0; color: #334239; font-size: .95rem; font-weight: 700; }
+.cm-profile-records__heading p, .cm-profile-records__empty { margin: .2rem 0 0; color: #7b8780; font-size: .75rem; line-height: 1.5; }
+.cm-profile-record { min-width: 0; margin: 0; border: 1px solid #e3ebe5; border-radius: .8rem; padding: .8rem; }
+.cm-profile-record legend { padding: 0 .35rem; color: #52645a; font-size: .75rem; font-weight: 700; }
+.cm-profile-record__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.cm-profile-record__fields .field { display: block; width: 100%; margin-top: .35rem; }
+.cm-profile-record__wide { grid-column: 1 / -1; }
+.cm-profile-record > button { margin-top: .45rem; }
 .cm-field-label, .cm-skill-search > label { display: block; margin-bottom: .4rem; color: #334239; font-size: .8rem; font-weight: 650; }
 .cm-profile-page .field { min-height: 2.8rem; border-color: #d8e1dc; border-radius: .7rem; background: #fff; padding: .65rem .8rem; color: var(--profile-ink); font-size: .86rem; box-shadow: none; }
 .cm-profile-page .field::placeholder { color: #9aa59e; }
@@ -202,6 +213,8 @@
   .cm-profile-metric--year { margin-left: 0; }
   .cm-profile-form { grid-template-columns: minmax(0, 1fr); }
   .cm-profile-field--biography, .cm-profile-field--careerGoal { grid-column: auto; }
+  .cm-profile-record__fields { grid-template-columns: minmax(0, 1fr); }
+  .cm-profile-record__wide { grid-column: auto; }
   .cm-section-heading { align-items: flex-start; flex-wrap: wrap; }
   .cm-section-heading .cm-unsaved-badge { margin-left: auto; }
   .cm-profile-onboarding { align-items: flex-start; flex-wrap: wrap; }
