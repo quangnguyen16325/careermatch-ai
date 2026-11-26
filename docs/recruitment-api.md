@@ -15,6 +15,21 @@ Current list responses use `{ data, meta: { total, page, pageSize, totalPages } 
 These routes use Nest's HTTP exception shape, not the auth filter's envelope;
 clients should use the current Swagger/response bodies for integration.
 
+## Student application tracking and interview responses
+
+`GET /applications/my` returns paginated applications owned by the authenticated
+student. Each application includes its current status, status `history`, and
+associated `interviews`. Clients display history entries chronologically. An
+empty history is valid and is shown without status-change entries.
+
+`GET /applications/:id` and `GET /applications/:applicationId/interviews` verify
+that a student owns the application. The interview detail and response routes
+under `GET /interviews/:id`, `POST /interviews/:id/accept`, and
+`POST /interviews/:id/decline` also verify candidate ownership. Only an invitation
+in `PROPOSED` status can be accepted or declined; repeated or stale responses
+return `INVALID_STATE_TRANSITION`. Decline accepts an optional
+`{ "reason": "..." }` body with a 1000-character limit.
+
 ## Lifecycle and conditional writes
 
 An employer drafts and submits a job for review; its company must be VERIFIED.
