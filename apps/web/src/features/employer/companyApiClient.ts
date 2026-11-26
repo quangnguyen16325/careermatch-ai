@@ -1,4 +1,6 @@
 import { getWorkspaceAccess } from "../auth/workspaceSession";
+import { apiClient } from "../../shared/api/apiClient";
+import { ApiError } from "../../shared/api/apiError";
 import {
   normalizeCompanyApiFailure,
   type CompanyApiFailure,
@@ -7,11 +9,8 @@ import {
   type UpdateCompanyRequest,
 } from "./companyApi";
 
-const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
-
 class CompanyApiRequestError extends Error {
   readonly failure: CompanyApiFailure;
-
   constructor(failure: CompanyApiFailure) {
     super(failure.message);
     this.name = "CompanyApiRequestError";
@@ -21,14 +20,6 @@ class CompanyApiRequestError extends Error {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
 }
 
 function isCompanyProfile(value: unknown): value is CompanyApiProfile {
@@ -56,35 +47,33 @@ function accessFailure(status: "unauthenticated" | "forbidden" | "unavailable") 
 async function requestCompanyProfile(
   method: "GET" | "POST" | "PATCH",
   payload?: CreateCompanyRequest | UpdateCompanyRequest,
-  fetcher: typeof fetch = fetch,
+  fetcher?: typeof fetch,
 ): Promise<CompanyApiProfile | null> {
   const session = await getWorkspaceAccess();
   if (session.status !== "authenticated") throw accessFailure(session.status);
-  if (session.role !== "EMPLOYER") {
-    throw accessFailure("forbidden");
-  }
+  if (session.role !== "EMPLOYER") throw accessFailure("forbidden");
 
   const endpoint = method === "POST" ? "/companies" : "/companies/my";
-  const response = await fetcher(`${apiBaseUrl}${endpoint}`, {
-    cache: "no-store",
-    headers: {
-      Authorization: `Bearer ${session.accessToken}`,
-      ...(payload ? { "Content-Type": "application/json" } : {}),
-    },
-    ...(payload ? { body: JSON.stringify(payload) } : {}),
-    method,
-  }).catch(() => {
-    throw new CompanyApiRequestError(normalizeCompanyApiFailure(0, null));
-  });
-
-  const body = await readJson(response);
-  if (!response.ok) {
-    const failure = normalizeCompanyApiFailure(response.status, body);
-    if (method === "GET" && response.status === 404 && failure.code === "COMPANY_NOT_FOUND") {
-      return null;
+  let body: unknown;
+  try {
+    body = await apiClient.request<unknown>(method, endpoint, {
+      accessToken: session.accessToken,
+      ...(payload ? { body: payload } : {}),
+      ...(fetcher ? { fetcher } : {}),
+    });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const failure = normalizeCompanyApiFailure(error.status, {
+        code: error.code,
+        message: error.details?.length ? error.details.filter((item): item is string => typeof item === "string") : error.message,
+        details: error.details,
+      });
+      if (method === "GET" && error.status === 404 && error.code === "COMPANY_NOT_FOUND") return null;
+      throw new CompanyApiRequestError(failure);
     }
-    throw new CompanyApiRequestError(failure);
+    throw new CompanyApiRequestError(normalizeCompanyApiFailure(0, null));
   }
+
   if (!isCompanyProfile(body)) {
     throw new CompanyApiRequestError(normalizeCompanyApiFailure(502, {
       code: "INVALID_COMPANY_RESPONSE",
@@ -96,19 +85,11 @@ async function requestCompanyProfile(
 function getMyCompanyProfile(fetcher?: typeof fetch) {
   return requestCompanyProfile("GET", undefined, fetcher);
 }
-
 function createMyCompanyProfile(payload: CreateCompanyRequest, fetcher?: typeof fetch) {
   return requestCompanyProfile("POST", payload, fetcher);
 }
-
 function updateMyCompanyProfile(payload: UpdateCompanyRequest, fetcher?: typeof fetch) {
   return requestCompanyProfile("PATCH", payload, fetcher);
 }
 
-export {
-  CompanyApiRequestError,
-  createMyCompanyProfile,
-  getMyCompanyProfile,
-  isCompanyProfile,
-  updateMyCompanyProfile,
-};
+export { CompanyApiRequestError, createMyCompanyProfile, getMyCompanyProfile, isCompanyProfile, updateMyCompanyProfile };

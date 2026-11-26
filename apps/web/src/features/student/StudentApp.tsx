@@ -13,7 +13,7 @@ export function StudentApp() {
       onLogin={loginStudent}
       onLoginSuccess={() => window.location.replace("/student")}
       onNavigateToRegister={() => navigate("/student?auth=register")}
-      onNavigateToForgotPassword={() => navigate("/forgot-password")}
+      onNavigateToForgotPassword={() => navigate("/forgot-password?workspace=student")}
       onNavigateToHome={() => navigate("/")}
     />;
   }

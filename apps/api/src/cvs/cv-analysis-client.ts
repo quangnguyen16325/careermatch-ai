@@ -39,6 +39,26 @@ export interface AnalysisResult {
   certificates: string[];
   careerGoal: string | null;
 }
+
+export interface MatchRequest {
+  studentId: string;
+  jobId: string;
+  studentSkills: string[];
+  requiredSkills: string[];
+  preferredSkills: string[];
+}
+
+export interface MatchResult {
+  score: number;
+  skillScore: number;
+  semanticScore: number | null;
+  matchedSkills: string[];
+  missingSkills: string[];
+  explanation: string;
+  engineVersion: string;
+  advisoryOnly: true;
+}
+
 @Injectable()
 export class CvAnalysisClient {
   private readonly base: string;
@@ -64,8 +84,11 @@ export class CvAnalysisClient {
     type: string,
     limit: number,
     deadline: number,
+    parentSignal?: AbortSignal,
   ) {
-    const signal = AbortSignal.timeout(deadline);
+    const signal = parentSignal
+      ? AbortSignal.any([parentSignal, AbortSignal.timeout(deadline)])
+      : AbortSignal.timeout(deadline);
     try {
       const response = await fetch(this.base + path, {
         method: 'POST',
@@ -228,5 +251,93 @@ export class CvAnalysisClient {
       certificates: section('certificates'),
       careerGoal: (data.career_goal as string | null) ?? null,
     };
+  }
+
+  async calculateMatch(request: MatchRequest, signal?: AbortSignal): Promise<MatchResult> {
+    const data = await this.call(
+      '/v1/matches/calculate',
+      JSON.stringify({
+        student_id: request.studentId,
+        job_id: request.jobId,
+        student_skills: request.studentSkills,
+        required_skills: request.requiredSkills,
+        preferred_skills: request.preferredSkills,
+        include_semantic: false,
+      }),
+      'application/json',
+      32 * 1024,
+      10000,
+      signal,
+    );
+    const score = data.score;
+    const skillScore = data.skill_score;
+    const semanticScore = data.semantic_score;
+    const matchedSkills = data.matched_skills;
+    const missingSkills = data.missing_skills;
+    const explanation = data.explanation;
+    const engineVersion = data.engine_version;
+
+    if (
+      typeof score !== 'number' ||
+      !Number.isFinite(score) ||
+      score < 0 ||
+      score > 100 ||
+      typeof skillScore !== 'number' ||
+      !Number.isFinite(skillScore) ||
+      skillScore < 0 ||
+      skillScore > 100 ||
+      (semanticScore !== null &&
+        (typeof semanticScore !== 'number' ||
+          !Number.isFinite(semanticScore) ||
+          semanticScore < 0 ||
+          semanticScore > 100)) ||
+      !this.isSkillList(matchedSkills) ||
+      !this.isSkillList(missingSkills) ||
+      typeof explanation !== 'string' ||
+      explanation.trim().length === 0 ||
+      explanation.length > 2000 ||
+      typeof engineVersion !== 'string' ||
+      !/^[A-Za-z0-9._:-]{1,120}$/.test(engineVersion) ||
+      data.advisory_only !== true
+    ) {
+      bad();
+    }
+
+    const matched = new Set(
+      (matchedSkills as string[]).map((skill) => skill.toLocaleLowerCase()),
+    );
+    if (
+      (missingSkills as string[]).some((skill) =>
+        matched.has(skill.toLocaleLowerCase()),
+      )
+    ) {
+      bad();
+    }
+
+    return {
+      score: score as number,
+      skillScore: skillScore as number,
+      semanticScore: semanticScore as number | null,
+      matchedSkills: matchedSkills as string[],
+      missingSkills: missingSkills as string[],
+      explanation: explanation as string,
+      engineVersion: engineVersion as string,
+      advisoryOnly: true,
+    };
+  }
+
+  private isSkillList(value: unknown): value is string[] {
+    return (
+      Array.isArray(value) &&
+      value.length <= 100 &&
+      value.every(
+        (skill) =>
+          typeof skill === 'string' &&
+          skill.trim().length > 0 &&
+          skill.length <= 120,
+      ) &&
+      new Set(value.map((skill) => skill.toLocaleLowerCase())).size ===
+        value.length
+    );
   }
 }

@@ -70,3 +70,12 @@ Nest analysis integration must independently enforce owned CV access, parse priv
 PR #158's separate mock/parser changes must be rebased while preserving this explicit provider dispatch and safe error boundary; do not restore the old behavior that ran keyword extraction for an arbitrary provider label.
 
 Official API references: [generateContent REST](https://ai.google.dev/api/generate-content), [structured output](https://ai.google.dev/gemini-api/docs/structured-output), [pricing/data-use tiers](https://ai.google.dev/gemini-api/docs/pricing), [account rate limits](https://ai.google.dev/gemini-api/docs/rate-limits). Model availability and quotas must be rechecked in the actual account before evaluation.
+
+## Extraction-quality evidence after connectivity
+
+The [real-provider extraction evaluation](testing/real-ai-extraction-evaluation.md)
+adds a fixed 12-case synthetic corpus, proposed held-out split and three-run
+measurement protocol. Start with its no-network dry run. Labels require two
+actual reviewers, and live mode requires a separate explicit 36-call budget.
+Draft labels, mock tests and a passed connectivity probe do not establish real
+AI quality; CM-111 remains open until the real evaluation evidence is reviewed.

@@ -136,7 +136,9 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  const invitationPromise=page.waitForResponse(r=>r.url().endsWith(`/applications/${appId}/interviews`)&&r.request().method()==="POST");await page.getByRole("button",{name:"Send invitation",exact:true}).click();const invitation=await invitationPromise;expect(invitation.status()).toBe(201);const interview=await invitation.json() as {id:string};
  await login(page,"student");await page.goto("/student?section=applications");
  await expect(page.getByText("Interview invitation",{exact:true}).first()).toBeVisible();
+ const acceptedResponse=page.waitForResponse(r=>r.url().endsWith(`/interviews/${interview.id}/accept`)&&r.request().method()==="POST");
  await page.getByRole("button",{name:"Accept invitation",exact:true}).click();
+ expect((await acceptedResponse).status()).toBe(200);
  await expect(page.getByText("Interview invitation accepted.",{exact:true}).first()).toBeVisible();
  await login(page,"employer");await page.goto("/interviews");
  const row=page.locator('section[aria-labelledby="interview-list-heading"] > div').filter({hasText:title+" updated"});await expect(row.getByText("Accepted by candidate",{exact:true})).toBeVisible();

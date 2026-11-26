@@ -13,7 +13,7 @@ import { StudentsService } from '../src/students/students.service.js';
 import { SessionService } from '../src/auth/session.service.js';
 import { UserRole } from '../src/generated/prisma/enums.js';
 describe('Student profile HTTP authorization and validation', () => {
-  let app: INestApplication<App>;
+  let app!: INestApplication<App>;
   const service = {
     getProfile: vi.fn(),
     createProfile: vi.fn(),
@@ -62,7 +62,9 @@ describe('Student profile HTTP authorization and validation', () => {
     for (const mock of Object.values(service))
       mock.mockReset().mockResolvedValue({ id: 'profile', version: 1 });
   });
-  afterAll(async () => app.close());
+  afterAll(async () => {
+    if (app) await app.close();
+  });
   it.each(['get', 'post', 'patch', 'put'] as const)(
     'rejects anonymous %s access',
     async (method) => {
