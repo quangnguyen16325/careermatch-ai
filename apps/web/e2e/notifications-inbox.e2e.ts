@@ -50,4 +50,41 @@ test("notifications inbox endpoint returns unread counts and paginated items", a
   expect(listRes.status).toBe(200);
   expect(listRes.body).toHaveProperty("items");
   expect(Array.isArray(listRes.body.items)).toBe(true);
+  expect(listRes.body).toHaveProperty("unreadCount");
+});
+
+test("Student notification route remains usable after an inbox API failure", async ({ page }) => {
+  await login(page, "student");
+  let shouldFail = true;
+  await page.route("**/api/v1/notifications*", async (route) => {
+    const url = new URL(route.request().url());
+    if (shouldFail && url.pathname === "/api/v1/notifications") {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Notifications are temporarily unavailable.",
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/student?section=notifications");
+  await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
+
+  shouldFail = false;
+  await page.unroute("**/api/v1/notifications*");
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("notification inbox is unavailable to a non-Student workspace", async ({ page }) => {
+  await login(page, "employer");
+  await page.goto("/student?section=notifications");
+  await expect(page.getByRole("heading", { name: "Access not permitted" })).toBeVisible();
 });
