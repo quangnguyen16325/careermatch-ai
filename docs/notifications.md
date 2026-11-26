@@ -40,6 +40,29 @@ Events:
 
 When REDIS_URL is configured, startup requires a successful bounded Redis connection instead of silently splitting multi-instance delivery into local-only rooms. Connection errors do not log the Redis URL/password. When Redis is deliberately not configured, a single API instance uses the memory adapter. A Redis connection lost after startup requires restoring/restarting the service; durable inbox/outbox data remains available for recovery. Redis must remain trusted internal infrastructure, as required by the [Socket.IO adapter](https://socket.io/docs/v4/redis-adapter/). Bounded connection behavior follows the [node-redis connection options](https://redis.io/docs/latest/develop/clients/nodejs/produsage/).
 
+## Student inbox and unread indicator — CM-063
+
+The Student workspace exposes the inbox at `/student?section=notifications` and shows the unread count beside Notifications in the workspace navigation. The page uses the existing authenticated endpoints; it does not create notifications or bypass ownership checks:
+
+- The inbox requests `GET /api/v1/notifications` in pages of 20 and uses the returned `unreadCount` as its initial authoritative badge value.
+- The unread filter uses the existing `unreadOnly=true` query parameter.
+- A single read action uses `PATCH /api/v1/notifications/:id/read`; Mark all as read uses `PATCH /api/v1/notifications/read-all`.
+- After a read action, the UI refreshes `GET /api/v1/notifications/unread-count`. If the refresh fails, the successful read remains visible and the UI reports that the count could not be synchronized.
+- The Socket.IO client sends its current access token through the handshake `auth` field. It subscribes to canonical `notification:new`, `notification:read`, `notification:deleted`, and `notification:unread-count` events; it deliberately does not also subscribe to the compatibility `notification` alias.
+- New notifications are upserted by stable notification ID. Repeated deliveries do not add another row or increment the badge again. The backend-provided unread-count event replaces the local count rather than incrementing it.
+- On connection and reconnection, the page reloads the current inbox page to reconcile events that may have been missed. While disconnected, existing inbox data and API actions remain usable, and Students can refresh manually. Connection and API failures are reported without taking down the workspace.
+- The shell is inside the Student role-protected layout. The authenticated API derives the recipient from the validated session and scopes notification reads and updates to that user.
+- Known CV-analysis and recommendation notifications link to their existing Student sections. The UI does not create links to destinations that are not available in the current Student routes.
+
+Focused frontend checks:
+
+```bash
+pnpm --filter web exec vitest run src/features/student/notifications
+pnpm --filter web typecheck
+```
+
+For browser verification, start the isolated disposable Compose stack, then run `pnpm --filter web exec playwright test --grep "notification"` with `E2E_DISPOSABLE=1` and `E2E_BASE_URL=http://localhost:5173`. The broader workflow test also verifies authenticated realtime delivery and read-count synchronization.
+
 ## Verification
 
 In an isolated Compose stack, CI runs:
@@ -51,4 +74,4 @@ docker compose exec -T -e NOTIFICATIONS_TEST_DISPOSABLE=1 api node test/notifica
 
 The first verifies real inbox CRUD, unread counts, ownership and concurrent read acknowledgements. The second starts a second real API process against the same PostgreSQL/Redis and verifies Nginx WebSocket delivery, an actual apply/shortlist domain event on both replicas, cross-user isolation, rollback with no leaked event, idempotent concurrent helper retries, reconnect catch-up semantics, committed read hints, revocation privacy and untrusted-Origin rejection. Synthetic users/records and the secondary process are cleaned up.
 
-No notification frontend inbox/bell screen is claimed by this backend PR. The new migration must run before starting the updated API; Docker's migration dependency already enforces that order.
+The frontend inbox consumes the APIs and event contracts documented above. The new migration must run before starting the updated API; Docker's migration dependency already enforces that order.
