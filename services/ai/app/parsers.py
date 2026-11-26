@@ -75,8 +75,9 @@ def extract_text_from_docx(content: bytes, max_paragraphs: int = 500) -> str:
 
 
 SECTION_PATTERNS = {
+    "skills": re.compile(r"^(?:skills?|kỹ năng|technical skills?|core competencies)\b", re.I),
     "education": re.compile(
-        r"^(?:education|học vấn|học vấn & bằng cấp|academic|qualifications?)\b\s*[:\n]?",
+        r"^(?:education|học vấn & bằng cấp|học vấn|academic|qualifications?)\b\s*[:\n]?",
         re.IGNORECASE,
     ),
     "experience": re.compile(
@@ -140,9 +141,6 @@ def extract_career_sections(text: str) -> dict[str, list[str] | str | None]:
         career_goal = " ".join(goal_lines)
 
     return {
-        "education": sections["education"],
-        "experience": sections["experience"],
-        "projects": sections["projects"],
-        "certificates": sections["certificates"],
-        "career_goal": career_goal,
+        **{key: [value[:1000] for value in values[:20]] for key, values in sections.items()},
+        "career_goal": career_goal[:1000] if career_goal else None,
     }
