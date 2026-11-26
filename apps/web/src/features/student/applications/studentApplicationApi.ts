@@ -13,11 +13,42 @@ export const APPLICATION_STATUSES = [
 export type StudentApplicationStatus =
   (typeof APPLICATION_STATUSES)[number];
 
+export type StudentApplicationStatusHistory = {
+  id: string;
+  fromStatus: StudentApplicationStatus | null;
+  toStatus: StudentApplicationStatus;
+  reason: string | null;
+  changedById: string;
+  createdAt: string;
+};
+
+export type StudentInterviewStatus =
+  | "PROPOSED"
+  | "ACCEPTED"
+  | "DECLINED"
+  | "COMPLETED"
+  | "CANCELLED";
+
+export type StudentInterview = {
+  id: string;
+  applicationId: string;
+  scheduledAt: string;
+  durationMin: number;
+  meetingUrl: string | null;
+  location: string | null;
+  status: StudentInterviewStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type StudentApplication = {
   id: string;
   jobId: string;
   status: StudentApplicationStatus;
   submittedAt: string;
+  history?: StudentApplicationStatusHistory[];
+  interviews?: StudentInterview[];
   job: {
     id: string;
     title: string;
@@ -43,6 +74,50 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isStatusHistory(value: unknown): value is StudentApplicationStatusHistory {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.id === "string" &&
+    (value.fromStatus === null ||
+      (typeof value.fromStatus === "string" &&
+        applicationStatuses.has(value.fromStatus))) &&
+    typeof value.toStatus === "string" &&
+    applicationStatuses.has(value.toStatus) &&
+    (typeof value.reason === "string" || value.reason === null) &&
+    typeof value.changedById === "string" &&
+    typeof value.createdAt === "string" &&
+    Number.isFinite(Date.parse(value.createdAt))
+  );
+}
+
+const interviewStatuses = new Set<StudentInterviewStatus>([
+  "PROPOSED",
+  "ACCEPTED",
+  "DECLINED",
+  "COMPLETED",
+  "CANCELLED",
+]);
+
+function isInterview(value: unknown): value is StudentInterview {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.id === "string" &&
+    typeof value.applicationId === "string" &&
+    typeof value.scheduledAt === "string" &&
+    Number.isFinite(Date.parse(value.scheduledAt)) &&
+    typeof value.durationMin === "number" &&
+    (typeof value.meetingUrl === "string" || value.meetingUrl === null) &&
+    (typeof value.location === "string" || value.location === null) &&
+    typeof value.status === "string" &&
+    interviewStatuses.has(value.status as StudentInterviewStatus) &&
+    (typeof value.notes === "string" || value.notes === null) &&
+    typeof value.createdAt === "string" &&
+    Number.isFinite(Date.parse(value.createdAt)) &&
+    typeof value.updatedAt === "string" &&
+    Number.isFinite(Date.parse(value.updatedAt))
+  );
+}
+
 function isStudentApplication(value: unknown): value is StudentApplication {
   if (!isRecord(value) || !isRecord(value.job)) return false;
   const { job } = value;
@@ -57,7 +132,20 @@ function isStudentApplication(value: unknown): value is StudentApplication {
     typeof job.title === "string" &&
     (typeof job.location === "string" || job.location === null) &&
     isRecord(job.company) &&
-    typeof job.company.name === "string"
+    typeof job.company.name === "string" &&
+    (value.history === undefined ||
+      (Array.isArray(value.history) && value.history.every(isStatusHistory))) &&
+    (value.interviews === undefined ||
+      (Array.isArray(value.interviews) &&
+        value.interviews.every(isInterview)))
+  );
+}
+
+export function chronologicalStatusHistory(
+  application: StudentApplication,
+): StudentApplicationStatusHistory[] {
+  return [...(application.history ?? [])].sort(
+    (left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt),
   );
 }
 
@@ -160,6 +248,33 @@ export async function withdrawApplication(
     {},
   );
   return parseMutationResult(result, application.jobId, "WITHDRAWN");
+}
+
+export async function acceptInterview(
+  interviewId: string,
+): Promise<StudentInterview> {
+  const result = await apiClient.post<unknown>(
+    `/interviews/${encodeURIComponent(interviewId)}/accept`,
+    {},
+  );
+  if (!isInterview(result)) {
+    throw new Error("The interview service returned invalid data.");
+  }
+  return result;
+}
+
+export async function declineInterview(
+  interviewId: string,
+  reason?: string,
+): Promise<StudentInterview> {
+  const result = await apiClient.post<unknown>(
+    `/interviews/${encodeURIComponent(interviewId)}/decline`,
+    reason?.trim() ? { reason: reason.trim() } : {},
+  );
+  if (!isInterview(result)) {
+    throw new Error("The interview service returned invalid data.");
+  }
+  return result;
 }
 
 export function canWithdrawApplication(
