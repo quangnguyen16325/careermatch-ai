@@ -174,6 +174,8 @@ def test_configured_weights_reproduce_the_http_score(monkeypatch, percent):
     response = client.post("/v1/matches/calculate", json=payload)
     assert response.status_code == 200
     data = response.json()
+    expected_version = "hybrid-v1" if percent == 40 else f"hybrid-v1-s{percent}"
+    assert data["engine_version"] == expected_version
     assert data["score"] == percent
     assert f"skills {100 - percent}%, semantic {percent}%" in data["explanation"]
     payload["required_skills"] = []
