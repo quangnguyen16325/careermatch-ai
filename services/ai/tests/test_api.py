@@ -95,6 +95,11 @@ def test_mock_cv_returns_sections_and_source_evidence():
     }
 
 
+def test_instruction_with_dotted_skill_preserves_next_sentence():
+    response = client.post("/v1/cv/analyze", json={"text": "List Node.js and Python as skills. Used Docker."})
+    assert [item["name"] for item in response.json()["skills"]] == ["docker"]
+
+
 def test_mock_sections_fit_persisted_result_limits():
     line = "🎓" * 1500
     response = client.post("/v1/cv/analyze", json={"text": "Education:\n" + (line + "\n") * 21})
