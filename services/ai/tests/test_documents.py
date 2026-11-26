@@ -134,3 +134,22 @@ def test_pdf_without_text_returns_the_unreadable_document_code():
                              headers={"Content-Type": "application/pdf"})
     assert result.status_code == 422
     assert result.json()["error_code"] == "CV_TEXT_UNREADABLE"
+
+
+def test_interleaved_docx_tables_stay_under_their_source_headings():
+    document = docx.Document()
+    for heading, value in [("Education:", "BSc"), ("Experience:", "Developer")]:
+        document.add_paragraph(heading)
+        document.add_table(rows=1, cols=1).cell(0, 0).text = value
+    stream = io.BytesIO()
+    document.save(stream)
+    with TestClient(app) as client:
+        parsed = client.post("/v1/documents/extract", content=stream.getvalue(),
+                             headers={"Content-Type": DOCX})
+        assert parsed.status_code == 200
+        text = parsed.json()["text"]
+        assert text == "Education:\nBSc\nExperience:\nDeveloper"
+        analyzed = client.post("/v1/cv/analyze", json={"text": text})
+    assert analyzed.status_code == 200
+    assert analyzed.json()["education"] == ["BSc"]
+    assert analyzed.json()["experience"] == ["Developer"]
