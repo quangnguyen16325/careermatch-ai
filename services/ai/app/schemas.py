@@ -180,6 +180,7 @@ class SemanticSimilarityRequest(BaseModel):
 
 
 class SemanticSimilarityResponse(BaseModel):
+    advisory_only: Literal[True] = True
     similarity: float = Field(
         ge=0.0,
         le=1.0,
