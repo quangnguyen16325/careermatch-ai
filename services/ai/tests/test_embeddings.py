@@ -178,3 +178,25 @@ def test_configured_weights_reproduce_the_http_score(monkeypatch, percent):
     assert f"skills {100 - percent}%, semantic {percent}%" in data["explanation"]
     payload["required_skills"] = []
     assert client.post("/v1/matches/calculate", json=payload).json()["score"] == 0
+
+
+@pytest.mark.parametrize(
+    ("candidate", "aligned", "alternative"),
+    [
+        ("alex_nguyen_backend_intern", "backend_intern_techcorp", "frontend_dev_innovate"),
+        ("bao_le_frontend_dev", "frontend_dev_innovate", "backend_intern_techcorp"),
+    ],
+)
+def test_semantic_endpoint_orders_fixed_cv_and_job_pairs(candidate, aligned, alternative):
+    from tests.fixtures.fixtures_loader import load_sample_cvs, load_sample_jds
+
+    source = load_sample_cvs()[candidate]["text"]
+    jobs = load_sample_jds()
+    scores = []
+    for key in (aligned, alternative):
+        response = client.post("/v1/matches/semantic", json={
+            "text_a": source, "text_b": jobs[key]["description"],
+        })
+        assert response.status_code == 200
+        scores.append(response.json()["similarity"])
+    assert scores[0] > scores[1]
