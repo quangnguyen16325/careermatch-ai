@@ -1,0 +1,6 @@
+[
+  {"case": "success", "status": 200, "skills": ["python"]},
+  {"case": "invalid_output", "status": 502, "error_code": "AI_INVALID_RESPONSE"},
+  {"case": "timeout", "status": 504, "error_code": "AI_TIMEOUT"},
+  {"case": "unavailable", "status": 503, "error_code": "AI_UNAVAILABLE"}
+]
