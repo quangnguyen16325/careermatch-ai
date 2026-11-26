@@ -51,8 +51,8 @@ synonyms or deep semantics. It remains opt-in and advisory.
   embedding input produces a zero vector and zero similarity.
 - Unsupported embedding model names are rejected, rather than labeling mock
   vectors as a real model. Hybrid experience and JD inputs are length-bounded.
-- The match response keeps `advisory_only=true`; the standalone similarity
-  response is only a numeric similarity result, not a hiring recommendation.
+- Both matching endpoints return `advisory_only=true`. The standalone endpoint
+  reports a similarity value between 0 and 1.
 - Mock prompt-injection cases exercise keyword extraction only. They do not
   prove prompt-injection resistance of Gemini.
 - The Unicode fixture places zero-width spaces *between* words; it does not
