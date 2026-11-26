@@ -3,6 +3,10 @@ import { clearWorkspaceSession } from "./workspaceSession";
 
 let logoutRequest: Promise<boolean> | null = null;
 
+export function isSigningOut(): boolean {
+  return logoutRequest !== null;
+}
+
 /** Revoke the cookie-backed session and always discard the in-memory bearer. */
 export function endWorkspaceSession(
   requestLogout: () => Promise<void> = logout,

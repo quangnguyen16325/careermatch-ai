@@ -136,7 +136,7 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  await page.getByRole("button",{name:"Close candidate details",exact:true}).click();await page.getByRole("link",{name:"Open interview workspace",exact:true}).click();await expect(page).toHaveURL(new RegExp(`/interviews\\?applicationId=${appId}`));await expect(page.getByRole("combobox").first()).toHaveValue(appId);
  const date=new Date(Date.now()+2*86400000);const local=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
  await page.getByLabel("Date and time (local)",{exact:true}).fill(local);await page.getByLabel("Duration (minutes)",{exact:true}).fill("45");await page.getByLabel("Location (optional)",{exact:true}).fill("Synthetic test meeting room");
- const studentPage=await page.context().newPage();const studentInboxToken=await login(studentPage,"student");const unreadBefore=(await api(studentPage,studentInboxToken,"/notifications/unread-count")).body.unreadCount as number;
+ const studentContext=await page.context().browser()!.newContext({baseURL:page.url()});const studentPage=await studentContext.newPage();const studentInboxToken=await login(studentPage,"student");const unreadBefore=(await api(studentPage,studentInboxToken,"/notifications/unread-count")).body.unreadCount as number;
  await studentPage.goto("/student?section=notifications");await expect(studentPage.getByRole("heading",{name:"Notifications",exact:true})).toBeVisible();await expect(studentPage.getByText("Live updates connected",{exact:true})).toBeVisible({timeout:15000});
  const invitationPromise=page.waitForResponse(r=>r.url().endsWith(`/applications/${appId}/interviews`)&&r.request().method()==="POST");await page.getByRole("button",{name:"Send invitation",exact:true}).click();const invitation=await invitationPromise;expect(invitation.status()).toBe(201);
  const notificationCard=studentPage.getByRole("article").filter({hasText:title+" updated"}).filter({hasText:/Interview invitation/i});await expect(notificationCard).toHaveCount(1);
@@ -145,12 +145,13 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  expect((await api(studentPage,employerToken,`/notifications/${invitationNotification.id}/read`,"PATCH",{})).status).toBe(404);
  await studentPage.setViewportSize({width:390,height:844});await notificationCard.getByRole("button",{name:"Mark as read",exact:true}).click();await expect(notificationCard.getByText("Read",{exact:true})).toBeVisible();
  await expect(studentPage.getByRole("link",{name:unreadBefore>0?`Notifications, ${unreadBefore} unread`:"Notifications",exact:true})).toBeVisible({timeout:15000});
- await studentPage.close();
+ await studentContext.close();
  await login(page,"student");await page.goto("/student?section=applications");
  const tracked = page.getByRole("article").filter({has:page.getByRole("heading",{name:title+" updated",exact:true})});
  const historyButton = tracked.getByRole("button",{name:/Status history/});
  if(await historyButton.getAttribute("aria-expanded") !== "true") await historyButton.click();
- await expect(tracked.getByRole("list",{name:"Application status timeline"}).getByText("Shortlisted",{exact:true})).toBeVisible();
+ const timeline=tracked.getByRole("list",{name:"Application status timeline"});
+ for(const state of ["Submitted","In review","Shortlisted"]) await expect(timeline.getByText(state,{exact:true})).toBeVisible();
  await tracked.getByRole("button",{name:"Accept invitation",exact:true}).click();
  await expect(page.getByText("Interview invitation accepted.",{exact:true}).first()).toBeVisible();
  const declinedInvitation=await api(page,employerToken,`/applications/${appId}/interviews`,"POST",{scheduledAt:new Date(Date.now()+3*86400000).toISOString(),durationMin:30,location:"Synthetic follow-up interview room"});expect(declinedInvitation.status).toBe(201);const declinedInterviewId=declinedInvitation.body.id as string;
