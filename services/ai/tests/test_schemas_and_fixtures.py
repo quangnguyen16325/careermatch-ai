@@ -123,3 +123,23 @@ def test_matching_benchmarks_regression():
         assert res.advisory_only is True
         assert res.engine_version == "rule-based-v1"
         assert res.explanation != ""
+
+
+def test_catalog_aliases_return_one_skill_with_source_evidence():
+    cv = load_sample_cvs()["catalog_aliases"]
+    result = analyze_cv(cv["text"], provider="mock")
+    assert [item.name for item in result.skills] == cv["expected_skills"]
+    assert [item.evidence for item in result.skills] == ["NodeJS", "psql", "ReactJS", "RESTful APIs"]
+    assert not analyze_cv("reactjsnative, PostgresTool, graph node", provider="mock").skills
+
+
+def test_job_aliases_share_one_required_skill_and_explain_the_gap():
+    job = load_sample_jds()["catalog_aliases"]
+    result = calculate_match(MatchRequest(
+        student_skills=["nodejs", "PSQL", "RESTful APIs", "ReactJS"],
+        required_skills=job["required_skills"], preferred_skills=job["preferred_skills"],
+    ))
+    assert result.matched_skills == ["node.js", "postgresql", "react", "rest api"]
+    assert result.missing_skills == ["git"]
+    assert result.score == 69.5
+    assert "3 of 4 required skills" in result.explanation
