@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -42,6 +44,34 @@ def test_cv_analysis_returns_versioned_metadata() -> None:
     assert data["correlation_id"] == "corr-test-01"
     skill_names = {s["name"] for s in data["skills"]}
     assert {"python", "docker", "git"}.issubset(skill_names)
+
+
+@pytest.mark.parametrize(
+    ("path", "payload"),
+    [
+        ("/v1/cv/analyze", {"text": "Education: Diploma"}),
+        ("/v1/matches/calculate", {"student_skills": [], "required_skills": []}),
+        ("/v1/matches/semantic", {"text_a": "Python", "text_b": "Python"}),
+        ("/v1/embeddings", {"text": "Python"}),
+    ],
+)
+def test_trace_ids_at_http_boundary(path, payload):
+    def check(headers, body):
+        response = client.post(path, headers=headers, json=body)
+        assert response.status_code == 200
+        data = response.json()
+        assert response.headers["X-Correlation-ID"] == data["correlation_id"]
+        if path.startswith("/v1/matches/"):
+            assert data["advisory_only"] is True
+        return data["correlation_id"]
+
+    assert UUID(check({}, payload)).version == 4
+    body = {**payload, "correlation_id": "client-01"}
+    assert check({}, body) == "client-01"
+    assert check({"X-Correlation-ID": "gateway-01"}, body) == "gateway-01"
+    assert (
+        client.post(path, headers={"X-Correlation-ID": "bad id"}, json=payload).status_code == 422
+    )
 
 
 def test_mock_cv_returns_sections_and_source_evidence():
