@@ -33,6 +33,10 @@
     "text": "Sarah Miller\nBachelor of Business Administration, Economics Major.\nExperienced in digital marketing, search engine optimization, content creation, social media strategy and client presentation.\nManaged email campaigns and customer outreach initiatives.",
     "expected_skills": []
   },
+  "catalog_aliases": {
+    "text": "Skills: ReactJS, React, NodeJS, psql, Postgres and RESTful APIs.",
+    "expected_skills": ["node.js", "postgresql", "react", "rest api"]
+  },
   "malformed_or_scanned_stub": {
     "name": "Corrupted Scan",
     "target_role": "Unknown",
