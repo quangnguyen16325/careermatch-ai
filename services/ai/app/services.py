@@ -110,7 +110,7 @@ def calculate_match(request: MatchRequest, *, semantic_percent: int = 40) -> Mat
         semantic_score = round(similarity * 100, 2)
         skill_percent = 100 - semantic_percent
         score = round((skill_percent * skill_score + semantic_percent * semantic_score) / 100, 2)
-        engine_version = "hybrid-v1"
+        engine_version = "hybrid-v1" if semantic_percent == 40 else f"hybrid-v1-s{semantic_percent}"
         explanation = (
             f"Matched {len(student & required)} of {len(required)} required skills "
             f"(skill score: {skill_score}%). "
