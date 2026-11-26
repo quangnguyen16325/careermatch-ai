@@ -30,6 +30,20 @@ owner ID. Saving an unpublished job is rejected, duplicate student/job pairs are
 prevented by the unique database constraint, and the UI updates only after the
 API confirms the operation. The Student **Saved jobs** screen supports paging,
 empty/error states, retry and removal.
+## Student application tracking and interview responses
+
+`GET /applications/my` returns paginated applications owned by the authenticated
+student. Each application includes its current status, status `history`, and
+associated `interviews`. Clients display history entries chronologically. An
+empty history is valid and is shown without status-change entries.
+
+`GET /applications/:id` and `GET /applications/:applicationId/interviews` verify
+that a student owns the application. The interview detail and response routes
+under `GET /interviews/:id`, `POST /interviews/:id/accept`, and
+`POST /interviews/:id/decline` also verify candidate ownership. Only an invitation
+in `PROPOSED` status can be accepted or declined; repeated or stale responses
+return `INVALID_STATE_TRANSITION`. Decline accepts an optional
+`{ "reason": "..." }` body with a 1000-character limit.
 
 ## Lifecycle and conditional writes
 
