@@ -139,12 +139,45 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await page
     .getByLabel("Headline", { exact: true })
     .fill("Backend developer internship");
+  await page.getByRole("button", { name: "Add education" }).click();
+  await page.getByLabel("School / institution").fill("Synthetic University");
+  await page.getByLabel("Degree / qualification").fill("Bachelor");
+  await page.getByLabel("Major / field of study").fill("Computer Science");
+  await page.getByLabel("Education start date").fill("2022-09-01");
+  await page.getByRole("button", { name: "Add experience" }).click();
+  await page.getByLabel("Company", { exact: true }).fill("Synthetic Labs");
+  await page.getByLabel("Position", { exact: true }).fill("Software Intern");
+  await page.getByLabel("Experience start date").fill("2024-06-01");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await page.getByLabel("Project name").fill("Career Explorer");
+  await page.getByLabel("Project description").fill("A job discovery project.");
+  await page
+    .getByLabel("Project URL")
+    .fill("https://example.com/career-explorer");
+  await page.getByLabel("Graduation year").fill("2026");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("status")).toContainText("Profile saved.");
   await page.reload();
   await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
     "Backend developer internship",
   );
+  await expect(page.getByLabel("School / institution")).toHaveValue(
+    "Synthetic University",
+  );
+  await expect(page.getByLabel("Company", { exact: true })).toHaveValue(
+    "Synthetic Labs",
+  );
+  await expect(page.getByLabel("Project name")).toHaveValue("Career Explorer");
+  await expect(page.getByLabel("Graduation year")).toHaveValue("2026");
+  await page.getByLabel("Position", { exact: true }).fill("Junior Engineer");
+  await page.getByRole("button", { name: "Remove project 1" }).click();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("status")).toContainText("Profile saved.");
+  await page.reload();
+  await expect(page.getByLabel("Position", { exact: true })).toHaveValue(
+    "Junior Engineer",
+  );
+  await expect(page.getByLabel("Project name")).toHaveCount(0);
   // Simulate a stale profile version: the form must retain unsaved edits
   // instead of silently overwriting another session.
   await page.route("**/api/v1/students/me/profile", async (route) => {
