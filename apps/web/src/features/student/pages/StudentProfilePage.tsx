@@ -9,19 +9,20 @@ import {
   createMyProfile,
   getMyProfile,
   updateMyProfile,
+  type StudentEducation,
+  type StudentExperience,
   type StudentProfile,
+  type StudentProject,
 } from "../api";
 import { studentError } from "../studentErrors";
+import {
+  createEmptyStudentProfileForm,
+  toStudentProfileForm,
+  toStudentProfilePayload,
+  validateStudentProfileForm,
+} from "./profileForm";
 import "../student-profile.css";
 import { reconcileProfileRefresh } from "../skills/profileRefresh";
-const empty = {
-  fullName: "",
-  headline: "",
-  location: "",
-  biography: "",
-  careerGoal: "",
-};
-type Fields = typeof empty;
 const fields = [
   ["fullName", "Full name", 120],
   ["headline", "Headline", 160],
@@ -29,14 +30,9 @@ const fields = [
   ["biography", "About you", 5000],
   ["careerGoal", "Career goal", 2000],
 ] as const;
-function values(profile: StudentProfile): Fields {
-  return Object.fromEntries(
-    fields.map(([key]) => [key, profile[key] ?? ""]),
-  ) as Fields;
-}
 export function StudentProfilePage() {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState(createEmptyStudentProfileForm);
   const [formBase, setFormBase] = useState<StudentProfile | null>(null);
   const [needsProfileReview, setNeedsProfileReview] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -46,9 +42,41 @@ export function StudentProfilePage() {
   const [message, setMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
   const lock = useRef(false);
-  const profileDirty = JSON.stringify(form) !== JSON.stringify(formBase ? values(formBase) : empty);
+  const profileDirty =
+    JSON.stringify(form) !==
+    JSON.stringify(
+      formBase ? toStudentProfileForm(formBase) : createEmptyStudentProfileForm(),
+    );
   const currentDraft = useRef({ form, formBase, profile });
   currentDraft.current = { form, formBase, profile };
+
+  function updateEducation(index: number, patch: Partial<StudentEducation>) {
+    setForm((current) => ({
+      ...current,
+      education: current.education.map((entry, entryIndex) =>
+        entryIndex === index ? { ...entry, ...patch } : entry,
+      ),
+    }));
+  }
+
+  function updateExperience(index: number, patch: Partial<StudentExperience>) {
+    setForm((current) => ({
+      ...current,
+      experience: current.experience.map((entry, entryIndex) =>
+        entryIndex === index ? { ...entry, ...patch } : entry,
+      ),
+    }));
+  }
+
+  function updateProject(index: number, patch: Partial<StudentProject>) {
+    setForm((current) => ({
+      ...current,
+      projects: current.projects.map((entry, entryIndex) =>
+        entryIndex === index ? { ...entry, ...patch } : entry,
+      ),
+    }));
+  }
+
   useEffect(() => {
     let current = true;
     setLoading(true);
@@ -61,7 +89,7 @@ export function StudentProfilePage() {
           setProfile(result);
           setFormBase(result);
           setNeedsProfileReview(false);
-          setForm(values(result));
+          setForm(toStudentProfileForm(result));
           setReady(true);
         }
       })
@@ -71,7 +99,7 @@ export function StudentProfilePage() {
           setProfile(null);
           setFormBase(null);
           setNeedsProfileReview(false);
-          setForm(empty);
+          setForm(createEmptyStudentProfileForm());
           setReady(true);
         } else setError(studentError(error));
       })
@@ -85,15 +113,16 @@ export function StudentProfilePage() {
   async function save(event: FormEvent) {
     event.preventDefault();
     if (lock.current || !ready || needsProfileReview) return;
-    if (!form.fullName.trim()) {
-      setError("Enter your full name.");
+    const validationError = validateStudentProfileForm(form);
+    if (validationError) {
+      setError(validationError);
       return;
     }
     lock.current = true;
     setBusy(true);
     setError("");
     setMessage("");
-    const data = { ...form, fullName: form.fullName.trim() };
+    const data = toStudentProfilePayload(form);
     try {
       const result = profile
         ? await updateMyProfile({ ...data, expectedVersion: formBase!.version })
@@ -101,7 +130,7 @@ export function StudentProfilePage() {
       setProfile(result);
       setFormBase(result);
       setNeedsProfileReview(false);
-      setForm(values(result));
+      setForm(toStudentProfileForm(result));
       setMessage("Profile saved.");
     } catch (error) {
       setError(studentError(error));
@@ -116,9 +145,11 @@ export function StudentProfilePage() {
     if (current.profile && latest.version < current.profile.version) return;
     setProfile(latest);
     if (!current.formBase) return;
-    const dirtyNow = JSON.stringify(current.form) !== JSON.stringify(values(current.formBase));
+    const dirtyNow =
+      JSON.stringify(current.form) !==
+      JSON.stringify(toStudentProfileForm(current.formBase));
     const decision = reconcileProfileRefresh(current.formBase, dirtyNow, latest);
-    if (decision.syncForm) setForm(values(latest));
+    if (decision.syncForm) setForm(toStudentProfileForm(latest));
     if (decision.advanceVersion) setFormBase(latest);
     if (decision.needsReview) {
       setNeedsProfileReview(true);
@@ -126,7 +157,7 @@ export function StudentProfilePage() {
     }
   }
   function resetProfileDraft() {
-    setForm(profile ? values(profile) : empty);
+    setForm(profile ? toStudentProfileForm(profile) : createEmptyStudentProfileForm());
     setFormBase(profile);
     setNeedsProfileReview(false);
     setError("");
@@ -208,6 +239,69 @@ export function StudentProfilePage() {
                   )}
                 </div>
               ))}
+              <section className="cm-profile-records" aria-labelledby="education-heading">
+                <div className="cm-profile-records__heading">
+                  <div><h3 id="education-heading">Education</h3><p>Add schools, qualifications and study dates.</p></div>
+                  <Button type="button" size="sm" variant="secondary" disabled={busy || form.education.length >= 20} onClick={() => setForm((current) => ({ ...current, education: [...current.education, { institution: "", qualification: "", startDate: "" }] }))}>Add education</Button>
+                </div>
+                {form.education.length === 0 ? <p className="cm-profile-records__empty">No education added yet.</p> : form.education.map((entry, index) => (
+                  <fieldset className="cm-profile-record" key={`education-${index}`}>
+                    <legend>Education {index + 1}</legend>
+                    <div className="cm-profile-record__fields">
+                      <label className="cm-field-label">School / institution<input className="field" maxLength={200} required value={entry.institution} disabled={busy} onChange={(event) => updateEducation(index, { institution: event.target.value })} /></label>
+                      <label className="cm-field-label">Degree / qualification<input className="field" maxLength={200} required value={entry.qualification} disabled={busy} onChange={(event) => updateEducation(index, { qualification: event.target.value })} /></label>
+                      <label className="cm-field-label">Major / field of study<input className="field" maxLength={200} value={entry.fieldOfStudy ?? ""} disabled={busy} onChange={(event) => updateEducation(index, { fieldOfStudy: event.target.value })} /></label>
+                      <label className="cm-field-label">Education start date<input className="field" type="date" required value={entry.startDate} disabled={busy} onChange={(event) => updateEducation(index, { startDate: event.target.value })} /></label>
+                      <label className="cm-field-label">Education end date<input className="field" type="date" min={entry.startDate || undefined} value={entry.endDate ?? ""} disabled={busy} onChange={(event) => updateEducation(index, { endDate: event.target.value || null })} /></label>
+                      <label className="cm-field-label cm-profile-record__wide">Education details<textarea className="field" maxLength={2000} value={entry.description ?? ""} disabled={busy} onChange={(event) => updateEducation(index, { description: event.target.value })} /></label>
+                    </div>
+                    <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`Remove education ${index + 1}`} onClick={() => setForm((current) => ({ ...current, education: current.education.filter((_, entryIndex) => entryIndex !== index) }))}>Remove education</Button>
+                  </fieldset>
+                ))}
+                {form.education.length >= 20 && <p className="cm-field-hint" role="status">Maximum of 20 education records.</p>}
+              </section>
+              <section className="cm-profile-records" aria-labelledby="experience-heading">
+                <div className="cm-profile-records__heading">
+                  <div><h3 id="experience-heading">Work experience</h3><p>Add roles, employers and employment dates.</p></div>
+                  <Button type="button" size="sm" variant="secondary" disabled={busy || form.experience.length >= 20} onClick={() => setForm((current) => ({ ...current, experience: [...current.experience, { employer: "", title: "", startDate: "" }] }))}>Add experience</Button>
+                </div>
+                {form.experience.length === 0 ? <p className="cm-profile-records__empty">No work experience added yet.</p> : form.experience.map((entry, index) => (
+                  <fieldset className="cm-profile-record" key={`experience-${index}`}>
+                    <legend>Experience {index + 1}</legend>
+                    <div className="cm-profile-record__fields">
+                      <label className="cm-field-label">Company<input className="field" maxLength={200} required value={entry.employer} disabled={busy} onChange={(event) => updateExperience(index, { employer: event.target.value })} /></label>
+                      <label className="cm-field-label">Position<input className="field" maxLength={200} required value={entry.title} disabled={busy} onChange={(event) => updateExperience(index, { title: event.target.value })} /></label>
+                      <label className="cm-field-label">Experience start date<input className="field" type="date" required value={entry.startDate} disabled={busy} onChange={(event) => updateExperience(index, { startDate: event.target.value })} /></label>
+                      <label className="cm-field-label">Experience end date<input className="field" type="date" min={entry.startDate || undefined} value={entry.endDate ?? ""} disabled={busy} onChange={(event) => updateExperience(index, { endDate: event.target.value || null })} /></label>
+                      <label className="cm-field-label cm-profile-record__wide">Experience details<textarea className="field" maxLength={2000} value={entry.description ?? ""} disabled={busy} onChange={(event) => updateExperience(index, { description: event.target.value })} /></label>
+                    </div>
+                    <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`Remove experience ${index + 1}`} onClick={() => setForm((current) => ({ ...current, experience: current.experience.filter((_, entryIndex) => entryIndex !== index) }))}>Remove experience</Button>
+                  </fieldset>
+                ))}
+                {form.experience.length >= 20 && <p className="cm-field-hint" role="status">Maximum of 20 experience records.</p>}
+              </section>
+              <section className="cm-profile-records" aria-labelledby="projects-heading">
+                <div className="cm-profile-records__heading">
+                  <div><h3 id="projects-heading">Projects</h3><p>Share a project name, description and optional link.</p></div>
+                  <Button type="button" size="sm" variant="secondary" disabled={busy || form.projects.length >= 20} onClick={() => setForm((current) => ({ ...current, projects: [...current.projects, { name: "", description: "" }] }))}>Add project</Button>
+                </div>
+                {form.projects.length === 0 ? <p className="cm-profile-records__empty">No projects added yet.</p> : form.projects.map((entry, index) => (
+                  <fieldset className="cm-profile-record" key={`project-${index}`}>
+                    <legend>Project {index + 1}</legend>
+                    <div className="cm-profile-record__fields">
+                      <label className="cm-field-label">Project name<input className="field" maxLength={200} required value={entry.name} disabled={busy} onChange={(event) => updateProject(index, { name: event.target.value })} /></label>
+                      <label className="cm-field-label">Project URL<input className="field" type="url" maxLength={2048} value={entry.url ?? ""} disabled={busy} onChange={(event) => updateProject(index, { url: event.target.value })} /></label>
+                      <label className="cm-field-label cm-profile-record__wide">Project description<textarea className="field" maxLength={2000} required value={entry.description} disabled={busy} onChange={(event) => updateProject(index, { description: event.target.value })} /></label>
+                    </div>
+                    <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`Remove project ${index + 1}`} onClick={() => setForm((current) => ({ ...current, projects: current.projects.filter((_, entryIndex) => entryIndex !== index) }))}>Remove project</Button>
+                  </fieldset>
+                ))}
+                {form.projects.length >= 20 && <p className="cm-field-hint" role="status">Maximum of 20 projects.</p>}
+              </section>
+              <div className="cm-profile-field cm-profile-field--graduation-year">
+                <label className="cm-field-label" htmlFor="profile-graduationYear">Graduation year</label>
+                <input className="field" id="profile-graduationYear" type="number" min={1900} max={2100} step={1} value={form.graduationYear} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, graduationYear: event.target.value }))} />
+              </div>
               <div className="cm-profile-form-actions">
               <Button type="submit" size="lg" aria-label="Save profile" disabled={busy || !profileDirty || needsProfileReview}>
                 {busy ? <><LoaderCircle className="cm-spin" size={17} aria-hidden="true" /> Saving…</> : <>{profile ? "Save changes" : "Create profile"} <ArrowRight size={17} aria-hidden="true" /></>}
