@@ -13,6 +13,9 @@ Updated 2026-11-25 for the embeddings PR review.
 - Embeddings use position-weighted SHA-256 token hashing and L2 normalization,
   **384 dimensions by default** (request range 16–3072). There is no character
   n-gram implementation, learned model or vector database in this PR.
+- `MATCH_SEMANTIC_PERCENT` accepts an integer from 0 to 100 (default 40).
+  Skill coverage receives the remaining percentage. The hybrid explanation
+  records both weights so clients can reproduce the composite score.
 - Hybrid matching is opt-in; existing callers keep rule-based matching. The
   backend remains the system of record. An end-to-end backend/UI switch to
   hybrid ranking is separate work and is not completed by these endpoints.
