@@ -55,6 +55,8 @@ test("notifications inbox endpoint returns unread counts and paginated items", a
 
 test("Student notification route remains usable after an inbox API failure", async ({ page }) => {
   await login(page, "student");
+  // Exercise manual HTTP recovery while the live transport is offline.
+  await page.routeWebSocket("**/socket.io/**", socket => socket.close());
   let shouldFail = true;
   await page.route("**/api/v1/notifications*", async (route) => {
     const url = new URL(route.request().url());

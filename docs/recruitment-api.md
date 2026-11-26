@@ -30,6 +30,7 @@ owner ID. Saving an unpublished job is rejected, duplicate student/job pairs are
 prevented by the unique database constraint, and the UI updates only after the
 API confirms the operation. The Student **Saved jobs** screen supports paging,
 empty/error states, retry and removal.
+
 ## Student application tracking and interview responses
 
 `GET /applications/my` returns paginated applications owned by the authenticated

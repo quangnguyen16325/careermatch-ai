@@ -157,7 +157,7 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  const declinedInvitation=await api(page,employerToken,`/applications/${appId}/interviews`,"POST",{scheduledAt:new Date(Date.now()+3*86400000).toISOString(),durationMin:30,location:"Synthetic follow-up interview room"});expect(declinedInvitation.status).toBe(201);const declinedInterviewId=declinedInvitation.body.id as string;
  expect((await api(page,otherStudentToken,`/interviews/${declinedInterviewId}/decline`,"POST",{reason:"Not my invitation"})).status).toBe(403);
  await page.reload();
- await tracked.getByRole("button",{name:"Decline invitation",exact:true}).click();
+ await tracked.getByRole("button",{name:"Decline",exact:true}).click();
  const declineDialog=page.getByRole("alertdialog");
  await declineDialog.getByLabel("Reason (optional)").fill("Schedule conflict");
  await declineDialog.getByRole("button",{name:"Confirm decline"}).click();
