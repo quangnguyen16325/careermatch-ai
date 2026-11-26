@@ -13,6 +13,10 @@ class HealthResponse(BaseModel):
     provider: str
 
 
+class ReadinessResponse(HealthResponse):
+    provider_ready: Literal[True] = True
+
+
 class AiErrorCode(StrEnum):
     CV_TEXT_EMPTY = "CV_TEXT_EMPTY"
     CV_DOCUMENT_LIMIT_EXCEEDED = "CV_DOCUMENT_LIMIT_EXCEEDED"
