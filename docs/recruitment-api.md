@@ -2,8 +2,9 @@
 
 This slice adds company profiles/verification, employer job management, Admin job
 moderation, public published-job search and student saved jobs. Swagger `/docs`
-is the implemented route reference. The existing frontend business screens still
-use mock data; API delivery does not imply frontend integration is complete.
+is the implemented route reference. The Student job-discovery and saved-jobs
+screens are integrated with these APIs; this document describes the API contract,
+not the behavior of every Employer/Admin screen.
 
 Employer routes require the current EMPLOYER session and scope jobs to the
 employer's company. Admin verification/moderation/catalog writes require ADMIN.
@@ -14,6 +15,21 @@ unpublished jobs use `GET /jobs/my/:id`; public detail uses `GET /jobs/:id`.
 Current list responses use `{ data, meta: { total, page, pageSize, totalPages } }`.
 These routes use Nest's HTTP exception shape, not the auth filter's envelope;
 clients should use the current Swagger/response bodies for integration.
+
+## Student job discovery and saved jobs
+
+The web Student workspace uses the public `GET /jobs` API for keyword, location,
+work-mode, career-category and skill filters. Filter choices come from the
+category and skill catalogs. Search state is reflected in the URL, and the
+listing supports pagination, loading, empty, retry and API-error states.
+`GET /jobs/:id` provides details only for published jobs.
+
+Students save and remove jobs through the Student-authorized saved-job routes.
+The signed-in Student identity scopes these operations; clients do not submit an
+owner ID. Saving an unpublished job is rejected, duplicate student/job pairs are
+prevented by the unique database constraint, and the UI updates only after the
+API confirms the operation. The Student **Saved jobs** screen supports paging,
+empty/error states, retry and removal.
 
 ## Lifecycle and conditional writes
 
