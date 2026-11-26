@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     # A model is deliberately required for real calls; never silently choose a paid fallback.
     llm_model: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
     llm_allow_external: bool = False
+    match_semantic_percent: int = Field(default=40, ge=0, le=100)
     llm_timeout_seconds: float = Field(default=30, ge=0.1, le=45)
     llm_max_retries: int = Field(default=0, ge=0, le=1)
     llm_max_inflight: int = Field(default=2, ge=1, le=4)
