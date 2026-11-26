@@ -24,16 +24,17 @@ The similarity formula maps cosine zero to 0.5; scores are not probabilities.
 Blank text has no semantic evidence. An empty required-skills set preserves the
 existing zero-score rule. Responses do not make hiring decisions.
 
-Mock extraction is limited to `KNOWN_SKILLS`. It does not prove real-provider
+Mock extraction uses `KNOWN_SKILLS` and a curated alias list. NodeJS, Postgres,
+psql, ReactJS, React.js and RESTful APIs resolve to canonical skill names.
+The first matching source spelling supplies the evidence excerpt. It does not prove real-provider
 quality, resist all prompt attacks, normalize every Unicode obfuscation, or
 understand negation/context. PDF/DOCX parsing lacks OCR and can interleave text
 in multi-column CVs. Resource and error behavior are defined by the parser and
 provider regression tests; inspect their configuration before changing limits.
 
 Only `/v1/matches/calculate` returns the full advisory match response;
-`/v1/matches/semantic` returns a standalone similarity value. Correlation fields
-on the new endpoints echo the request body value; they do not automatically
-create a UUID or propagate an incoming header.
+`/v1/matches/semantic` returns a standalone similarity value. Successful analysis, embedding and match responses echo the validated
+correlation header, then fall back to the body ID or a generated UUID v4.
 
 ## Evidence and remaining work
 
