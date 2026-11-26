@@ -1,7 +1,9 @@
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+CorrelationId = Annotated[str, Field(max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")]
 
 
 class HealthResponse(BaseModel):
@@ -75,12 +77,7 @@ class CvAnalysisRequest(BaseModel):
         max_length=100_000,
         description="Raw text content extracted from CV",
     )
-    correlation_id: str | None = Field(
-        default=None,
-        max_length=128,
-        pattern=r"^[A-Za-z0-9._:-]+$",
-        description="Optional request correlation ID for tracing",
-    )
+    correlation_id: CorrelationId | None = None
 
 
 class CvAnalysisResponse(BaseModel):
@@ -102,6 +99,7 @@ class CvAnalysisResponse(BaseModel):
 
 
 class MatchRequest(BaseModel):
+    correlation_id: CorrelationId | None = None
     student_skills: list[str] = Field(
         ...,
         description="List of skills possessed by the student",
@@ -154,7 +152,7 @@ class EmbeddingRequest(BaseModel):
         le=3072,
         description="Number of vector dimensions",
     )
-    correlation_id: str | None = Field(default=None, description="Request tracking ID")
+    correlation_id: CorrelationId | None = None
 
 
 class EmbeddingResponse(BaseModel):
@@ -176,7 +174,7 @@ class SemanticSimilarityRequest(BaseModel):
         max_length=100_000,
         description="Second text (e.g. Job description)",
     )
-    correlation_id: str | None = None
+    correlation_id: CorrelationId | None = None
 
 
 class SemanticSimilarityResponse(BaseModel):
@@ -191,6 +189,7 @@ class SemanticSimilarityResponse(BaseModel):
 
 
 class MatchResponse(BaseModel):
+    correlation_id: str | None = None
     score: float = Field(ge=0, le=100, description="Overall match score (0-100)")
     skill_score: float = Field(
         default=0.0,
