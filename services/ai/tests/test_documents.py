@@ -116,3 +116,21 @@ def test_missing_oversized_and_unsupported_bodies():
             ).status_code
             == 415
         )
+
+
+def test_pdf_text_limit_includes_only_emitted_page_separators():
+    from app.parsers import FileParseError, extract_text_from_pdf
+
+    at_limit = "x" * 49_999
+    assert extract_text_from_pdf(pdf_bytes(at_limit, pages=2)) == at_limit + "\n\n" + at_limit
+    with pytest.raises(FileParseError) as error:
+        extract_text_from_pdf(pdf_bytes(at_limit + "x", pages=2))
+    assert error.value.error_code == "CV_TEXT_TOO_LONG"
+
+
+def test_pdf_without_text_returns_the_unreadable_document_code():
+    with TestClient(app) as client:
+        result = client.post("/v1/documents/extract", content=pdf_bytes(""),
+                             headers={"Content-Type": "application/pdf"})
+    assert result.status_code == 422
+    assert result.json()["error_code"] == "CV_TEXT_UNREADABLE"
