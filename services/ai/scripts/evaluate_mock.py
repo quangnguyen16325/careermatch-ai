@@ -48,7 +48,7 @@ def evaluate() -> dict:
             preferred_skills=p["preferred_skills"], include_semantic=True,
             student_experience=p["student_experience"], job_description=p["job_description"],
         ))
-        matches.append({"id": p["id"], **result.model_dump()})
+        matches.append({"id": p["id"], **result.model_dump(exclude={"correlation_id"})})
     return {
         "scope": "Synthetic mock regression only; not live AI quality or hiring suitability",
         "provider": "mock", "extraction_model": "mock-keyword",
