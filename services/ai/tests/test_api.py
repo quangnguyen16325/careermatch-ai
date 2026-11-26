@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -41,3 +42,34 @@ def test_cv_analysis_returns_versioned_metadata() -> None:
     assert data["correlation_id"] == "corr-test-01"
     skill_names = {s["name"] for s in data["skills"]}
     assert {"python", "docker", "git"}.issubset(skill_names)
+
+
+@pytest.mark.parametrize(
+    ("provider", "opt_in", "key", "model", "expected"),
+    [
+        ("mock", False, None, None, 200),
+        ("gemini", True, "synthetic-key", "example-model", 200),
+        ("gemini", False, "synthetic-key", "example-model", 503),
+        ("gemini", True, "   ", "example-model", 503),
+        ("gemini", True, "synthetic-key", None, 503),
+        ("other", True, "synthetic-key", "example-model", 503),
+    ],
+)
+def test_readiness_checks_local_configuration(monkeypatch, provider, opt_in, key, model, expected):
+    from pydantic import SecretStr
+
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", provider)
+    monkeypatch.setattr(settings, "llm_allow_external", opt_in)
+    monkeypatch.setattr(settings, "llm_api_key", SecretStr(key) if key else None)
+    monkeypatch.setattr(settings, "llm_model", model)
+    assert client.get("/health").status_code == 200
+    result = client.get("/health/ready")
+    assert result.status_code == expected
+    assert "synthetic-key" not in result.text
+    if expected == 200:
+        assert result.json()["provider_ready"] is True
+        assert result.json()["provider"] == provider
+    else:
+        assert result.json()["error_code"] == "AI_CONFIGURATION_ERROR"
