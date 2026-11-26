@@ -42,7 +42,7 @@ correlation header, then fall back to the body ID or a generated UUID v4.
 ## Evidence and remaining work
 
 See `testing/ai-evaluation-and-quality-report.md` and the generated
-`testing/ai-mock-evaluation.json`. These measure 8 synthetic mock cases, not
+`testing/ai-mock-evaluation.json`. These measure 10 synthetic mock cases, not
 production accuracy. Regenerate from `services/ai` with:
 
 ```sh
