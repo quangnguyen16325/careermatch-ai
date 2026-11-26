@@ -3,20 +3,11 @@ import { io } from "socket.io-client";
 import { getWorkspaceAccess } from "../../auth/workspaceSession";
 import {
   getStudentNotifications,
-  getStudentUnreadCount,
   markAllStudentNotificationsRead,
   markStudentNotificationRead,
-  NOTIFICATION_PAGE_SIZE,
 } from "./notificationsApi";
 import type { StudentNotification } from "./notificationsApi";
 import { bindNotificationEvents } from "./notificationRealtime";
-import type { NotificationReadEvent } from "./notificationRealtime";
-import {
-  mergeNotifications,
-  rememberNotificationEvent,
-  upsertNotification,
-} from "./notificationState";
-
 type RealtimeStatus = "connecting" | "connected" | "disconnected";
 
 export interface StudentNotificationsController {
@@ -65,27 +56,12 @@ export function useStudentNotifications(): StudentNotificationsController {
   const [realtimeMessage, setRealtimeMessage] = useState("");
 
   const itemsRef = useRef(items);
-  const unreadCountRef = useRef(unreadCount);
+  const socketRef = useRef<ReturnType<typeof io> | null>(null);
   const queryRef = useRef({ page: 1, unreadOnly: false });
-  const countVersionRef = useRef(0);
   const requestIdRef = useRef(0);
   const activeRequestRef = useRef<AbortController | null>(null);
   const pendingIdsRef = useRef(pendingIds);
   const markAllPendingRef = useRef(false);
-  const seenIdsRef = useRef(new Set<string>());
-  const pendingRealtimeRef = useRef(new Map<string, StudentNotification>());
-
-  const commitItems = useCallback((next: StudentNotification[]) => {
-    itemsRef.current = next;
-    setItems(next);
-  }, []);
-
-  const commitUnreadCount = useCallback((next: number) => {
-    const safeCount = Math.max(0, Math.trunc(next));
-    unreadCountRef.current = safeCount;
-    setUnreadCount(safeCount);
-  }, []);
-
   const updatePendingIds = useCallback((id: string, pending: boolean) => {
     const next = new Set(pendingIdsRef.current);
     if (pending) next.add(id);
@@ -100,7 +76,6 @@ export function useStudentNotifications(): StudentNotificationsController {
     activeRequestRef.current = controller;
     const requestId = ++requestIdRef.current;
     const requestedQuery = { ...queryRef.current };
-    const countVersion = countVersionRef.current;
 
     setLoading(true);
     setError("");
@@ -114,58 +89,18 @@ export function useStudentNotifications(): StudentNotificationsController {
       if (controller.signal.aborted || requestId !== requestIdRef.current)
         return;
 
-      const serverIds = new Set(response.items.map((item) => item.id));
-      const serverItems = response.items.map((item) => {
-        seenIdsRef.current.add(item.id);
-        const existing = itemsRef.current.find(
-          (current) => current.id === item.id,
-        );
-        return existing?.readAt && !item.readAt
-          ? { ...item, readAt: existing.readAt }
-          : item;
-      });
-
-      const pendingRealtime = Array.from(
-        pendingRealtimeRef.current.values(),
-      ).filter(
-        (notification) =>
-          requestedQuery.page === 1 &&
-          (!requestedQuery.unreadOnly || notification.readAt === null) &&
-          !serverIds.has(notification.id),
-      );
-      let merged = mergeNotifications(
-        serverItems,
-        pendingRealtime,
-        NOTIFICATION_PAGE_SIZE,
-      );
-
-      for (const [id, notification] of pendingRealtimeRef.current) {
-        if (serverIds.has(id)) pendingRealtimeRef.current.delete(id);
-        else if (notification.readAt && requestedQuery.unreadOnly) {
-          pendingRealtimeRef.current.delete(id);
-        }
-      }
-
-      const updatedTotal = response.total + pendingRealtime.length;
-      const pages = Math.max(
-        1,
-        Math.ceil(updatedTotal / NOTIFICATION_PAGE_SIZE),
-        response.totalPages,
-      );
+      const pages = response.totalPages;
       if (requestedQuery.page > pages) {
         queryRef.current = { ...requestedQuery, page: pages };
         setPage(pages);
         return;
       }
 
-      merged = merged.slice(0, NOTIFICATION_PAGE_SIZE);
-      commitItems(merged);
-      setTotal(updatedTotal);
+      itemsRef.current = response.items;
+      setItems(response.items);
+      setTotal(response.total);
       setTotalPages(pages);
-      if (countVersion === countVersionRef.current) {
-        countVersionRef.current += 1;
-        commitUnreadCount(response.unreadCount);
-      }
+      setUnreadCount(response.unreadCount);
     } catch (cause: unknown) {
       if (!controller.signal.aborted && requestId === requestIdRef.current) {
         setError(messageFromError(cause, "Notifications could not be loaded."));
@@ -176,107 +111,7 @@ export function useStudentNotifications(): StudentNotificationsController {
         setLoading(false);
       }
     }
-  }, [commitItems, commitUnreadCount]);
-
-  const refreshRef = useRef(refresh);
-  useEffect(() => {
-    refreshRef.current = refresh;
-  }, [refresh]);
-
-  const refreshUnreadCount = useCallback(async () => {
-    const countVersion = countVersionRef.current;
-    const count = await getStudentUnreadCount();
-    if (countVersion === countVersionRef.current) {
-      countVersionRef.current += 1;
-      commitUnreadCount(count);
-    }
-  }, [commitUnreadCount]);
-
-  const handleNotification = useCallback(
-    (notification: StudentNotification) => {
-      if (!rememberNotificationEvent(seenIdsRef.current, notification.id))
-        return;
-      pendingRealtimeRef.current.set(notification.id, notification);
-      countVersionRef.current += 1;
-
-      if (notification.readAt === null) {
-        commitUnreadCount(unreadCountRef.current + 1);
-      }
-
-      const currentQuery = queryRef.current;
-      if (!currentQuery.unreadOnly || notification.readAt === null) {
-        commitItems(
-          upsertNotification(
-            itemsRef.current,
-            notification,
-            NOTIFICATION_PAGE_SIZE,
-          ),
-        );
-        setTotal((value) => value + 1);
-      }
-
-      if (currentQuery.page !== 1) {
-        queryRef.current = { ...currentQuery, page: 1 };
-        setPage(1);
-      }
-    },
-    [commitItems, commitUnreadCount],
-  );
-
-  const handleRead = useCallback(
-    (event: NotificationReadEvent) => {
-      const readAt = new Date().toISOString();
-      const pending = pendingRealtimeRef.current.get(event.id);
-      if (pending) {
-        pendingRealtimeRef.current.set(event.id, { ...pending, readAt });
-      }
-
-      const current = itemsRef.current.find(
-        (notification) => notification.id === event.id,
-      );
-      if (current && !current.readAt) {
-        const updated = itemsRef.current.map((notification) =>
-          notification.id === event.id
-            ? { ...notification, readAt }
-            : notification,
-        );
-        if (queryRef.current.unreadOnly) {
-          commitItems(updated.filter((item) => item.id !== event.id));
-          setTotal((value) => Math.max(0, value - 1));
-        } else {
-          commitItems(updated);
-        }
-      }
-
-      if (event.unreadCount !== undefined) {
-        countVersionRef.current += 1;
-        commitUnreadCount(event.unreadCount);
-      } else {
-        void refreshUnreadCount().catch((cause: unknown) => {
-          setRealtimeMessage(
-            messageFromError(cause, "Unread count could not be refreshed."),
-          );
-        });
-      }
-    },
-    [commitItems, commitUnreadCount, refreshUnreadCount],
-  );
-
-  const handleDeleted = useCallback(
-    (id: string) => {
-      const deleted = itemsRef.current.find((item) => item.id === id);
-      if (deleted) {
-        commitItems(itemsRef.current.filter((item) => item.id !== id));
-        setTotal((value) => Math.max(0, value - 1));
-        if (!deleted.readAt) {
-          countVersionRef.current += 1;
-          commitUnreadCount(unreadCountRef.current - 1);
-        }
-      }
-      pendingRealtimeRef.current.delete(id);
-    },
-    [commitItems, commitUnreadCount],
-  );
+  }, []);
 
   useEffect(() => {
     void refresh();
@@ -305,11 +140,20 @@ export function useStudentNotifications(): StudentNotificationsController {
       },
     });
 
+    socketRef.current = socket;
+    let pendingRefresh: ReturnType<typeof setTimeout> | undefined;
+    const scheduleRefresh = () => {
+      if (pendingRefresh !== undefined) return;
+      pendingRefresh = setTimeout(() => {
+        pendingRefresh = undefined;
+        if (!disposed) void refresh();
+      }, 25);
+    };
     const unsubscribe = bindNotificationEvents(socket, {
       onConnect: () => {
         setRealtimeStatus("connected");
         setRealtimeMessage("");
-        void refreshRef.current();
+        scheduleRefresh();
       },
       onDisconnect: () => setRealtimeStatus("disconnected"),
       onConnectError: () => {
@@ -318,34 +162,33 @@ export function useStudentNotifications(): StudentNotificationsController {
           "Live updates are unavailable. You can still refresh the inbox.",
         );
       },
-      onNotification: handleNotification,
-      onRead: handleRead,
-      onDeleted: handleDeleted,
-      onUnreadCount: (count) => {
-        countVersionRef.current += 1;
-        commitUnreadCount(count);
-      },
+      onNotification: scheduleRefresh,
+      onRead: scheduleRefresh,
+      onDeleted: scheduleRefresh,
+      onUnreadCount: scheduleRefresh,
       onInvalidPayload: () => {
         setRealtimeMessage(
           "A live update could not be read. Refresh the inbox to sync.",
         );
-        void refreshRef.current();
+        scheduleRefresh();
       },
     });
 
     socket.connect();
     return () => {
       disposed = true;
+      clearTimeout(pendingRefresh);
+      socketRef.current = null;
       activeRequestRef.current?.abort();
       unsubscribe();
       socket.disconnect();
     };
-  }, [
-    commitUnreadCount,
-    handleDeleted,
-    handleNotification,
-    handleRead,
-  ]);
+  }, [refresh]);
+
+  const refreshInbox = useCallback(async () => {
+    if (!socketRef.current?.connected) socketRef.current?.connect();
+    await refresh();
+  }, [refresh]);
 
   const goToPage = useCallback((nextPage: number) => {
     const safePage = Math.max(1, Math.trunc(nextPage));
@@ -368,36 +211,11 @@ export function useStudentNotifications(): StudentNotificationsController {
       updatePendingIds(id, true);
       setActionError("");
       setActionMessage("");
-      const countVersion = countVersionRef.current;
-
+  
       try {
-        const updated = await markStudentNotificationRead(id);
-        const readAt = updated.readAt ?? new Date().toISOString();
-        const next = itemsRef.current.map((item) =>
-          item.id === id ? { ...item, ...updated, readAt } : item,
-        );
-        pendingRealtimeRef.current.set(id, { ...updated, readAt });
-
-        if (queryRef.current.unreadOnly) {
-          commitItems(next.filter((item) => item.id !== id));
-          setTotal((value) => Math.max(0, value - 1));
-        } else {
-          commitItems(next);
-        }
-
-        if (countVersion === countVersionRef.current) {
-          countVersionRef.current += 1;
-          commitUnreadCount(unreadCountRef.current - 1);
-        }
+        await markStudentNotificationRead(id);
         setActionMessage("Notification marked as read.");
-
-        try {
-          await refreshUnreadCount();
-        } catch (cause: unknown) {
-          setActionError(
-            `Notification was marked as read, but the unread count could not be refreshed: ${messageFromError(cause, "Please refresh the inbox.")}`,
-          );
-        }
+        await refresh();
       } catch (cause: unknown) {
         setActionError(
           messageFromError(cause, "The notification could not be marked as read."),
@@ -406,57 +224,20 @@ export function useStudentNotifications(): StudentNotificationsController {
         updatePendingIds(id, false);
       }
     },
-    [
-      commitItems,
-      commitUnreadCount,
-      refreshUnreadCount,
-      updatePendingIds,
-    ],
+    [refresh, updatePendingIds],
   );
 
   const markAllAsRead = useCallback(async () => {
-    if (markAllPendingRef.current || unreadCountRef.current === 0) return;
+    if (markAllPendingRef.current || unreadCount === 0) return;
     markAllPendingRef.current = true;
     setMarkAllPending(true);
     setActionError("");
     setActionMessage("");
-    const countVersion = countVersionRef.current;
 
     try {
-      const updatedCount = await markAllStudentNotificationsRead();
-      const readAt = new Date().toISOString();
-      for (const [id, notification] of pendingRealtimeRef.current) {
-        if (!notification.readAt) {
-          pendingRealtimeRef.current.set(id, { ...notification, readAt });
-        }
-      }
-
-      if (queryRef.current.unreadOnly) {
-        commitItems([]);
-        setTotal(0);
-      } else {
-        commitItems(
-          itemsRef.current.map((item) =>
-            item.readAt ? item : { ...item, readAt },
-          ),
-        );
-      }
-
-      if (countVersion === countVersionRef.current) {
-        countVersionRef.current += 1;
-        commitUnreadCount(
-          Math.max(0, unreadCountRef.current - updatedCount),
-        );
-      }
+      await markAllStudentNotificationsRead();
       setActionMessage("All notifications marked as read.");
-
-      try {
-        await refreshUnreadCount();
-      } catch (cause: unknown) {
-        setActionError(
-          `Notifications were marked as read, but the unread count could not be refreshed: ${messageFromError(cause, "Please refresh the inbox.")}`,
-        );
-      }
+      await refresh();
     } catch (cause: unknown) {
       setActionError(
         messageFromError(cause, "Notifications could not be marked as read."),
@@ -465,12 +246,7 @@ export function useStudentNotifications(): StudentNotificationsController {
       markAllPendingRef.current = false;
       setMarkAllPending(false);
     }
-  }, [
-    commitItems,
-    commitUnreadCount,
-    markAllPending,
-    refreshUnreadCount,
-  ]);
+  }, [refresh, unreadCount]);
 
   return {
     items,
@@ -487,7 +263,7 @@ export function useStudentNotifications(): StudentNotificationsController {
     markAllPending,
     realtimeStatus,
     realtimeMessage,
-    refresh,
+    refresh: refreshInbox,
     goToPage,
     setUnreadOnly,
     markAsRead,
