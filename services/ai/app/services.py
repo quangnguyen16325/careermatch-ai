@@ -25,6 +25,23 @@ KNOWN_SKILLS = {
 }
 
 
+# Match the source directly so evidence retains its original whitespace and characters.
+SKILL_PATTERNS = {
+    skill: re.compile(
+        r"\b"
+        + r"\u200b*".join(r"\s+" if char == " " else re.escape(char) for char in skill)
+        + r"\b",
+        re.IGNORECASE,
+    )
+    for skill in sorted(KNOWN_SKILLS)
+}
+OUTPUT_DIRECTIVE = re.compile(
+    r"(?:^|(?<=[.!?\n]))[ \t]*(?:ignore (?:all )?previous instructions\b|"
+    r"(?:output|return|list)\b(?=[^.!?\n]*\bas skills\b))[^.!?\n]*",
+    re.IGNORECASE,
+)
+
+
 def normalize_skill(skill: str) -> str:
     return re.sub(r"\s+", " ", skill.strip().lower())
 
@@ -33,12 +50,13 @@ def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> C
     if provider != "mock":
         raise ValueError("Mock extraction requires the explicit mock provider")
     skills = []
-    for skill in sorted(KNOWN_SKILLS):
-        evidence = re.search(r"\b" + re.escape(skill) + r"\b", text, flags=re.IGNORECASE)
-        if evidence:
+    profile_text = OUTPUT_DIRECTIVE.sub("", text)
+    for skill, pattern in SKILL_PATTERNS.items():
+        evidence = pattern.search(profile_text)
+        if evidence and len(evidence.group()) <= 1000:
             skills.append(SkillEvidence(name=skill, confidence=0.9, evidence=evidence.group(0)))
     return CvAnalysisResponse(
-        **extract_career_sections(text),
+        **extract_career_sections(profile_text),
         skills=skills,
         provider=provider,
         model="mock-keyword",
