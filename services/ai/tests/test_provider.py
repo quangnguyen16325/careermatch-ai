@@ -433,7 +433,7 @@ def test_recorded_provider_outcomes_through_cv_api(monkeypatch):
     with TestClient(app) as client:
         for outcome in json.loads(fixture.read_text()):
             adapter = GeminiProvider(config(), transport(outcome["case"]))
-            monkeypatch.setitem(app.dependency_overrides, get_gemini_provider, lambda: adapter)
+            monkeypatch.setattr("app.main.gemini_provider", adapter)
             response = client.post("/v1/cv/analyze", json={
                 "text": SOURCE, "consent_to_external_processing": True,
             })
