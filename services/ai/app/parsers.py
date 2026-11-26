@@ -27,11 +27,12 @@ def extract_text_from_pdf(content: bytes, max_pages: int = 20) -> str:
         length = 0
         for page in reader.pages:
             value = (page.extract_text() or "").strip()
-            length += len(value) + 2
+            if not value:
+                continue
+            length += len(value) + (2 if parts else 0)
             if length > 100_000:
                 raise FileParseError("Text limit", "CV_TEXT_TOO_LONG")
-            if value:
-                parts.append(value)
+            parts.append(value)
         text = "\n\n".join(parts).strip()
         if not text:
             raise FileParseError("No readable PDF text")
