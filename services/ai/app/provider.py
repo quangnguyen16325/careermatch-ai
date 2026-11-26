@@ -85,12 +85,7 @@ class GeminiProvider:
         self.inflight = 0
 
     async def analyze(self, text: str, correlation_id: str | None = None) -> CvAnalysisResponse:
-        if (
-            not self.config.llm_allow_external
-            or not self.config.llm_api_key
-            or not self.config.llm_api_key.get_secret_value().strip()
-            or not self.config.llm_model
-        ):
+        if not self.config.gemini_configured():
             raise ProviderFailure("AI_CONFIGURATION_ERROR")
         if not text.strip():
             raise ProviderFailure("CV_TEXT_EMPTY", 422)

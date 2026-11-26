@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     llm_max_inflight: int = Field(default=2, ge=1, le=4)
     llm_max_output_tokens: int = Field(default=4096, ge=512, le=8192)
 
+    def gemini_configured(self) -> bool:
+        return bool(
+            self.llm_allow_external
+            and self.llm_model
+            and self.llm_api_key
+            and self.llm_api_key.get_secret_value().strip()
+        )
+
     @field_validator("llm_model", mode="before")
     @classmethod
     def absent_model(cls, value):
