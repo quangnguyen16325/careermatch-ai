@@ -47,9 +47,9 @@ The Student workspace exposes the inbox at `/student?section=notifications` and 
 - The inbox requests `GET /api/v1/notifications` in pages of 20 and uses the returned `unreadCount` as its initial authoritative badge value.
 - The unread filter uses the existing `unreadOnly=true` query parameter.
 - A single read action uses `PATCH /api/v1/notifications/:id/read`; Mark all as read uses `PATCH /api/v1/notifications/read-all`.
-- After a read action, the UI refreshes `GET /api/v1/notifications/unread-count`. If the refresh fails, the successful read remains visible and the UI reports that the count could not be synchronized.
+- After a read action, the UI reloads the current inbox page and its unread count together. A failed refresh displays a retry action.
 - The Socket.IO client sends its current access token through the handshake `auth` field. It subscribes to canonical `notification:new`, `notification:read`, `notification:deleted`, and `notification:unread-count` events; it deliberately does not also subscribe to the compatibility `notification` alias.
-- New notifications are upserted by stable notification ID. Repeated deliveries do not add another row or increment the badge again. The backend-provided unread-count event replaces the local count rather than incrementing it.
+- Live events trigger a short, coalesced refresh of the current page. The API supplies its records, total pages and unread badge together, including new notifications delivered during a bulk read.
 - On connection and reconnection, the page reloads the current inbox page to reconcile events that may have been missed. While disconnected, existing inbox data and API actions remain usable, and Students can refresh manually. Connection and API failures are reported without taking down the workspace.
 - The shell is inside the Student role-protected layout. The authenticated API derives the recipient from the validated session and scopes notification reads and updates to that user.
 - Known CV-analysis and recommendation notifications link to their existing Student sections. The UI does not create links to destinations that are not available in the current Student routes.
