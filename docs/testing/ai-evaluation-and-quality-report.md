@@ -20,12 +20,12 @@ From `services/ai`, run:
 
 The checked-in JSON records fixture SHA-256 hashes, model identities, every
 expected/predicted skill list, TP/FP/FN counts and exact matching output. It uses
-3 demo personas, 3 incomplete profiles and 2 adversarial examples from
+3 demo personas, 3 incomplete profiles and 4 extraction edge cases from
 `tests/fixtures/demo_personas.json` and `edge_case_fixtures.json`.
 
 ## Measured extraction results
 
-Across 8 synthetic examples: TP=16, FP=0, FN=0. Micro precision is
+Across 10 synthetic examples: TP=22, FP=0, FN=0. Micro precision is
 TP/(TP+FP), recall is TP/(TP+FN), and F1 is their harmonic mean. All three equal
 1.0 **on this corpus only**. No statistical confidence, production accuracy or
 real Gemini quality is inferred.
@@ -55,8 +55,8 @@ synonyms or deep semantics. It remains opt-in and advisory.
   reports a similarity value between 0 and 1.
 - Mock prompt-injection cases exercise keyword extraction only. They do not
   prove prompt-injection resistance of Gemini.
-- The Unicode fixture places zero-width spaces *between* words; it does not
-  prove normalization of obfuscated words or homoglyphs.
+- Fixtures cover zero-width spaces between words and inside Python, repeated
+  spaces in REST API, and a directive naming skills absent from the profile.
 
 ## Still required for real AI acceptance
 
