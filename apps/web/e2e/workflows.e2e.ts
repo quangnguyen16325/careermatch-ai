@@ -134,7 +134,10 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  const date=new Date(Date.now()+2*86400000);const local=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
  await page.getByLabel("Date and time (local)",{exact:true}).fill(local);await page.getByLabel("Duration (minutes)",{exact:true}).fill("45");await page.getByLabel("Location (optional)",{exact:true}).fill("Synthetic test meeting room");
  const invitationPromise=page.waitForResponse(r=>r.url().endsWith(`/applications/${appId}/interviews`)&&r.request().method()==="POST");await page.getByRole("button",{name:"Send invitation",exact:true}).click();const invitation=await invitationPromise;expect(invitation.status()).toBe(201);const interview=await invitation.json() as {id:string};
- const student=await login(page,"student");expect((await api(page,student,`/interviews/${interview.id}/accept`,"POST")).status).toBe(200);
+ await login(page,"student");await page.goto("/student?section=applications");
+ await expect(page.getByText("Interview invitation",{exact:true}).first()).toBeVisible();
+ await page.getByRole("button",{name:"Accept invitation",exact:true}).click();
+ await expect(page.getByText("Interview invitation accepted.",{exact:true}).first()).toBeVisible();
  await login(page,"employer");await page.goto("/interviews");
  const row=page.locator('section[aria-labelledby="interview-list-heading"] > div').filter({hasText:title+" updated"});await expect(row.getByText("Accepted by candidate",{exact:true})).toBeVisible();
  await row.getByRole("button",{name:"Record hiring outcome",exact:true}).click();await row.getByLabel("Outcome (entered by Employer)").selectOption("ACCEPTED");await row.getByLabel("Notes (optional)",{exact:true}).fill("Human decision entered after reviewing the candidate and interview evidence.");await row.getByRole("button",{name:"Review hiring decision",exact:true}).click();await page.getByRole("dialog",{name:"Confirm hiring outcome"}).getByRole("button",{name:"Confirm",exact:true}).click();
