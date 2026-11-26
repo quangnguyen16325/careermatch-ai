@@ -1,8 +1,12 @@
 # CM-064 Student Journey E2E Verification
 
-## Result
+## Integrated verification
 
-**Partial / blocked.** The disposable Playwright environment is operational, the CM-064 recruitment workflow passes, and the existing journey stages are covered across the E2E suite. The current branch does not contain CM-062's Student application tracking page, so its UI cannot be exercised here.
+The Docker smoke workflow for [PR #211](https://github.com/quangnguyen16325/careermatch-ai/pull/211/checks) runs the production frontend against disposable services. Its recruitment test opens the Student timeline, verifies the earlier transitions, and accepts and declines interview invitations through the Student UI. The browser suite also covers profile and CV persistence, job recommendations, apply/withdraw, notification pagination, mobile layout and failure states. Recommendation tests use fixtures. Live AI quality is evaluated separately.
+
+## Original CM-064 branch results
+
+**Partial / blocked.** The disposable Playwright environment is operational, the CM-064 recruitment workflow passes, and the existing journey stages are covered across the E2E suite. The original test-only branch does not contain CM-062's Student application tracking page, so its UI cannot be exercised here.
 
 ## Environment
 
@@ -45,8 +49,8 @@ $env:PLAYWRIGHT_CHROMIUM_EXECUTABLE='C:\Program Files\Google\Chrome\Application\
 | Same focused Student registration test with `--repeat-each=3` | **2 passed, 1 failed** |
 | `pnpm --filter web typecheck` | **Passed** |
 
-The full-suite failure is the existing Student registration test timing out while waiting for the logout response. Its trace shows `POST /api/v1/auth/logout` ending with `net::ERR_ABORTED`; the same test passed individually and failed once in three repeats. This is an unresolved intermittent authentication/navigation issue, not a Playwright dependency or Docker availability failure. Workers were not changed and assertions were not weakened.
+The full-suite failure is the existing Student registration test timing out while waiting for the logout response. Its trace shows `POST /api/v1/auth/logout` ending with `net::ERR_ABORTED`; the same test passed individually and failed once in three repeats. At the time this was an intermittent authentication/navigation issue, not a Playwright dependency or Docker availability failure. Workers were not changed and assertions were not weakened.
 
-## Blocker
+## Original branch limitation
 
-`apps/web/src/features/student/applications/StudentApplicationsPage.tsx` is absent from `feature/CM-064-complete-student-journey`; the implementation is only present on the separate CM-062 branch. The current branch therefore cannot verify status-history display or invitation response interactions through that Student UI. Merge or otherwise include CM-062 before adding those UI-level assertions. No CM-062 implementation was copied or recreated as part of this test-only task.
+`apps/web/src/features/student/applications/StudentApplicationsPage.tsx` is absent from `feature/CM-064-complete-student-journey`; the implementation is only present on the separate CM-062 branch. The original test-only branch therefore cannot verify status-history display or invitation response interactions through that Student UI. Merge or otherwise include CM-062 before adding those UI-level assertions. No CM-062 implementation was copied or recreated as part of this test-only task.

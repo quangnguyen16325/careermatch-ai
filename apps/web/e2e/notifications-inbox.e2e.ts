@@ -88,3 +88,30 @@ test("notification inbox is unavailable to a non-Student workspace", async ({ pa
   await page.goto("/student?section=notifications");
   await expect(page.getByRole("heading", { name: "Access not permitted" })).toBeVisible();
 });
+
+test("mark-all preserves a newer unread delivery and updates pagination", async ({ page }) => {
+  await login(page, "student");
+  const createdAt = "2026-11-01T12:00:00Z";
+  const notification = (id: number, readAt: string | null) => ({
+    id: String(id), userId: "student", title: `Update ${id}`,
+    body: "Job update", type: "JOB_RECOMMENDATION", data: null, createdAt, readAt,
+  });
+  let items = Array.from({ length: 20 }, (_, index) => notification(index, null));
+  await page.route("**/api/v1/notifications?*", async route => {
+    const current = Number(new URL(route.request().url()).searchParams.get("page"));
+    await route.fulfill({ json: {
+      items: items.slice((current - 1) * 20, current * 20), total: items.length,
+      page: current, limit: 20, totalPages: Math.ceil(items.length / 20),
+      unreadCount: items.filter(item => !item.readAt).length,
+    } });
+  });
+  await page.route("**/api/v1/notifications/read-all", async route => {
+    items = [notification(20, null), ...items.map(item => ({ ...item, readAt: createdAt }))];
+    await route.fulfill({ json: { updatedCount: 20 } });
+  });
+  await page.goto("/student?section=notifications");
+  await page.getByRole("button", { name: "Mark all as read" }).click();
+  await expect(page.getByRole("article", { name: "Notification: Update 20, unread" })).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Notification: Update 19, read" })).toBeVisible();
+});
