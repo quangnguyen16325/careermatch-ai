@@ -410,3 +410,37 @@ def test_http_consent_and_expected_provider_are_checked_before_export(monkeypatc
                 assert response.json()["error_code"] == "AI_CONFIGURATION_ERROR"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_recorded_provider_outcomes_through_cv_api(monkeypatch):
+    from pathlib import Path
+
+    fixture = Path(__file__).parent / "fixtures/provider_outcomes.json"
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
+
+    def transport(case):
+        def handle(request):
+            if case == "timeout":
+                raise httpx.ReadTimeout("synthetic timeout", request=request)
+            if case == "unavailable":
+                return httpx.Response(503)
+            if case == "invalid_output":
+                return httpx.Response(200, json=envelope(output={"skills": 99}))
+            assert case == "success"
+            return httpx.Response(200, json=envelope())
+        return httpx.MockTransport(handle)
+
+    with TestClient(app) as client:
+        for outcome in json.loads(fixture.read_text()):
+            adapter = GeminiProvider(config(), transport(outcome["case"]))
+            monkeypatch.setitem(app.dependency_overrides, get_gemini_provider, lambda: adapter)
+            response = client.post("/v1/cv/analyze", json={
+                "text": SOURCE, "consent_to_external_processing": True,
+            })
+            assert response.status_code == outcome["status"]
+            data = response.json()
+            if "error_code" in outcome:
+                assert data["error_code"] == outcome["error_code"]
+                assert SOURCE not in response.text
+            else:
+                assert [skill["name"] for skill in data["skills"]] == outcome["skills"]
