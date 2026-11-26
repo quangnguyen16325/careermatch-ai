@@ -25,13 +25,25 @@ KNOWN_SKILLS = {
 }
 
 
-# Match the source directly so evidence retains its original whitespace and characters.
+SKILL_ALIASES = {
+    "node.js": ("nodejs",),
+    "postgresql": ("postgres", "psql"),
+    "react": ("react.js", "reactjs"),
+    "rest api": ("rest apis", "restful api", "restful apis"),
+}
+CANONICAL_NAMES = {alias: name for name, aliases in SKILL_ALIASES.items() for alias in aliases}
+
+
+def source_pattern(term: str) -> str:
+    return r"\u200b*".join(r"\s+" if char == " " else re.escape(char) for char in term)
+
+
+# Prefer the longest spelling at a given position and retain the exact CV excerpt.
 SKILL_PATTERNS = {
     skill: re.compile(
-        r"\b"
-        + r"\u200b*".join(r"\s+" if char == " " else re.escape(char) for char in skill)
-        + r"\b",
-        re.IGNORECASE,
+        r"\b(?:" + "|".join(source_pattern(term) for term in
+                              sorted((skill, *SKILL_ALIASES.get(skill, ())), key=len, reverse=True))
+        + r")\b", re.IGNORECASE,
     )
     for skill in sorted(KNOWN_SKILLS)
 }
@@ -43,7 +55,8 @@ OUTPUT_DIRECTIVE = re.compile(
 
 
 def normalize_skill(skill: str) -> str:
-    return re.sub(r"\s+", " ", skill.strip().lower())
+    label = re.sub(r"\s+", " ", skill.strip().lower())
+    return CANONICAL_NAMES.get(label, label)
 
 
 def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> CvAnalysisResponse:
