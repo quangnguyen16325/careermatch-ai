@@ -271,6 +271,16 @@ function ApplicationTimeline({
   );
 }
 
+function meetingLink(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function InterviewInvitation({
   interview,
   application,
@@ -278,6 +288,7 @@ function InterviewInvitation({
   interview: StudentInterview;
   application: StudentApplication;
 }) {
+  const meetingUrl = meetingLink(interview.meetingUrl);
   const { refreshApplications } = useStudentApplications();
   const [pending, setPending] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
@@ -369,7 +380,7 @@ function InterviewInvitation({
             </span>
           </p>
         )}
-        {interview.meetingUrl && (
+        {meetingUrl && (
           <p className="flex items-start gap-2">
             <Video
               className="mt-0.5 shrink-0 text-sky-700"
@@ -380,7 +391,7 @@ function InterviewInvitation({
               <strong className="block font-semibold text-[#17212c]">Meeting</strong>
               <a
                 className="break-all font-semibold text-sky-800 underline underline-offset-2"
-                href={interview.meetingUrl}
+                href={meetingUrl}
                 target="_blank"
                 rel="noreferrer"
               >

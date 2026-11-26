@@ -211,7 +211,7 @@ export function useStudentNotifications(): StudentNotificationsController {
       updatePendingIds(id, true);
       setActionError("");
       setActionMessage("");
-  
+
       try {
         await markStudentNotificationRead(id);
         setActionMessage("Notification marked as read.");

@@ -380,7 +380,6 @@ export class ApplicationsService {
           },
           history: {
             orderBy: { createdAt: 'desc' },
-            take: 1,
           },
           interviews: {
             orderBy: { scheduledAt: 'desc' },

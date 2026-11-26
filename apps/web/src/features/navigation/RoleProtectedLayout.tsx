@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, LoaderCircle, LockKeyhole, RefreshCw, ShieldAlert } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { isSigningOut } from "../auth/sessionLifecycle";
 import { getWorkspaceSession } from "../auth/workspaceSession";
 import type { WorkspaceSessionResult } from "../auth/workspaceSession";
 import { canAccessWorkspace } from "./roleAccess";
@@ -17,6 +18,7 @@ function RoleProtectedLayout({ children, requiredRole }: RoleProtectedLayoutProp
   const [session, setSession] = useState<WorkspaceSessionResult | { status: "loading" }>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const redirectToSignIn = useCallback(() => {
+    if (isSigningOut()) return;
     window.location.replace(`/sign-in?workspace=${requiredRole}`);
   }, [requiredRole]);
 
