@@ -162,3 +162,19 @@ def test_hybrid_rejects_oversized_text(field):
         "include_semantic": True, field: "x" * 100001,
     })
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("percent", [0, 25, 40, 100])
+def test_configured_weights_reproduce_the_http_score(monkeypatch, percent):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "match_semantic_percent", percent)
+    payload = {"student_skills": [], "required_skills": ["python"], "include_semantic": True,
+               "student_experience": "Python API", "job_description": "Python API"}
+    response = client.post("/v1/matches/calculate", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["score"] == percent
+    assert f"skills {100 - percent}%, semantic {percent}%" in data["explanation"]
+    payload["required_skills"] = []
+    assert client.post("/v1/matches/calculate", json=payload).json()["score"] == 0
