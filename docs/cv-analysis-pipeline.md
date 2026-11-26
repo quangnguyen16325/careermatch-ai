@@ -79,3 +79,12 @@ docker compose exec -T -e CV_ANALYSIS_TEST_DISPOSABLE=1 api node test/cv-analysi
 ```
 
 The script starts its own controlled worker instances, creates/removes synthetic accounts/CVs/skills/notifications, and never resets shared data. Docker CI runs it. Parser tests execute actual subprocess parsing; transport tests use mocked persistence and do not substitute for database evidence. Bugbot reviewed the locking/consent/fencing/parser boundaries and found no verified merge-blocking bugs.
+
+### Mock analysis response
+
+The mock provider recognizes English and Vietnamese CV headings and returns source
+excerpts in education, experience, projects, certificates and career_goal. A
+skills heading ends the preceding section. Each list contains up to 20 excerpts
+of up to 1,000 characters each. The same text limit applies to the career goal.
+Missing sections yield empty lists or a null goal. Skill evidence retains the
+matched source spelling, including repeated spaces and embedded zero-width spaces.
