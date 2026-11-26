@@ -92,3 +92,13 @@ matched source spelling, including repeated spaces and embedded zero-width space
 Successful CV analysis, embedding and matching requests echo the validated
 X-Correlation-ID header in the response header and correlation_id field. If the
 header is absent, the service uses the body ID or generates a UUID v4.
+
+
+### Document reading order and limits
+
+The private parser reads text-based PDF pages in sequence, with a blank line
+between nonempty pages. A PDF with no extractable text returns
+`CV_TEXT_UNREADABLE`. Export a searchable PDF or upload a DOCX with selectable text.
+DOCX paragraphs and top-level table rows follow their order in the document.
+Cells in each row are joined with ` | `. Both formats accept up to 100,000
+output characters including separators.
