@@ -1,6 +1,7 @@
 import re
 
 from .embeddings import calculate_semantic_similarity
+from .parsers import extract_career_sections
 from .schemas import (
     CvAnalysisResponse,
     MatchRequest,
@@ -37,6 +38,7 @@ def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> C
         if evidence:
             skills.append(SkillEvidence(name=skill, confidence=0.9, evidence=evidence.group(0)))
     return CvAnalysisResponse(
+        **extract_career_sections(text),
         skills=skills,
         provider=provider,
         model="mock-keyword",
