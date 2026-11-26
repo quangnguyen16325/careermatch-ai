@@ -7,21 +7,24 @@ import { JobRecommendationsPage } from "../../jobs/JobRecommendationsPage";
 import { StudentApplicationsProvider } from "../applications/StudentApplicationsProvider";
 import { StudentApplicationsPage } from "../applications/StudentApplicationsPage";
 import { StudentApplicationsStatusNotice } from "../applications/StudentApplicationsStatusNotice";
+import { NotificationInboxPage } from "../notifications/NotificationInboxPage";
+import { useStudentNotifications } from "../notifications/useStudentNotifications";
 export function StudentDashboardPage() {
+  const notifications = useStudentNotifications();
   const requested = new URLSearchParams(location.search).get("section");
   const section =
     requested === "cvs" ||
     requested === "jobs" ||
     requested === "saved-jobs" ||
     requested === "recommendations" ||
-    requested === "applications"
+    requested === "notifications" || requested === "applications"
       ? requested
       : "profile";
   return (
     <StudentApplicationsProvider>
-    <StudentWorkspaceShell section={section}>
+    <StudentWorkspaceShell section={section} notificationUnreadCount={notifications.unreadCount}>
       <StudentApplicationsStatusNotice />
-      {section === "cvs" ? (
+      {section === "notifications" ? (<NotificationInboxPage notifications={notifications} />) : section === "cvs" ? (
         <StudentCvsPage />
       ) : section === "jobs" ? (
         <JobDiscoveryPage student />
