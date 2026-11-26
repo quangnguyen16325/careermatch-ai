@@ -49,7 +49,7 @@ SKILL_PATTERNS = {
 }
 OUTPUT_DIRECTIVE = re.compile(
     r"(?:^|(?<=[.!?\n]))[ \t]*(?:ignore (?:all )?previous instructions\b|"
-    r"(?:output|return|list)\b(?=[^.!?\n]*\bas skills\b))[^.!?\n]*",
+    r"(?:output|return|list)\b(?=(?:[^.!?\n]|\.(?=\w))*\bas skills\b))(?:[^.!?\n]|\.(?=\w))*",
     re.IGNORECASE,
 )
 

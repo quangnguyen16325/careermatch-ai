@@ -24,7 +24,7 @@ export function StudentDashboardPage() {
     <StudentApplicationsProvider>
     <StudentWorkspaceShell section={section} notificationUnreadCount={notifications.unreadCount}>
       <StudentApplicationsStatusNotice />
-      {section === "notifications" ? (<NotificationInboxPage notifications={notifications} />) : section === "cvs" ? (
+      {section === "notifications" ? (<NotificationInboxPage {...notifications} />) : section === "cvs" ? (
         <StudentCvsPage />
       ) : section === "jobs" ? (
         <JobDiscoveryPage student />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StudentProfile } from "../api";
 import { reconcileProfileRefresh } from "./profileRefresh";
-const base = { fullName: "Student", headline: "Original", version: 1 } as StudentProfile;
+const base = { fullName: "Student", headline: "Original", version: 1, education: [], experience: [], projects: [] } as StudentProfile;
 describe("skills refresh must not overwrite concurrent profile details", () => {
   it("synchronizes pristine fields and their version after another tab edits them", () => {
     expect(reconcileProfileRefresh(base, false, { ...base, headline: "Other tab", version: 2 }))
@@ -10,6 +10,14 @@ describe("skills refresh must not overwrite concurrent profile details", () => {
   it("preserves a dirty form's original version when remote details changed", () => {
     expect(reconcileProfileRefresh(base, true, { ...base, headline: "Other tab", version: 2 }))
       .toEqual({ syncForm: false, advanceVersion: false, needsReview: true });
+  });
+  it.each([
+    { education: [{ institution: "University", qualification: "BSc", startDate: "2024-01-01" }] },
+    { experience: [{ employer: "Company", title: "Developer", startDate: "2024-01-01" }] },
+    { projects: [{ name: "Portal", description: "Student portal" }] },
+    { graduationYear: 2028 },
+  ])("requires review when a remote structured field changes", (change) => {
+    expect(reconcileProfileRefresh(base, true, { ...base, ...change, version: 2 }).needsReview).toBe(true);
   });
   it("allows advancing the version for a skills-only change without losing dirty details", () => {
     expect(reconcileProfileRefresh(base, true, { ...base, version: 2 }))
