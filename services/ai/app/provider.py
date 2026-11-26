@@ -175,6 +175,8 @@ class GeminiProvider:
             version = data["modelVersion"]
             if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,120}", version):
                 raise ValueError("Missing model metadata")
+            normalized_source = normalized(source)
+            normalized_minimized = normalized(minimized)
             seen = set()
             skills = []
             for skill in extracted.skills:
@@ -182,8 +184,8 @@ class GeminiProvider:
                 evidence = normalized(skill.evidence)
                 if (
                     name in seen
-                    or evidence not in normalized(source)
-                    or evidence not in normalized(minimized)
+                    or evidence not in normalized_source
+                    or evidence not in normalized_minimized
                 ):
                     raise ValueError("Duplicate skill or unsupported evidence")
                 seen.add(name)
