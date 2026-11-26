@@ -144,7 +144,7 @@
         "redis"
       ],
       "missing_skills": [],
-      "explanation": "Matched 4 of 4 required skills (skill score: 94.0%). Semantic similarity: 70.92%. Missing required skills: none.",
+      "explanation": "Matched 4 of 4 required skills (skill score: 94.0%). Semantic similarity: 70.92%. Weights: skills 60%, semantic 40%. Missing required skills: none.",
       "engine_version": "hybrid-v1",
       "advisory_only": true
     },
@@ -162,7 +162,7 @@
         "fastapi",
         "postgresql"
       ],
-      "explanation": "Matched 1 of 4 required skills (skill score: 24.5%). Semantic similarity: 61.08%. Missing required skills: docker, fastapi, postgresql.",
+      "explanation": "Matched 1 of 4 required skills (skill score: 24.5%). Semantic similarity: 61.08%. Weights: skills 60%, semantic 40%. Missing required skills: docker, fastapi, postgresql.",
       "engine_version": "hybrid-v1",
       "advisory_only": true
     },
@@ -178,7 +178,7 @@
         "postgresql",
         "python"
       ],
-      "explanation": "Matched 0 of 4 required skills (skill score: 0.0%). Semantic similarity: 54.53%. Missing required skills: docker, fastapi, postgresql, python.",
+      "explanation": "Matched 0 of 4 required skills (skill score: 0.0%). Semantic similarity: 54.53%. Weights: skills 60%, semantic 40%. Missing required skills: docker, fastapi, postgresql, python.",
       "engine_version": "hybrid-v1",
       "advisory_only": true
     }

@@ -78,7 +78,7 @@ def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> C
     )
 
 
-def calculate_match(request: MatchRequest) -> MatchResponse:
+def calculate_match(request: MatchRequest, *, semantic_percent: int = 40) -> MatchResponse:
     student = {normalize_skill(skill) for skill in request.student_skills}
     required = {normalize_skill(skill) for skill in request.required_skills}
     preferred = {normalize_skill(skill) for skill in request.preferred_skills}
@@ -108,15 +108,14 @@ def calculate_match(request: MatchRequest) -> MatchResponse:
             request.job_description,
         )
         semantic_score = round(similarity * 100, 2)
-        score = round(
-            min(100.0, max(0.0, 0.60 * skill_score + 0.40 * semantic_score)),
-            2,
-        )
+        skill_percent = 100 - semantic_percent
+        score = round((skill_percent * skill_score + semantic_percent * semantic_score) / 100, 2)
         engine_version = "hybrid-v1"
         explanation = (
             f"Matched {len(student & required)} of {len(required)} required skills "
             f"(skill score: {skill_score}%). "
             f"Semantic similarity: {semantic_score}%. "
+            f"Weights: skills {skill_percent}%, semantic {semantic_percent}%. "
             f"Missing required skills: {', '.join(missing) if missing else 'none'}."
         )
     else:

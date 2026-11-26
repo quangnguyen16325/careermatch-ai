@@ -136,7 +136,7 @@ def match(
     response: Response,
     correlation_header: CorrelationHeader = None,
 ) -> MatchResponse:
-    result = calculate_match(request)
+    result = calculate_match(request, semantic_percent=settings.match_semantic_percent)
     result.correlation_id = trace_response(response, correlation_header, request.correlation_id)
     return result
 
