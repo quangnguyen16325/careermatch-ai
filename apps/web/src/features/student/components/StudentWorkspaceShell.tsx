@@ -8,13 +8,16 @@ const sections = [
   ["recommendations", "Recommended jobs"],
   ["saved-jobs", "Saved jobs"],
   ["applications", "My applications"],
+  ["notifications", "Notifications"],
 ] as const;
 export function StudentWorkspaceShell({
   children,
   section = "profile",
+  notificationUnreadCount = 0,
 }: {
   children: ReactNode;
   section?: string;
+  notificationUnreadCount?: number;
 }) {
   return (
     <div className="cm-studio-bg min-h-screen text-[#17212c]">
@@ -54,9 +57,24 @@ export function StudentWorkspaceShell({
                 key={id}
                 href={`/student?section=${id}`}
                 aria-current={section === id ? "page" : undefined}
+                aria-label={
+                  id === "notifications" && notificationUnreadCount > 0
+                    ? `${label}, ${notificationUnreadCount} unread`
+                    : label
+                }
                 className={`inline-flex min-h-12 items-center rounded-xl px-4 text-sm font-semibold transition ${section === id ? "border border-[#bfe0d0] bg-[#e9f6ef] text-[#06573f] shadow-xs" : "text-slate-600 hover:bg-white/80 hover:text-[#17212c]"}`}
               >
                 {label}
+                {id === "notifications" && notificationUnreadCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-[#2563EB] px-1.5 py-0.5 text-xs font-bold leading-4 text-white"
+                  >
+                    {notificationUnreadCount > 99
+                      ? "99+"
+                      : notificationUnreadCount}
+                  </span>
+                )}
               </a>
             ))}
           </nav>
