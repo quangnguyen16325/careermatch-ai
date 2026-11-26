@@ -1,6 +1,7 @@
 from typing import Annotated
+from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI, Header, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -9,6 +10,7 @@ from .document_api import router as document_router
 from .embeddings import MOCK_EMBEDDING_MODEL, calculate_semantic_similarity, generate_embedding
 from .provider import GeminiProvider, ProviderFailure
 from .schemas import (
+    CorrelationId,
     CvAnalysisRequest,
     CvAnalysisResponse,
     EmbeddingRequest,
@@ -33,6 +35,15 @@ app = FastAPI(
 app.include_router(document_router)
 
 gemini_provider = GeminiProvider(settings)
+
+
+CorrelationHeader = Annotated[CorrelationId | None, Header(alias="X-Correlation-ID")]
+
+
+def trace_response(response: Response, header: str | None, body: str | None) -> str:
+    correlation_id = header or body or str(uuid4())
+    response.headers["X-Correlation-ID"] = correlation_id
+    return correlation_id
 
 
 def get_gemini_provider() -> GeminiProvider:
@@ -97,7 +108,9 @@ async def cv_analysis(
     request: CvAnalysisRequest,
     response: Response,
     provider: Annotated[GeminiProvider, Depends(get_gemini_provider)],
+    correlation_header: CorrelationHeader = None,
 ) -> CvAnalysisResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
     response.headers["Cache-Control"] = "no-store"
     if not request.text.strip():
         raise ProviderFailure("CV_TEXT_EMPTY", 422)
@@ -109,17 +122,23 @@ async def cv_analysis(
     if settings.llm_provider == "gemini":
         if not request.consent_to_external_processing:
             raise ProviderFailure("AI_CONSENT_REQUIRED", 403)
-        return await provider.analyze(request.text, request.correlation_id)
+        return await provider.analyze(request.text, correlation_id)
     if settings.llm_provider != "mock":
         raise ProviderFailure("AI_CONFIGURATION_ERROR")
-    return analyze_cv(request.text, "mock", request.correlation_id)
+    return analyze_cv(request.text, "mock", correlation_id)
 
 
 @app.post(
     "/v1/matches/calculate", response_model=MatchResponse, responses={422: {"model": ErrorResponse}}
 )
-def match(request: MatchRequest) -> MatchResponse:
-    return calculate_match(request)
+def match(
+    request: MatchRequest,
+    response: Response,
+    correlation_header: CorrelationHeader = None,
+) -> MatchResponse:
+    result = calculate_match(request)
+    result.correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    return result
 
 
 @app.post(
@@ -127,7 +146,11 @@ def match(request: MatchRequest) -> MatchResponse:
     response_model=EmbeddingResponse,
     responses={422: {"model": ErrorResponse}},
 )
-def create_embedding(request: EmbeddingRequest) -> EmbeddingResponse:
+def create_embedding(
+    request: EmbeddingRequest,
+    response: Response,
+    correlation_header: CorrelationHeader = None,
+) -> EmbeddingResponse:
     vector = generate_embedding(
         text=request.text,
         dimensions=request.dimensions,
@@ -137,7 +160,7 @@ def create_embedding(request: EmbeddingRequest) -> EmbeddingResponse:
         vector=vector,
         dimensions=len(vector),
         model=MOCK_EMBEDDING_MODEL,
-        correlation_id=request.correlation_id,
+        correlation_id=trace_response(response, correlation_header, request.correlation_id),
     )
 
 
@@ -148,9 +171,11 @@ def create_embedding(request: EmbeddingRequest) -> EmbeddingResponse:
 )
 def compute_semantic_similarity(
     request: SemanticSimilarityRequest,
+    response: Response,
+    correlation_header: CorrelationHeader = None,
 ) -> SemanticSimilarityResponse:
     similarity = calculate_semantic_similarity(request.text_a, request.text_b)
     return SemanticSimilarityResponse(
         similarity=similarity,
-        correlation_id=request.correlation_id,
+        correlation_id=trace_response(response, correlation_header, request.correlation_id),
     )
