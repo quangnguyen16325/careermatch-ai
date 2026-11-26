@@ -28,7 +28,7 @@ For the local demo, view the email in Mailpit (`http://mail.careermatch.test:808
 
 ## Manage your profile
 
-**My profile** loads your actual account profile. Edit name, headline, location, biography and career goal, then **Save profile**. These fields persist across reloads; confirmed skills are shown separately. A version conflict preserves your unsaved form and offers **Reload saved profile** with an explicit discard confirmation. Editing education, projects, confirmed skills and graduation year is outside this screen's current scope; those existing APIs are still available for later UI work.
+**My profile** loads your actual account profile. Edit your name, headline, location, biography, career goal and graduation year. Add, edit or remove education, work experience and projects; all profile details are saved together and persist across reloads. Required fields and date ranges are validated before saving, with API validation and version-conflict errors shown without discarding your draft. Use **Reload saved profile** only when you want to reload the latest saved details. The profile API currently supports project name, description and URL; it has no separate technologies field. Manage confirmed skills in the separate **Skill editor**, where changes have their own version-aware save.
 
 ## Manage and analyze CVs
 
@@ -43,9 +43,9 @@ The synthetic parser fixture `apps/api/test/fixtures/analysis-readable.pdf` can 
 
 ## Explore jobs
 
-Choose **Find jobs** in Student navigation or **Browse jobs** on the homepage. Search title/company/description, filter location/work mode and use pagination. **View job** loads current published-job details and required skills from the API. Empty/error states offer clear filters or retry.
+Choose **Find jobs** in Student navigation or **Browse jobs** on the homepage. Search title/company/description, filter location, work mode, career category and required skills, and use pagination. **View job** loads current published-job details and required skills from the API. Empty/error states offer clear filters or retry. Students can save published jobs from discovery and manage or remove them in **Saved jobs**; the list is owned by the signed-in Student and reflects server responses.
 
-Saved jobs, applying/withdrawing, personalized recommendations, interviews and the Student notification inbox are separate unfinished frontend tasks. This release does not claim those screens or live Gemini quality are complete. Employer/Admin retain their existing workflows and [documented preview boundaries](admin-user-manual.md).
+Applying/withdrawing, personalized recommendations, interviews and the Student notification inbox are separate workflows. This release does not claim live Gemini quality. Employer/Admin retain their existing workflows and [documented preview boundaries](admin-user-manual.md).
 
 ## Verification
 
