@@ -47,25 +47,32 @@ def extract_text_from_docx(content: bytes, max_paragraphs: int = 500) -> str:
     """Paragraph/table extraction after ZIP safety checks in document_worker."""
     try:
         document = docx.Document(io.BytesIO(content))
-        if len(document.paragraphs) > max_paragraphs:
-            raise FileParseError("Paragraph limit", "CV_DOCUMENT_LIMIT_EXCEEDED")
-        lines = [
-            paragraph.text.strip() for paragraph in document.paragraphs if paragraph.text.strip()
-        ]
-        rows = 0
-        for table in document.tables:
-            for row in table.rows:
-                rows += 1
-                if rows > 500 or len(row.cells) > 30:
-                    raise FileParseError("Table limit", "CV_DOCUMENT_LIMIT_EXCEEDED")
-                lines.append(
-                    " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
-                )
-                if sum(map(len, lines)) > 100_000:
+        paragraphs = rows = length = 0
+        lines = []
+
+        def append_line(value: str) -> None:
+            nonlocal length
+            if value:
+                length += len(value) + bool(lines)
+                if length > 100_000:
                     raise FileParseError("Text limit", "CV_TEXT_TOO_LONG")
-        text = "\n".join(lines).strip()
-        if len(text) > 100_000:
-            raise FileParseError("Text limit", "CV_TEXT_TOO_LONG")
+                lines.append(value)
+
+        for block in document.iter_inner_content():
+            if isinstance(block, docx.text.paragraph.Paragraph):
+                paragraphs += 1
+                if paragraphs > max_paragraphs:
+                    raise FileParseError("Paragraph limit", "CV_DOCUMENT_LIMIT_EXCEEDED")
+                append_line(block.text.strip())
+                continue
+            for row in block.rows:
+                rows += 1
+                cells = row.cells
+                if rows > 500 or len(cells) > 30:
+                    raise FileParseError("Table limit", "CV_DOCUMENT_LIMIT_EXCEEDED")
+                values = [cell.text.strip() for cell in cells]
+                append_line(" | ".join(value for value in values if value))
+        text = "\n".join(lines)
         if not text:
             raise FileParseError("No readable DOCX text")
         return text
