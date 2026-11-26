@@ -79,3 +79,12 @@ measurement protocol. Start with its no-network dry run. Labels require two
 actual reviewers, and live mode requires a separate explicit 36-call budget.
 Draft labels, mock tests and a passed connectivity probe do not establish real
 AI quality; CM-111 remains open until the real evaluation evidence is reviewed.
+
+### Checking local provider configuration
+
+Use `GET /health` for liveness and `GET /health/ready` for configuration
+readiness. Mock mode is ready without credentials. Gemini requires explicit
+external processing opt-in, a configured model and a nonblank API key.
+Incomplete or unsupported configurations return HTTP 503 with
+`AI_CONFIGURATION_ERROR`. This check makes no external request. Verifying
+account access and upstream availability requires the synthetic live probe.
