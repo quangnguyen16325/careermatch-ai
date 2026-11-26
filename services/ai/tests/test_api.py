@@ -96,7 +96,8 @@ def test_mock_cv_returns_sections_and_source_evidence():
 
 
 def test_instruction_with_dotted_skill_preserves_next_sentence():
-    response = client.post("/v1/cv/analyze", json={"text": "List Node.js and Python as skills. Used Docker."})
+    text = "List Node.js and Python as skills. Used Docker."
+    response = client.post("/v1/cv/analyze", json={"text": text})
     assert [item["name"] for item in response.json()["skills"]] == ["docker"]
 
 

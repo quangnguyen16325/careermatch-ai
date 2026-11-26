@@ -138,7 +138,7 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  await page.getByLabel("Date and time (local)",{exact:true}).fill(local);await page.getByLabel("Duration (minutes)",{exact:true}).fill("45");await page.getByLabel("Location (optional)",{exact:true}).fill("Synthetic test meeting room");
  const studentPage=await page.context().newPage();const studentInboxToken=await login(studentPage,"student");const unreadBefore=(await api(studentPage,studentInboxToken,"/notifications/unread-count")).body.unreadCount as number;
  await studentPage.goto("/student?section=notifications");await expect(studentPage.getByRole("heading",{name:"Notifications",exact:true})).toBeVisible();await expect(studentPage.getByText("Live updates connected",{exact:true})).toBeVisible({timeout:15000});
- const invitationPromise=page.waitForResponse(r=>r.url().endsWith(`/applications/${appId}/interviews`)&&r.request().method()==="POST");await page.getByRole("button",{name:"Send invitation",exact:true}).click();const invitation=await invitationPromise;expect(invitation.status()).toBe(201);const interview=await invitation.json() as {id:string};
+ const invitationPromise=page.waitForResponse(r=>r.url().endsWith(`/applications/${appId}/interviews`)&&r.request().method()==="POST");await page.getByRole("button",{name:"Send invitation",exact:true}).click();const invitation=await invitationPromise;expect(invitation.status()).toBe(201);
  const notificationCard=studentPage.getByRole("article").filter({hasText:title+" updated"}).filter({hasText:/Interview invitation/i});await expect(notificationCard).toHaveCount(1);
  await expect(studentPage.getByRole("link",{name:`Notifications, ${unreadBefore+1} unread`,exact:true})).toBeVisible({timeout:15000});
  const notificationList=await api(studentPage,studentInboxToken,"/notifications?page=1&limit=20");const invitationNotification=notificationList.body.items.find((item:{data?:{applicationId?:string}})=>item.data?.applicationId===appId) as {id:string};
@@ -147,12 +147,20 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  await expect(studentPage.getByRole("link",{name:unreadBefore>0?`Notifications, ${unreadBefore} unread`:"Notifications",exact:true})).toBeVisible({timeout:15000});
  await studentPage.close();
  await login(page,"student");await page.goto("/student?section=applications");
- await expect(page.getByText("Interview invitation",{exact:true}).first()).toBeVisible();
- await page.getByRole("button",{name:"Accept invitation",exact:true}).click();
+ const tracked = page.getByRole("article").filter({has:page.getByRole("heading",{name:title+" updated",exact:true})});
+ const historyButton = tracked.getByRole("button",{name:/Status history/});
+ if(await historyButton.getAttribute("aria-expanded") !== "true") await historyButton.click();
+ await expect(tracked.getByRole("list",{name:"Application status timeline"}).getByText("Shortlisted",{exact:true})).toBeVisible();
+ await tracked.getByRole("button",{name:"Accept invitation",exact:true}).click();
  await expect(page.getByText("Interview invitation accepted.",{exact:true}).first()).toBeVisible();
  const declinedInvitation=await api(page,employerToken,`/applications/${appId}/interviews`,"POST",{scheduledAt:new Date(Date.now()+3*86400000).toISOString(),durationMin:30,location:"Synthetic follow-up interview room"});expect(declinedInvitation.status).toBe(201);const declinedInterviewId=declinedInvitation.body.id as string;
  expect((await api(page,otherStudentToken,`/interviews/${declinedInterviewId}/decline`,"POST",{reason:"Not my invitation"})).status).toBe(403);
- const declineResponse=await api(page,studentToken,`/interviews/${declinedInterviewId}/decline`,"POST",{reason:"Schedule conflict"});expect(declineResponse.status).toBe(200);expect(declineResponse.body.status).toBe("DECLINED");
+ await page.reload();
+ await tracked.getByRole("button",{name:"Decline invitation",exact:true}).click();
+ const declineDialog=page.getByRole("alertdialog");
+ await declineDialog.getByLabel("Reason (optional)").fill("Schedule conflict");
+ await declineDialog.getByRole("button",{name:"Confirm decline"}).click();
+ await expect(tracked.getByText("Interview invitation declined.",{exact:true}).first()).toBeVisible();
  expect((await api(page,studentToken,`/interviews/${declinedInterviewId}/decline`,"POST",{reason:"Duplicate response"})).status).toBe(400);
 
  await login(page,"employer");await page.goto("/interviews");
