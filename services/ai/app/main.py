@@ -17,6 +17,7 @@ from .schemas import (
     HealthResponse,
     MatchRequest,
     MatchResponse,
+    ReadinessResponse,
     SemanticSimilarityRequest,
     SemanticSimilarityResponse,
 )
@@ -74,6 +75,17 @@ def health() -> HealthResponse:
         version=settings.app_version,
         provider=settings.llm_provider,
     )
+
+
+@app.get(
+    "/health/ready", response_model=ReadinessResponse, responses={503: {"model": ErrorResponse}}
+)
+def readiness() -> ReadinessResponse:
+    if settings.llm_provider != "mock" and not (
+        settings.llm_provider == "gemini" and settings.gemini_configured()
+    ):
+        raise ProviderFailure("AI_CONFIGURATION_ERROR", 503)
+    return ReadinessResponse(**health().model_dump())
 
 
 @app.post(
