@@ -15,7 +15,9 @@ Updated 2026-11-25 for the embeddings PR review.
   n-gram implementation, learned model or vector database in this PR.
 - `MATCH_SEMANTIC_PERCENT` accepts an integer from 0 to 100 (default 40).
   Skill coverage receives the remaining percentage. The hybrid explanation
-  records both weights so clients can reproduce the composite score.
+  records both weights so clients can reproduce the composite score. The default
+  engine identifier is `hybrid-v1`. Custom percentages use `hybrid-v1-s<N>`
+  so consumers can distinguish scoring configurations.
 - Hybrid matching is opt-in; existing callers keep rule-based matching. The
   backend remains the system of record. An end-to-end backend/UI switch to
   hybrid ranking is separate work and is not completed by these endpoints.
