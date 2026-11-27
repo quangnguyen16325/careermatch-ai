@@ -2,12 +2,12 @@
 
 import argparse
 import asyncio
-import json
 from datetime import UTC, datetime
 from pathlib import Path
 
 from app.config import Settings
 from app.provider import GeminiProvider, ProviderFailure
+from scripts.evidence_report import save
 
 
 def main():
@@ -24,14 +24,12 @@ def main():
     args = parser.parse_args()
     if not args.allow_live:
         parser.error("Pass --allow-live only after reviewing the provider/model and quota")
-    if not args.env_file.is_file():
-        parser.error("The private env file must exist")
-
-    def save(report):
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + "\n")
+    if args.output.resolve() == args.env_file.resolve():
+        parser.error("Choose an output file distinct from the provider configuration")
 
     try:
+        if not args.env_file.is_file():
+            raise ValueError("Missing provider configuration")
         settings = Settings(_env_file=args.env_file.resolve())
         if settings.llm_provider != "gemini":
             raise ValueError("Select the explicit gemini provider")
@@ -52,11 +50,12 @@ def main():
             "validatedSkills": len(result.skills),
             "scope": "one synthetic live call; no quality or pipeline persistence claim",
         }
-        save(report)
+        save(args.output, report)
         print("PASS: one validated real-provider response. Report contains metadata only.")
         return 0
     except ProviderFailure as error:
         save(
+            args.output,
             {
                 "passed": False,
                 "executedAt": datetime.now(UTC).isoformat(),
@@ -69,6 +68,7 @@ def main():
     except (OSError, ValueError):
         try:
             save(
+                args.output,
                 {
                     "passed": False,
                     "executedAt": datetime.now(UTC).isoformat(),
