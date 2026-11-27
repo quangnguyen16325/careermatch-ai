@@ -5,9 +5,7 @@ import asyncio
 import hashlib
 import json
 import math
-import os
 import subprocess
-import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,6 +23,7 @@ from app.provider import (
     normalized,
 )
 from app.schemas import CvAnalysisResponse
+from scripts.evidence_report import save
 
 CORPUS = Path(__file__).resolve().parents[1] / "evaluation/extraction-v1.json"
 TARGETS = {"precision": 0.85, "recall": 0.80, "f1": 0.82}
@@ -274,23 +273,6 @@ async def evaluate(provider, corpus, digest, *, execution="offline_test"):
         and all(all(s[key] >= value for key, value in TARGETS.items()) for s in summaries)
     )
     return report
-
-
-def save(path, report):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # Replace stale success only with a complete report; temp file is owner-only.
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
-        tmp = Path(stream.name)
-        try:
-            json.dump(report, stream, indent=2)
-            stream.write("\n")
-        except BaseException:
-            tmp.unlink(missing_ok=True)
-            raise
-    try:
-        os.replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
 
 
 def main(argv=None):
