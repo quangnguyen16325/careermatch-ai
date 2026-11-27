@@ -62,11 +62,10 @@ describe('JobRecommendationsService', () => {
   it('ranks unique published jobs by score and assigns stable page ranks', async () => {
     const older = makeJob('job-older', new Date('2026-01-01T00:00:00Z'));
     const newer = makeJob('job-newer', new Date('2026-02-01T00:00:00Z'));
-    const draft = {
-      ...makeJob('job-draft', new Date()),
-      status: JobStatus.DRAFT,
-    };
-    db.client.job.findMany.mockResolvedValue([older, newer, older, draft]);
+    const ineligible = [
+      JobStatus.DRAFT, JobStatus.PENDING_APPROVAL, JobStatus.REJECTED, JobStatus.CLOSED,
+    ].map(status => ({ ...makeJob('job-' + status, new Date()), status }));
+    db.client.job.findMany.mockResolvedValue([older, newer, older, ...ineligible]);
     ai.calculateMatch.mockImplementation(({ jobId }: { jobId: string }) =>
       Promise.resolve({
         score: jobId === 'job-newer' ? 90 : 60,
