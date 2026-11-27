@@ -181,7 +181,15 @@ try {
   const owned = await http(owner, '/' + cv.id + '/analyses/' + queued.id);
   assert.equal(owned.status, 200);
   assert.equal(owned.headers.get('cache-control'), 'no-store');
-  assert.ok(owned.body.catalogSkills.some((item) => item.skillId === skill.id));
+  const proposed = owned.body.catalogSkills.find((item) => item.skillId === skill.id);
+  const extracted = owned.body.result.skills.find((item) => item.name === 'python');
+  assert.ok(proposed && extracted);
+  assert.equal(proposed.evidence, extracted.evidence);
+  assert.equal(proposed.confidence, extracted.confidence);
+  assert.deepEqual(owned.body.result, completed.summary);
+  for (const key of ['provider', 'model', 'modelVersion', 'parserVersion', 'promptVersion']) {
+    assert.equal(owned.body[key], completed[key]);
+  }
   assert.equal(
     (await http(other, '/' + cv.id + '/analyses/' + queued.id)).status,
     404,
