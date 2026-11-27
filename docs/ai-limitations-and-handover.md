@@ -1,6 +1,6 @@
 # AI limitations and engineering handover
 
-Updated 2026-11-25 for the embeddings PR review.
+Updated 2026-11-27.
 
 ## Actual provider boundaries
 
@@ -11,8 +11,8 @@ Updated 2026-11-25 for the embeddings PR review.
   `mock-embedding-v1`. Changing the CV provider does not change embeddings.
   Unsupported embedding model names return 422.
 - Embeddings use position-weighted SHA-256 token hashing and L2 normalization,
-  **384 dimensions by default** (request range 16–3072). There is no character
-  n-gram implementation, learned model or vector database in this PR.
+  **384 dimensions by default** (request range 16–3072). Similarity responses
+  identify the embedding model and dimension count alongside the cosine engine version.
 - `MATCH_SEMANTIC_PERCENT` accepts an integer from 0 to 100 (default 40).
   Skill coverage receives the remaining percentage. The hybrid explanation
   records both weights so clients can reproduce the composite score. The default
@@ -31,7 +31,10 @@ existing zero-score rule. Responses do not make hiring decisions.
 
 Mock extraction uses `KNOWN_SKILLS` and a curated alias list. NodeJS, Postgres,
 psql, ReactJS, React.js and RESTful APIs resolve to canonical skill names.
-The first matching source spelling supplies the evidence excerpt. It does not prove real-provider
+Gemini uses the same aliases after validating each evidence excerpt against the
+source and contact-minimized text. The first grounded alias supplies the returned
+evidence and confidence. Custom skills keep their normalized names.
+Mock extraction uses the first matching source spelling for its evidence. It does not prove real-provider
 quality, resist all prompt attacks, normalize every Unicode obfuscation, or
 understand negation/context. PDF/DOCX parsing lacks OCR and can interleave text
 in multi-column CVs. Resource and error behavior are defined by the parser and
