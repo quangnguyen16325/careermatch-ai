@@ -8,6 +8,7 @@ from .schemas import (
     MatchResponse,
     SkillEvidence,
 )
+from .skill_names import SKILL_ALIASES, normalize_skill
 
 KNOWN_SKILLS = {
     "docker",
@@ -23,15 +24,6 @@ KNOWN_SKILLS = {
     "rest api",
     "typescript",
 }
-
-
-SKILL_ALIASES = {
-    "node.js": ("nodejs",),
-    "postgresql": ("postgres", "psql"),
-    "react": ("react.js", "reactjs"),
-    "rest api": ("rest apis", "restful api", "restful apis"),
-}
-CANONICAL_NAMES = {alias: name for name, aliases in SKILL_ALIASES.items() for alias in aliases}
 
 
 def source_pattern(term: str) -> str:
@@ -52,11 +44,6 @@ OUTPUT_DIRECTIVE = re.compile(
     r"(?:output|return|list)\b(?=(?:[^.!?\n]|\.(?=\w))*\bas skills\b))(?:[^.!?\n]|\.(?=\w))*",
     re.IGNORECASE,
 )
-
-
-def normalize_skill(skill: str) -> str:
-    label = re.sub(r"\s+", " ", skill.strip().lower())
-    return CANONICAL_NAMES.get(label, label)
 
 
 def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> CvAnalysisResponse:
