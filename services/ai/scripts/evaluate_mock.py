@@ -29,9 +29,11 @@ def evaluate() -> dict:
               "expected_skills": p["expected_skills"]} for p in personas]
     cases += edge["incomplete_profiles"] + edge["adversarial_cases"]
     results = []
+    extracted_by_case = {}
     totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
     for case in cases:
         predicted = {s.name for s in analyze_cv(case["text"], provider="mock").skills}
+        extracted_by_case[case["id"]] = sorted(predicted)
         counts = extraction_counts(set(case["expected_skills"]), predicted)
         for key, value in counts.items():
             totals[key] += value
@@ -44,7 +46,7 @@ def evaluate() -> dict:
     matches = []
     for p in personas:
         result = calculate_match(MatchRequest(
-            student_skills=p["expected_skills"], required_skills=p["required_skills"],
+            student_skills=extracted_by_case[p["id"]], required_skills=p["required_skills"],
             preferred_skills=p["preferred_skills"], include_semantic=True,
             student_experience=p["student_experience"], job_description=p["job_description"],
         ))
@@ -52,6 +54,7 @@ def evaluate() -> dict:
     return {
         "scope": "Synthetic mock regression only; not live AI quality or hiring suitability",
         "provider": "mock", "extraction_model": "mock-keyword",
+        "matching_input": "skills extracted from each synthetic CV",
         "embedding_model": "mock-embedding-v1", "averaging": "micro",
         "fixtures_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in raw.items()},
         "sample_count": len(cases), "counts": totals,

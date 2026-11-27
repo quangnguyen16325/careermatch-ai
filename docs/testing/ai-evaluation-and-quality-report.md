@@ -32,7 +32,7 @@ real Gemini quality is inferred.
 
 ## Reproduced matching results
 
-Matching uses fixture-labeled skills, not a live model's extracted skills:
+Each persona's mock-extracted CV skills feed the matching calculation. The fixtures supply the job requirements and the texts used for semantic similarity.
 
 - Alex Nguyen: skill score 94.00, hashed-text similarity 70.92, composite 84.77.
 - Bao Le: skill score 24.50, hashed-text similarity 61.08, composite 39.13.
