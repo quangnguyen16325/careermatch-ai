@@ -104,6 +104,11 @@ jobs:
           name: private-access-evidence
           path: artifacts/private-access-results.json
           if-no-files-found: error
+      - name: Verify CV and JD cosine scores in pgvector
+        shell: bash
+        run: |
+          (cd services/ai && python3 -m scripts.check_pgvector) > "$RUNNER_TEMP/cv-jd-parity.sql"
+          docker compose exec -T postgres psql -X -U careermatch -d careermatch < "$RUNNER_TEMP/cv-jd-parity.sql"
       - name: Verify database extensions and migration
         run: |
           docker compose exec -T postgres psql -U careermatch -d careermatch -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname IN ('vector','pgcrypto');"
