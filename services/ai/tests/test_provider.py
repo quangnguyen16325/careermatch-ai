@@ -472,3 +472,42 @@ def test_ungrounded_duplicate_alias_still_invalidates_response():
     ))
     with pytest.raises(ProviderFailure, match="AI_INVALID_RESPONSE"):
         run(provider, "NodeJS")
+
+
+def test_live_probe_disables_retries_even_when_service_enables_them(tmp_path, monkeypatch):
+    import sys
+
+    from scripts import check_live_provider as probe
+
+    env = tmp_path / "probe.env"
+    env.write_text("LLM_PROVIDER=gemini\nLLM_MAX_RETRIES=1\n")
+    output = tmp_path / "report.json"
+    seen = []
+
+    class FakeProvider:
+        def __init__(self, settings):
+            seen.append(settings.llm_max_retries)
+
+        async def analyze(self, *_):
+            raise ProviderFailure("AI_UNAVAILABLE")
+
+    monkeypatch.setattr(probe, "GeminiProvider", FakeProvider)
+    monkeypatch.setattr(sys, "argv", ["probe", "--env-file", str(env), "--allow-live",
+                                      "--output", str(output)])
+    assert probe.main() == 1
+    assert seen == [0]
+    assert json.loads(output.read_text())["errorCode"] == "AI_UNAVAILABLE"
+    assert output.stat().st_mode & 0o077 == 0
+
+
+def test_missing_live_configuration_replaces_stale_success(tmp_path, monkeypatch):
+    import sys
+
+    from scripts.check_live_provider import main
+
+    output = tmp_path / "result.json"
+    output.write_text('{"passed":true}')
+    monkeypatch.setattr(sys, "argv", ["probe", "--env-file", str(tmp_path / "missing"),
+                                      "--allow-live", "--output", str(output)])
+    assert main() == 1
+    assert json.loads(output.read_text())["passed"] is False
