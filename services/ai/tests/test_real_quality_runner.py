@@ -110,7 +110,12 @@ def test_first_failure_stops_paid_attempts_and_keeps_missing_cases_in_denominato
     assert provider.calls == report["attempted_calls"] == 2
     assert not report["completed"] and not report["quality_passed"]
     assert report["results"][1]["error_code"] == "AI_RATE_LIMITED"
-    assert report["summary"]["pooled"]["failures"] == 35
+    pooled = report["summary"]["pooled"]
+    assert pooled["failures"] == 35
+    assert (pooled["attempted"], pooled["failed_calls"], pooled["not_run"]) == (2, 1, 34)
+    skipped_run = report["summary"]["by_run"]["2"]
+    assert skipped_run["attempted"] == skipped_run["failed_calls"] == 0
+    assert skipped_run["not_run"] == 12 and skipped_run["p95_ms"] is None
     assert report["summary"]["pooled"]["fn"] > 0
     assert len(report["results"]) == 36
 
