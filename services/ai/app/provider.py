@@ -182,16 +182,16 @@ class GeminiProvider:
             canonical_names = set()
             skills = []
             for skill in extracted.skills:
-                name = normalized(skill.name)
+                raw_label = normalized(skill.name)
                 evidence = normalized(skill.evidence)
                 if (
-                    name in seen
+                    raw_label in seen
                     or evidence not in normalized_source
                     or evidence not in normalized_minimized
                 ):
                     raise ValueError("Duplicate skill or unsupported evidence")
-                seen.add(name)
-                name = normalize_skill(name)
+                seen.add(raw_label)
+                name = normalize_skill(skill.name)
                 if name in canonical_names:
                     continue
                 canonical_names.add(name)
