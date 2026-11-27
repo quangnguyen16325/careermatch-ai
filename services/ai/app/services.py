@@ -66,9 +66,9 @@ def analyze_cv(text: str, provider: str, correlation_id: str | None = None) -> C
 
 
 def calculate_match(request: MatchRequest, *, semantic_percent: int = 40) -> MatchResponse:
-    student = {normalize_skill(skill) for skill in request.student_skills}
-    required = {normalize_skill(skill) for skill in request.required_skills}
-    preferred = {normalize_skill(skill) for skill in request.preferred_skills}
+    student = {normalize_skill(skill) for skill in request.student_skills if skill.strip()}
+    required = {normalize_skill(skill) for skill in request.required_skills if skill.strip()}
+    preferred = {normalize_skill(skill) for skill in request.preferred_skills if skill.strip()}
     matched = sorted(student & (required | preferred))
     missing = sorted(required - student)
 
