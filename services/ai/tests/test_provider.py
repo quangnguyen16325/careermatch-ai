@@ -447,8 +447,9 @@ def test_recorded_provider_outcomes_through_cv_api(monkeypatch):
 
 
 def test_gemini_preserves_first_grounded_alias_and_custom_skills():
-    source = "Used psql and Postgres alongside Rust."
-    pairs = [("PSQL", "psql", 0.8), ("Postgres", "Postgres", 1), ("Rust", "Rust", 0.9)]
+    source = "Used psql and Postgres alongside Rust and Straße."
+    pairs = [("PSQL", "psql", 0.8), ("Postgres", "Postgres", 1), ("Rust", "Rust", 0.9),
+             ("Straße", "Straße", 0.9)]
     output = extraction(skills=[
         {"name": name, "evidence": evidence, "confidence": score} for name, evidence, score in pairs
     ])
@@ -457,7 +458,7 @@ def test_gemini_preserves_first_grounded_alias_and_custom_skills():
     ))
     result = run(provider, source)
     assert [(s.name, s.evidence) for s in result.skills] == [
-        ("postgresql", "psql"), ("rust", "Rust"),
+        ("postgresql", "psql"), ("rust", "Rust"), ("straße", "Straße"),
     ]
     assert result.skills[0].confidence == 0.8
 
