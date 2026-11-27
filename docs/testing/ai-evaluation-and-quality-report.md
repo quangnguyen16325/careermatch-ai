@@ -65,3 +65,26 @@ versioned, consented or synthetic held-out CVs with human-reviewed labels.
 Record actual model/prompt identity, outputs, failures, latency and computed
 precision/recall/F1. Real AI evaluation task CM-111 remains open until that
 separate evidence exists. Passing automated regression tests is insufficient.
+
+### PostgreSQL vector comparison
+
+The Docker smoke job compares the 384-dimensional mock vectors for two synthetic
+CVs and two job descriptions using pgvector's cosine distance operator. It checks
+the first-ranked job for each CV and all four scores. Convert distance to the AI
+service score with `1 - distance / 2`. The comparison allows 0.000051 for
+four-decimal score rounding and vector storage precision. The fixture transaction
+rolls back after both rankings have been checked.
+
+To run against the project's local Compose database from the repository root:
+
+```sh
+(cd services/ai && python3 -m scripts.check_pgvector) > /tmp/cm-fixture-parity.sql &&
+  docker compose exec -T postgres psql -X -U careermatch -d careermatch < /tmp/cm-fixture-parity.sql
+```
+
+### Interpreting interrupted provider evaluations
+
+Each summary reports attempted calls, calls that failed and planned cases skipped
+after a failure. The existing `failures` total includes both failed and skipped
+cases. Expected labels for both groups still count as missed, while latency
+percentiles use attempted calls only.
