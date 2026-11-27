@@ -444,3 +444,28 @@ def test_recorded_provider_outcomes_through_cv_api(monkeypatch):
                 assert SOURCE not in response.text
             else:
                 assert [skill["name"] for skill in data["skills"]] == outcome["skills"]
+
+
+def test_gemini_preserves_first_grounded_alias_and_custom_skills():
+    source = "Used psql and Postgres alongside Rust."
+    pairs = [("PSQL", "psql"), ("Postgres", "Postgres"), ("Rust", "Rust")]
+    output = extraction(skills=[
+        {"name": name, "evidence": evidence, "confidence": 0.8} for name, evidence in pairs
+    ])
+    provider = GeminiProvider(config(), httpx.MockTransport(
+        lambda _: httpx.Response(200, json=envelope(output))
+    ))
+    result = run(provider, source)
+    assert [(s.name, s.evidence) for s in result.skills] == [("postgresql", "psql"), ("rust", "Rust")]
+
+
+def test_ungrounded_duplicate_alias_still_invalidates_response():
+    output = extraction(skills=[
+        {"name": "NodeJS", "evidence": "NodeJS", "confidence": 1},
+        {"name": "Node.js", "evidence": "invented project", "confidence": 1},
+    ])
+    provider = GeminiProvider(config(), httpx.MockTransport(
+        lambda _: httpx.Response(200, json=envelope(output))
+    ))
+    with pytest.raises(ProviderFailure, match="AI_INVALID_RESPONSE"):
+        run(provider, "NodeJS")
