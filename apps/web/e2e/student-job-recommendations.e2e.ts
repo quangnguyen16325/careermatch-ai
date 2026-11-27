@@ -54,11 +54,11 @@ function result(
   };
 }
 
-async function loginStudent(page: Page) {
+async function loginStudent(page: Page, email = "student.alex@careermatch.local") {
   await page.goto("/student?auth=login");
   await page
     .locator('input[type="email"]')
-    .fill("student.alex@careermatch.local");
+    .fill(email);
   await page
     .locator('input[autocomplete="current-password"]')
     .fill("Password123!");
@@ -206,4 +206,22 @@ test("Student sees loading and can retry a recommendation API failure", async ({
     }),
   ).toBeVisible();
   expect(attempts).toBe(2);
+});
+
+
+test("Seeded Student receives live skill gaps for published jobs", async ({ page }) => {
+  await loginStudent(page, "student.baole@careermatch.local");
+  await page.goto("/student?section=recommendations");
+  const card = (name: string) => page.getByRole("article").filter({
+    has: page.getByRole("heading", { name, exact: true }),
+  });
+  const fullstack = card("Full-stack Web Developer Trainee");
+  await expect(fullstack.getByLabel("Advisory match score 92%")).toBeVisible();
+  await expect(fullstack.getByText("No required skill gaps were reported.")).toBeVisible();
+  const backend = card("Backend Developer Intern");
+  await expect(backend.getByLabel("Advisory match score 45%")).toBeVisible();
+  await expect(backend.getByText("postgresql", { exact: true })).toBeVisible();
+  await expect(backend.getByText(/Matched 3 of 6 required skills/)).toBeVisible();
+  await expect(card("AI Engineering Intern")).toHaveCount(0);
+  await expect(card("Junior Cloud Infrastructure Associate")).toHaveCount(0);
 });
