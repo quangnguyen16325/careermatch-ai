@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .config import Settings
 from .schemas import CvAnalysisResponse, SkillEvidence
+from .skill_names import normalize_skill
 
 PROMPT_VERSION = "cv-evidence-v1"
 PROVIDER_HOST = "https://generativelanguage.googleapis.com"
@@ -178,6 +179,7 @@ class GeminiProvider:
             normalized_source = normalized(source)
             normalized_minimized = normalized(minimized)
             seen = set()
+            canonical_names = set()
             skills = []
             for skill in extracted.skills:
                 name = normalized(skill.name)
@@ -189,6 +191,10 @@ class GeminiProvider:
                 ):
                     raise ValueError("Duplicate skill or unsupported evidence")
                 seen.add(name)
+                name = normalize_skill(name)
+                if name in canonical_names:
+                    continue
+                canonical_names.add(name)
                 skills.append(
                     SkillEvidence(name=name, confidence=skill.confidence, evidence=skill.evidence)
                 )
