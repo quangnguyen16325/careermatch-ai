@@ -448,15 +448,18 @@ def test_recorded_provider_outcomes_through_cv_api(monkeypatch):
 
 def test_gemini_preserves_first_grounded_alias_and_custom_skills():
     source = "Used psql and Postgres alongside Rust."
-    pairs = [("PSQL", "psql"), ("Postgres", "Postgres"), ("Rust", "Rust")]
+    pairs = [("PSQL", "psql", 0.8), ("Postgres", "Postgres", 1), ("Rust", "Rust", 0.9)]
     output = extraction(skills=[
-        {"name": name, "evidence": evidence, "confidence": 0.8} for name, evidence in pairs
+        {"name": name, "evidence": evidence, "confidence": score} for name, evidence, score in pairs
     ])
     provider = GeminiProvider(config(), httpx.MockTransport(
         lambda _: httpx.Response(200, json=envelope(output))
     ))
     result = run(provider, source)
-    assert [(s.name, s.evidence) for s in result.skills] == [("postgresql", "psql"), ("rust", "Rust")]
+    assert [(s.name, s.evidence) for s in result.skills] == [
+        ("postgresql", "psql"), ("rust", "Rust"),
+    ]
+    assert result.skills[0].confidence == 0.8
 
 
 def test_ungrounded_duplicate_alias_still_invalidates_response():
