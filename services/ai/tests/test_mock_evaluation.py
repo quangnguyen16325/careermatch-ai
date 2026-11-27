@@ -16,3 +16,18 @@ def test_checked_in_evidence_is_reproducible_from_versioned_fixtures():
     assert actual == json.loads(artifact.read_text())
     assert actual["sample_count"] == len(actual["extraction_cases"]) == 10
     assert len(actual["matching_cases"]) == 3
+
+
+def test_extraction_regressions_reach_the_reported_match_scores(monkeypatch):
+    from scripts import evaluate_mock
+
+    analyze = evaluate_mock.analyze_cv
+
+    def without_skills(text, provider):
+        return analyze(text, provider).model_copy(update={"skills": []})
+
+    monkeypatch.setattr(evaluate_mock, "analyze_cv", without_skills)
+    report = evaluate_mock.evaluate()
+    assert report["counts"]["false_negative"] > 0
+    assert all(row["skill_score"] == 0 and not row["matched_skills"]
+               for row in report["matching_cases"])
