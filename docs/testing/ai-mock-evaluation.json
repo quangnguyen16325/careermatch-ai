@@ -2,6 +2,7 @@
   "scope": "Synthetic mock regression only; not live AI quality or hiring suitability",
   "provider": "mock",
   "extraction_model": "mock-keyword",
+  "matching_input": "skills extracted from each synthetic CV",
   "embedding_model": "mock-embedding-v1",
   "averaging": "micro",
   "fixtures_sha256": {
