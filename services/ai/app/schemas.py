@@ -216,7 +216,7 @@ class MatchResponse(BaseModel):
     )
     explanation: str = Field(..., description="Human-readable explanation of calculation")
     engine_version: str = Field(..., description="Version of the matching algorithm/engine")
-    advisory_only: bool = Field(
+    advisory_only: Literal[True] = Field(
         default=True,
         description="Always true; AI never makes final hiring decisions",
     )
