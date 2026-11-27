@@ -13,6 +13,8 @@ def generate_embedding(
     """Generate deterministic, L2-normalized embedding vector for input text."""
     if model != MOCK_EMBEDDING_MODEL:
         raise ValueError("Unsupported embedding model")
+    if type(dimensions) is not int or not 16 <= dimensions <= 3072:
+        raise ValueError("Embedding dimensions must be an integer from 16 to 3072")
     if not text.strip():
         return [0.0] * dimensions
 

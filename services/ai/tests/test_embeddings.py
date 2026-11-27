@@ -225,3 +225,10 @@ def test_similarity_reproduces_public_embedding_vectors(dimensions):
 def test_semantic_api_rejects_unknown_vector_spaces(invalid):
     response = client.post("/v1/matches/semantic", json={"text_a": "a", "text_b": "b", **invalid})
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("dimensions", [0, -1, 15, 3073, True, 24.5])
+@pytest.mark.parametrize("text", ["", "Python"])
+def test_direct_embedding_consumers_apply_the_http_dimension_bounds(text, dimensions):
+    with pytest.raises(ValueError, match="dimensions"):
+        generate_embedding(text, dimensions=dimensions)
