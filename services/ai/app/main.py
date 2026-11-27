@@ -174,8 +174,10 @@ def compute_semantic_similarity(
     response: Response,
     correlation_header: CorrelationHeader = None,
 ) -> SemanticSimilarityResponse:
-    similarity = calculate_semantic_similarity(request.text_a, request.text_b)
+    similarity = calculate_semantic_similarity(request.text_a, request.text_b, request.dimensions)
     return SemanticSimilarityResponse(
         similarity=similarity,
+        dimensions=request.dimensions,
+        model=MOCK_EMBEDDING_MODEL,
         correlation_id=trace_response(response, correlation_header, request.correlation_id),
     )

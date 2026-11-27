@@ -136,12 +136,7 @@ class MatchRequest(BaseModel):
     )
 
 
-class EmbeddingRequest(BaseModel):
-    text: str = Field(
-        min_length=1,
-        max_length=100_000,
-        description="Text content to compute vector embedding for",
-    )
+class EmbeddingOptions(BaseModel):
     model: Literal["mock-embedding-v1"] = Field(
         default="mock-embedding-v1",
         description="Embedding model name or engine version",
@@ -151,6 +146,14 @@ class EmbeddingRequest(BaseModel):
         ge=16,
         le=3072,
         description="Number of vector dimensions",
+    )
+
+
+class EmbeddingRequest(EmbeddingOptions):
+    text: str = Field(
+        min_length=1,
+        max_length=100_000,
+        description="Text content to compute vector embedding for",
     )
     correlation_id: CorrelationId | None = None
 
@@ -163,7 +166,7 @@ class EmbeddingResponse(BaseModel):
     correlation_id: str | None = None
 
 
-class SemanticSimilarityRequest(BaseModel):
+class SemanticSimilarityRequest(EmbeddingOptions):
     text_a: str = Field(
         min_length=1,
         max_length=100_000,
@@ -177,7 +180,7 @@ class SemanticSimilarityRequest(BaseModel):
     correlation_id: CorrelationId | None = None
 
 
-class SemanticSimilarityResponse(BaseModel):
+class SemanticSimilarityResponse(EmbeddingOptions):
     advisory_only: Literal[True] = True
     similarity: float = Field(
         ge=0.0,
