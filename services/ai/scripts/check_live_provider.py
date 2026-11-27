@@ -33,6 +33,7 @@ def main():
         settings = Settings(_env_file=args.env_file.resolve())
         if settings.llm_provider != "gemini":
             raise ValueError("Select the explicit gemini provider")
+        settings = settings.model_copy(update={"llm_max_retries": 0})
         # Fixed synthetic input: no arbitrary user CV/account/session fields can be exported here.
         result = asyncio.run(
             GeminiProvider(settings).analyze(
