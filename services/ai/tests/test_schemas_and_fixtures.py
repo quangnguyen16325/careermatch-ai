@@ -59,6 +59,8 @@ def test_match_response_advisory_constraint():
     )
     assert resp.advisory_only is True
     assert resp.score == 85.0
+    with pytest.raises(ValidationError):
+        MatchResponse.model_validate(resp.model_dump() | {"advisory_only": False})
 
 
 def test_ai_error_codes_enum():
