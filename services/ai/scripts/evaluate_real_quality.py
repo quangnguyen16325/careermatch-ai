@@ -123,6 +123,9 @@ def summarize(rows):
         "f1": f1,
         "cases": len(rows),
         "failures": sum(row["status"] != "ok" for row in rows),
+        "attempted": len(durations),
+        "failed_calls": sum(row["status"] == "failed" for row in rows),
+        "not_run": sum(row["status"] == "not_run" for row in rows),
         "p95_ms": durations[math.ceil(0.95 * len(durations)) - 1] if durations else None,
     }
 
