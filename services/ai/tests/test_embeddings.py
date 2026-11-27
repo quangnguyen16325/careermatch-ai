@@ -202,3 +202,26 @@ def test_semantic_endpoint_orders_fixed_cv_and_job_pairs(candidate, aligned, alt
         assert response.status_code == 200
         scores.append(response.json()["similarity"])
     assert scores[0] > scores[1]
+
+
+@pytest.mark.parametrize("dimensions", [16, 384, 3072])
+def test_similarity_reproduces_public_embedding_vectors(dimensions):
+    params = {"dimensions": dimensions, "model": "mock-embedding-v1"}
+    texts = ["Backend systems in Python", "Junior backend engineer"]
+    vectors = [
+        client.post("/v1/embeddings", json={**params, "text": text}).json()["vector"]
+        for text in texts
+    ]
+    response = client.post("/v1/matches/semantic", json={
+        **params, "text_a": texts[0], "text_b": texts[1],
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["dimensions"] == dimensions and data["model"] == params["model"]
+    assert data["similarity"] == compute_cosine_similarity(*vectors)
+
+
+@pytest.mark.parametrize("invalid", [{"dimensions": 15}, {"dimensions": 3073}, {"model": "other"}])
+def test_semantic_api_rejects_unknown_vector_spaces(invalid):
+    response = client.post("/v1/matches/semantic", json={"text_a": "a", "text_b": "b", **invalid})
+    assert response.status_code == 422
