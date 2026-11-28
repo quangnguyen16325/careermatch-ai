@@ -76,7 +76,7 @@ function StudentSkillEditor({ profile, onProfileChange }: StudentSkillEditorProp
 
       <section className="cm-draft-section" aria-labelledby="draft-skills-heading">
         <div className="cm-draft-heading">
-          <div><h3 id="draft-skills-heading">Your selected skills</h3><p>Set a level for each skill. You can update this list before saving.</p></div>
+          <div><h3 id="draft-skills-heading">Your selected skills</h3><p>Adjust proficiency or remove a skill. Changes take effect when you save.</p></div>
           {skills.dirty && <span className="cm-unsaved-badge"><span aria-hidden="true" /> Unsaved changes</span>}
         </div>
         {skills.draftSkills.length === 0 ? (
@@ -87,7 +87,7 @@ function StudentSkillEditor({ profile, onProfileChange }: StudentSkillEditorProp
               <li className="cm-draft-skill" key={skill.skillId}>
                 <span className="cm-draft-skill__mark" aria-hidden="true"><Check size={15} /></span>
                 <span className="cm-draft-skill__name">{skill.name}</span>
-                <label className="cm-level-control"><span>Level</span>
+                <label className="cm-level-control"><span>Proficiency</span>
                   <select
                     className="field cm-level-select"
                     aria-label={`${skill.name} level`}
