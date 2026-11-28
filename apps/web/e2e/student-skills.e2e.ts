@@ -57,7 +57,7 @@ test("Student edits catalog skills, saves confirmed levels and reloads them", as
   await search.fill("React");
   await page.getByRole("button", { name: "Add React", exact: true }).waitFor();
   await page.getByRole("button", { name: "Add React", exact: true }).click();
-  await page.getByLabel("React level").selectOption("3");
+  await page.getByLabel("Proficiency for React").selectOption("3");
 
   await search.fill("TypeScript");
   await page.getByRole("button", { name: "Add TypeScript", exact: true }).waitFor();
@@ -76,7 +76,7 @@ test("Student edits catalog skills, saves confirmed levels and reloads them", as
   await expect(page.getByRole("status")).toContainText("Skills saved.");
 
   await page.reload();
-  await expect(page.getByLabel("React level")).toHaveValue("3");
+  await expect(page.getByLabel("Proficiency for React")).toHaveValue("3");
   await expect(page.getByRole("region", { name: "Confirmed skills" }).getByText("React", { exact: false })).toContainText("Level 3");
   await expect(page.getByText("TypeScript", { exact: true }).first()).toBeVisible();
 
@@ -84,7 +84,7 @@ test("Student edits catalog skills, saves confirmed levels and reloads them", as
   await page.getByRole("button", { name: "Add Python", exact: true }).waitFor();
   await page.getByRole("button", { name: "Add Python", exact: true }).click();
   await page.getByRole("button", { name: "Cancel changes", exact: true }).click();
-  await expect(page.getByLabel("Python level")).toHaveCount(0);
+  await expect(page.getByLabel("Proficiency for Python")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Remove TypeScript", exact: true }).click();
   const removeResponse = page.waitForResponse((response) =>
@@ -95,7 +95,7 @@ test("Student edits catalog skills, saves confirmed levels and reloads them", as
   expect((await removeResponse).ok()).toBe(true);
   await page.reload();
   await expect(page.getByText("TypeScript", { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("React level")).toHaveValue("3");
+  await expect(page.getByLabel("Proficiency for React")).toHaveValue("3");
   await expect(page.getByRole("region", { name: "Confirmed skills" }).getByText("React", { exact: false })).toContainText("Level 3");
 });
 
@@ -119,7 +119,7 @@ test("skill version conflict keeps the draft and waits for explicit review", asy
 
   await page.getByRole("button", { name: "Save skills", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Review the latest saved profile" })).toBeVisible();
-  await expect(page.getByLabel("Python level")).toBeVisible();
+  await expect(page.getByLabel("Proficiency for Python")).toBeVisible();
   await expect(page.getByRole("region", { name: "Confirmed skills" }).getByText("Python", { exact: true })).toHaveCount(0);
   expect(putCount).toBe(1);
 
@@ -155,7 +155,7 @@ for (const dirty of [false, true]) {
     await page.route("**/api/v1/students/me/skills", route => route.fulfill({
       status: 409, contentType: "application/json", body: JSON.stringify({ code: "PROFILE_VERSION_CONFLICT" }),
     }));
-    await page.getByLabel("React level").selectOption("4");
+    await page.getByLabel("Proficiency for React").selectOption("4");
     await page.getByRole("button", { name: "Save skills", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Review the latest saved profile" })).toBeVisible();
     await expect(headline).toHaveValue(dirty ? "My unsaved draft" : "Changed in another tab");
@@ -171,7 +171,7 @@ for (const dirty of [false, true]) {
 test("profile edits typed during a pending skill save are preserved", async ({ page }) => {
   await loginAsSeededStudent(page);
   await page.goto("/student");
-  const level = page.getByLabel("React level");
+  const level = page.getByLabel("Proficiency for React");
   await expect(level).toBeVisible();
   await level.selectOption((await level.inputValue()) === "4" ? "3" : "4");
   let release!: () => void, started!: () => void;
