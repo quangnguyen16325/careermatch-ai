@@ -90,7 +90,7 @@ function StudentSkillEditor({ profile, onProfileChange }: StudentSkillEditorProp
                 <label className="cm-level-control"><span>Proficiency</span>
                   <select
                     className="field cm-level-select"
-                    aria-label={`${skill.name} level`}
+                    aria-label={`Proficiency for ${skill.name}`}
                     value={skill.level ?? ""}
                     disabled={skills.saving}
                     onChange={(event) => skills.updateSkillLevel(skill.skillId, event.target.value === "" ? null : Number(event.target.value))}
