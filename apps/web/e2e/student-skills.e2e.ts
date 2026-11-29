@@ -20,7 +20,7 @@ async function loginAsSeededStudent(page: Page) {
 test("Student edits catalog skills, saves confirmed levels and reloads them", async ({ page }) => {
   await loginAsSeededStudent(page);
   await page.goto("/student");
-  await expect(page.getByRole("heading", { name: "Profile summary" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My profile" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Skill editor" })).toBeVisible();
 
   // These seeded skills may already exist. Remove them from the draft first so

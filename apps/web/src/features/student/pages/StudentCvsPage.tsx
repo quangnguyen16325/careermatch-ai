@@ -428,6 +428,9 @@ export function StudentCvsPage({
     }, 30);
   }
 
+  const uploadVisible =
+    showUpload || (!loading && list !== null && list.items.length === 0);
+
   return (
     <div className="cm-cv-page">
       <header className="cm-cv-page-header">
@@ -449,9 +452,9 @@ export function StudentCvsPage({
         <div className="cm-cv-page-header__actions">
           <Button
             icon={<CloudArrowUp size={18} weight="duotone" aria-hidden="true" />}
-            onClick={() => (showUpload ? setShowUpload(false) : openUpload())}
+            onClick={() => (uploadVisible ? setShowUpload(false) : openUpload())}
           >
-            {showUpload
+            {uploadVisible
               ? tx("Hide upload", "Ẩn khung tải lên")
               : tx("Upload a CV", "Tải lên CV")}
           </Button>
@@ -544,7 +547,7 @@ export function StudentCvsPage({
         </div>
       )}
 
-      {showUpload && (
+      {uploadVisible && (
         <div id="cv-upload-anchor">
           <CvUploadPanel
             file={file}

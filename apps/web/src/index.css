@@ -869,6 +869,26 @@ dialog.cm-modal-dialog[open]::backdrop {
     display: none;
   }
 
+  @media (max-width: 480px) {
+    .cm-prefs-bar {
+      gap: 0.3rem;
+    }
+    .cm-lang-switch {
+      padding: 0.14rem;
+    }
+    .cm-lang-switch__btn {
+      min-inline-size: 1.7rem;
+      min-block-size: 1.7rem;
+      padding: 0.1rem 0.38rem;
+      font-size: 0.675rem;
+    }
+    .cm-theme-toggle {
+      min-inline-size: 2.15rem;
+      min-block-size: 2.15rem;
+      padding: 0.2rem;
+    }
+  }
+
   @media (min-width: 1280px) {
     .cm-theme-toggle__label {
       display: inline;

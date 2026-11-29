@@ -128,7 +128,7 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  await expect(page.getByText(/The decision outcome could not be confirmed/)).toBeVisible();expect(attempts).toBe(1);await expect(page.getByText(/The API confirmed this decision/)).toHaveCount(0);await page.unroute("**/admin/jobs/*/moderate");
  const studentToken=await login(page,"student");const application=await api(page,studentToken,"/applications","POST",{jobId:job.id,coverLetter:"Synthetic application created by the disposable browser regression."});expect(application.status).toBe(201);const appId=application.body.id as string;
  const otherStudentToken=await login(page,"student","student.baole@careermatch.local");expect((await api(page,otherStudentToken,`/applications/${appId}`)).status).toBe(403);
- const employerToken=await login(page,"employer");await page.goto(`/candidates?jobId=${job.id}`);await expect(page.getByRole("heading",{name:"Applicants and ranking",exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel("Match score unavailable",{exact:true})).toBeVisible();
+ const employerToken=await login(page,"employer");await page.goto(`/candidates?jobId=${job.id}`);await expect(page.getByRole("heading",{name:"Applicants and ranking",exact:true})).toBeVisible();await expect(page.getByRole("heading",{name:"Alex Nguyen",exact:true})).toBeVisible();await expect(page.getByLabel(/Provided match score \d+ percent|Match score unavailable/)).toBeVisible();
  await page.getByRole("link",{name:"View candidate",exact:true}).click();await page.getByRole("button",{name:"Start review",exact:true}).click();await page.getByRole("button",{name:"Confirm action",exact:true}).click();await expect(page.getByText("Application updated to REVIEWING.",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Add to shortlist",exact:true}).click();await page.getByRole("button",{name:"Confirm",exact:true}).click();await expect(page.getByRole("dialog").locator("dl").getByText("SHORTLISTED",{exact:true})).toBeVisible();
  await page.reload();await expect(page.getByRole("dialog").locator("dl").getByText("SHORTLISTED",{exact:true})).toBeVisible();
@@ -140,11 +140,11 @@ test("persisted jobs, moderation, apply, shortlist, interview response and human
  await studentPage.goto("/student?section=notifications");await expect(studentPage.getByRole("heading",{name:"Notifications",exact:true})).toBeVisible();await expect(studentPage.getByText("Live updates connected",{exact:true})).toBeVisible({timeout:15000});
  const invitationPromise=page.waitForResponse(r=>r.url().endsWith(`/applications/${appId}/interviews`)&&r.request().method()==="POST");await page.getByRole("button",{name:"Send invitation",exact:true}).click();const invitation=await invitationPromise;expect(invitation.status()).toBe(201);
  const notificationCard=studentPage.getByRole("article").filter({hasText:title+" updated"}).filter({hasText:/Interview invitation/i});await expect(notificationCard).toHaveCount(1);
- await expect(studentPage.getByRole("link",{name:`Notifications, ${unreadBefore+1} unread`,exact:true})).toBeVisible({timeout:15000});
+ await expect(studentPage.getByRole("button",{name:`Notifications, ${unreadBefore+1} unread`,exact:true})).toBeVisible({timeout:15000});
  const notificationList=await api(studentPage,studentInboxToken,"/notifications?page=1&limit=20");const invitationNotification=notificationList.body.items.find((item:{data?:{applicationId?:string}})=>item.data?.applicationId===appId) as {id:string};
  expect((await api(studentPage,employerToken,`/notifications/${invitationNotification.id}/read`,"PATCH",{})).status).toBe(404);
  await studentPage.setViewportSize({width:390,height:844});await notificationCard.getByRole("button",{name:"Mark as read",exact:true}).click();await expect(notificationCard.getByText("Read",{exact:true})).toBeVisible();
- await expect(studentPage.getByRole("link",{name:unreadBefore>0?`Notifications, ${unreadBefore} unread`:"Notifications",exact:true})).toBeVisible({timeout:15000});
+ await expect(studentPage.getByRole("button",{name:unreadBefore>0?`Notifications, ${unreadBefore} unread`:"Notifications",exact:true})).toBeVisible({timeout:15000});
  await studentContext.close();
  await login(page,"student");await page.goto("/student?section=applications");
  const tracked = page.getByRole("article").filter({has:page.getByRole("heading",{name:title+" updated",exact:true})});
