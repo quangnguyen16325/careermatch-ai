@@ -92,6 +92,12 @@ export class JobsService {
           companyId: employer.companyId!,
           title: dto.title,
           description: dto.description,
+          employmentType: dto.employmentType,
+          salary: dto.salary,
+          experienceLevel: dto.experienceLevel,
+          requirements: dto.requirements,
+          benefits: dto.benefits,
+
           location: dto.location,
           workMode: dto.workMode,
           categoryId: dto.categoryId,
@@ -265,6 +271,12 @@ export class JobsService {
         },
         data: {
           updatedAt: new Date(),
+          employmentType: dto.employmentType,
+          salary: dto.salary,
+          experienceLevel: dto.experienceLevel,
+          requirements: dto.requirements,
+          benefits: dto.benefits,
+
           // Corrected rejected content re-enters the documented draft workflow.
           ...(job.status === JobStatus.REJECTED
             ? { status: JobStatus.DRAFT }

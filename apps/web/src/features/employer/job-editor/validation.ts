@@ -89,6 +89,12 @@ function prepareJobDraftSubmission(
     payload: {
       title: input.title.trim(),
       description: input.description.trim(),
+      ...(input.employmentType !== undefined ? { employmentType: input.employmentType } : {}),
+      ...(input.salary !== undefined ? { salary: input.salary?.trim() || null } : {}),
+      ...(input.experienceLevel !== undefined ? { experienceLevel: input.experienceLevel?.trim() || null } : {}),
+      ...(input.requirements !== undefined ? { requirements: input.requirements?.trim() || null } : {}),
+      ...(input.benefits !== undefined ? { benefits: input.benefits?.trim() || null } : {}),
+
       ...(location ? { location } : {}),
       ...(input.workMode ? { workMode: input.workMode } : {}),
       ...(categoryId ? { categoryId } : {}),
