@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { useI18n } from "../../shared/i18n";
 import { SavedJobButton } from "./SavedJobButton";
 import { EMPTY_JOB_SEARCH_FILTERS, jobSearchUrl } from "./jobSearchState";
 import { CompanyAvatar } from "../companies/CompanyBrandElements";
@@ -316,6 +317,7 @@ export function JobRecommendationsPage({
 }: {
   onNavigate?: (href: string) => void;
 }) {
+  const { tx } = useI18n();
   const [page, setPage] = useState(() => {
     const requested = Number(new URLSearchParams(location.search).get("page"));
     return Number.isInteger(requested) && requested > 0 ? requested : 1;
@@ -398,18 +400,20 @@ export function JobRecommendationsPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/95 via-white to-emerald-50/85 p-5 shadow-xs sm:flex-row sm:items-end sm:justify-between sm:p-7">
+      <header className="cm-surface-card flex flex-col gap-4 rounded-[1.375rem] p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
         <div>
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700">
+          <p className="cm-badge cm-badge--ai text-[11px] uppercase tracking-[0.12em]">
             <Sparkle size={13} weight="duotone" aria-hidden="true" />
-            AI Matching Studio
+            {tx("AI Matching Studio", "Trung tâm gợi ý AI")}
           </p>
-          <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-950">
-            AI Job Matches
+          <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-[var(--cm-ink)]">
+            {tx("AI Job Matches", "Việc làm phù hợp từ AI")}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Published jobs ranked by hybrid skill coverage and semantic profile fit. Click{" "}
-            <strong className="text-indigo-800">AI Fit Advice</strong> on any role for tailored coaching.
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--cm-muted)]">
+            {tx(
+              "Published jobs ranked by hybrid skill coverage and semantic profile fit. Click AI Fit Advice on any role for tailored coaching.",
+              "Các vị trí tuyển dụng được xếp hạng kết hợp giữa kỹ năng và mức độ phù hợp ngữ nghĩa hồ sơ. Nhấn Tư vấn AI ở từng vị trí để xem phân tích chi tiết.",
+            )}
           </p>
         </div>
 
@@ -418,8 +422,8 @@ export function JobRecommendationsPage({
             id="recommendations-ai-consent"
             className={`inline-flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold shadow-2xs transition ${
               consent
-                ? "border-indigo-300 bg-indigo-50 text-indigo-900"
-                : "border-amber-300 bg-amber-50 text-amber-900"
+                ? "border-[var(--cm-ai-border)] bg-[var(--cm-ai-soft)] text-[var(--cm-ai-strong)]"
+                : "border-[var(--cm-amber-border)] bg-[var(--cm-amber-soft)] text-[var(--cm-amber)]"
             }`}
           >
             <input
@@ -429,33 +433,44 @@ export function JobRecommendationsPage({
               onChange={(event) => setConsent(event.target.checked)}
             />
             <ShieldCheck size={16} weight="duotone" aria-hidden="true" />
-            <span>Allow external AI coaching ({aiStatus.provider})</span>
+            <span>
+              {tx(
+                `Allow external AI coaching (${aiStatus.provider})`,
+                `Cho phép tư vấn AI (${aiStatus.provider})`,
+              )}
+            </span>
           </label>
         )}
       </header>
 
       {busy && (
-        <p role="status" className="text-sm font-medium text-[#5c6672]">
-          Loading recommendations…
+        <p role="status" className="text-sm font-medium text-[var(--cm-muted)]">
+          {tx("Loading recommendations…", "Đang tải danh sách việc làm phù hợp…")}
         </p>
       )}
       {error && (
         <Card>
-          <p role="alert" className="font-medium text-rose-800">
+          <p role="alert" className="font-medium text-[var(--cm-rose)]">
             {error}
           </p>
           <Button className="mt-4" variant="secondary" onClick={retry}>
-            Try again
+            {tx("Try again", "Thử lại")}
           </Button>
         </Card>
       )}
       {!busy && !error && result?.profileStatus === "PROFILE_MISSING" && (
         <Card>
-          <h2 className="text-lg font-semibold text-[#17212c]">
-            Complete your profile to see AI job matches
+          <h2 className="text-lg font-semibold text-[var(--cm-ink)]">
+            {tx(
+              "Complete your profile to see AI job matches",
+              "Hoàn thiện hồ sơ để nhận gợi ý việc làm bằng AI",
+            )}
           </h2>
-          <p className="mt-2 text-sm leading-6 text-[#5c6672]">
-            Add your career profile and confirmed skills — or upload a CV to extract them automatically.
+          <p className="mt-2 text-sm leading-6 text-[var(--cm-muted)]">
+            {tx(
+              "Add your career profile and confirmed skills — or upload a CV to extract them automatically.",
+              "Thêm thông tin hồ sơ và kỹ năng đã xác nhận — hoặc tải CV lên để trích xuất tự động.",
+            )}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button onClick={() => navTo("/student?section=profile")}>

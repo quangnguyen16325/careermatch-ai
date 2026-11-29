@@ -1,15 +1,16 @@
 import { useId, useRef } from "react";
 import {
   ArrowRight,
+  ArrowsClockwise,
   Bell,
   Briefcase,
   Buildings,
   CalendarDots,
   Check,
   FileText,
-  ArrowsClockwise,
   Sparkle,
 } from "@phosphor-icons/react";
+import { useI18n } from "../../../shared/i18n";
 import type { StudentNotification } from "./notificationsApi";
 import type { StudentNotificationsController } from "./useStudentNotifications";
 
@@ -57,16 +58,19 @@ function destinationForNotification(notification: StudentNotification): string |
   }
 }
 
-function formatShortTime(value: string): string {
+function formatShortTime(value: string, locale: "en" | "vi"): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "";
   const diffMs = Date.now() - date.getTime();
   const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return locale === "vi" ? "Vừa xong" : "Just now";
+  if (mins < 60) return locale === "vi" ? `${mins} phút trước` : `${mins}m ago`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
+  if (hours < 24) return locale === "vi" ? `${hours} giờ trước` : `${hours}h ago`;
+  return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+    month: "short",
+    day: "numeric",
+  }).format(date);
 }
 
 type HeaderNotificationBellProps = {
@@ -80,6 +84,7 @@ export function HeaderNotificationBell({
   isNotificationsPage,
   onNavigate,
 }: HeaderNotificationBellProps) {
+  const { locale, tx } = useI18n();
   const popoverId = `student-notif-popover-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const popoverRef = useRef<HTMLDivElement>(null);
   const {
@@ -114,8 +119,11 @@ export function HeaderNotificationBell({
 
   const buttonLabel =
     unreadCount > 0
-      ? `Notifications, ${unreadCount} unread`
-      : "Notifications";
+      ? tx(
+          `Notifications, ${unreadCount} unread`,
+          `Thông báo, ${unreadCount} chưa đọc`,
+        )
+      : tx("Notifications", "Thông báo");
 
   return (
     <>
@@ -127,7 +135,7 @@ export function HeaderNotificationBell({
         aria-current={isNotificationsPage ? "page" : undefined}
         {...({ popovertarget: popoverId, popovertargetaction: "toggle" } as Record<string, string>)}
       >
-        <Bell size={20} weight="duotone" aria-hidden="true" />
+        <Bell size={19} weight="duotone" aria-hidden="true" />
         {unreadCount > 0 && (
           <span aria-hidden="true" className="cm-student-bell-badge">
             {unreadCount > 99 ? "99+" : unreadCount}
@@ -145,13 +153,17 @@ export function HeaderNotificationBell({
           <h2 className="cm-notif-popover__title">
             <span
               className={`cm-notif-live-dot${realtimeStatus === "connected" ? " cm-notif-live-dot--connected" : ""}`}
-              title={realtimeStatus === "connected" ? "Live updates connected" : "Reconnecting…"}
+              title={
+                realtimeStatus === "connected"
+                  ? tx("Live updates connected", "Đã kết nối cập nhật trực tiếp")
+                  : tx("Reconnecting…", "Đang kết nối lại…")
+              }
               aria-hidden="true"
             />
-            Notifications
+            {tx("Notifications", "Thông báo")}
             {unreadCount > 0 && (
-              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-800">
-                {unreadCount} new
+              <span className="cm-badge cm-badge--ai text-xs">
+                {tx(`${unreadCount} new`, `${unreadCount} mới`)}
               </span>
             )}
           </h2>
@@ -164,14 +176,16 @@ export function HeaderNotificationBell({
                 onClick={() => void markAllAsRead()}
               >
                 <Check size={14} weight="bold" aria-hidden="true" />
-                {markAllPending ? "Marking…" : "Mark all"}
+                {markAllPending
+                  ? tx("Marking…", "Đang xử lý…")
+                  : tx("Mark all", "Đọc tất cả")}
               </button>
             )}
             <button
               type="button"
               className="cm-notif-popover__text-btn"
               disabled={loading}
-              aria-label="Refresh notifications"
+              aria-label={tx("Refresh notifications", "Làm mới thông báo")}
               onClick={() => void refresh()}
             >
               <ArrowsClockwise size={15} weight="bold" aria-hidden="true" />
@@ -181,7 +195,12 @@ export function HeaderNotificationBell({
 
         {previewItems.length === 0 ? (
           <div className="cm-notif-popover__empty">
-            {loading ? "Loading notifications…" : "You’re all caught up. No notifications yet."}
+            {loading
+              ? tx("Loading notifications…", "Đang tải thông báo…")
+              : tx(
+                  "You’re all caught up. No notifications yet.",
+                  "Bạn đã xem hết thông báo. Chưa có thông báo mới.",
+                )}
           </div>
         ) : (
           <ul className="cm-notif-popover__list">
@@ -202,7 +221,9 @@ export function HeaderNotificationBell({
                     <p className="cm-notif-popover__item-title">{item.title}</p>
                     <p className="cm-notif-popover__item-desc">{item.body}</p>
                     <div className="cm-notif-popover__item-meta">
-                      <time dateTime={item.createdAt}>{formatShortTime(item.createdAt)}</time>
+                      <time dateTime={item.createdAt}>
+                        {formatShortTime(item.createdAt, locale)}
+                      </time>
                       {href && (
                         <a
                           href={href}
@@ -221,7 +242,7 @@ export function HeaderNotificationBell({
                             }
                           }}
                         >
-                          Open
+                          {tx("Open", "Mở")}
                         </a>
                       )}
                       {unread && (
@@ -232,7 +253,7 @@ export function HeaderNotificationBell({
                           disabled={pending}
                           onClick={() => void markAsRead(item.id)}
                         >
-                          {pending ? "…" : "Mark read"}
+                          {pending ? "…" : tx("Mark read", "Đã đọc")}
                         </button>
                       )}
                     </div>
@@ -260,7 +281,8 @@ export function HeaderNotificationBell({
               }
             }}
           >
-            View all notifications <ArrowRight size={14} aria-hidden="true" />
+            {tx("View all notifications", "Xem tất cả thông báo")}{" "}
+            <ArrowRight size={14} weight="bold" aria-hidden="true" />
           </a>
         </div>
       </div>

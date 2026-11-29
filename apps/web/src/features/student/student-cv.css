@@ -253,3 +253,146 @@
   .cm-cv-page button, .cm-cv-dropzone, .cm-cv-document-card, .cm-cv-progress-bar { transition: none; }
   .cm-cv-spin, .cm-cv-button-spinner, .cm-cv-progress-bar--indeterminate, .cm-cv-skeleton-card > span:first-child, .cm-cv-skeleton-card i { animation-duration: 2.5s; }
 }
+
+/* ==========================================================================
+   Dark Mode Semantic Adaptation for CV Vault & Upload Components
+   ========================================================================== */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cm-cv-page,
+:root[data-theme="dark"] .cm-cv-page {
+  --cv-ink: var(--cm-ink);
+  --cv-muted: var(--cm-muted);
+  --cv-subtle: var(--cm-subtle);
+  --cv-line: var(--cm-line);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cm-cv-page {
+  .cm-cv-page-header h2,
+  .cm-cv-section-header h2,
+  .cm-cv-library__header h2,
+  .cm-cv-document-card__title-row h3,
+  .cm-cv-dropzone__title,
+  .cm-cv-file-preview__name,
+  .cm-cv-delete-dialog h2,
+  .cm-cv-delete-file__name,
+  .cm-cv-empty-state h3,
+  .cm-cv-extracted-skill > div p,
+  .cm-cv-analysis-extract h3 {
+    color: var(--cm-ink);
+  }
+
+  .cm-cv-library,
+  .cm-cv-document-card,
+  .cm-cv-file-preview,
+  .cm-cv-delete-dialog,
+  .cm-cv-delete-file,
+  .cm-cv-extracted-skill,
+  .cm-cv-analysis-extract,
+  .cm-cv-consent__box {
+    background: var(--cm-surface);
+    border-color: var(--cm-line);
+  }
+
+  .cm-cv-document-card:hover {
+    background: var(--cm-surface-2);
+    border-color: var(--cm-accent-border);
+  }
+
+  .cm-cv-dropzone {
+    background: var(--cm-surface-2);
+    border-color: var(--cm-ai-border);
+  }
+
+  .cm-cv-dropzone:hover,
+  .cm-cv-dropzone.is-dragging {
+    background: var(--cm-ai-soft);
+    border-color: var(--cm-ai);
+  }
+
+  .cm-cv-dropzone.has-file {
+    background: var(--cm-surface);
+    border-color: var(--cm-accent-border);
+  }
+
+  .cm-cv-library__header,
+  .cm-cv-pagination,
+  .cm-cv-consent {
+    border-color: var(--cm-line);
+  }
+
+  .cm-cv-file-icon,
+  .cm-cv-library__icon,
+  .cm-cv-upload-illustration,
+  .cm-cv-privacy-note__icon,
+  .cm-cv-empty-state__illustration,
+  .cm-cv-total-count,
+  .cm-cv-document-status {
+    background: var(--cm-surface-2);
+    border-color: var(--cm-line);
+    color: var(--cm-accent);
+  }
+
+  .cm-cv-dropzone__subtitle,
+  .cm-cv-supported-formats,
+  .cm-cv-list-summary,
+  .cm-cv-document-meta,
+  .cm-cv-pagination,
+  .cm-cv-privacy-note p,
+  .cm-cv-consent > span:last-child,
+  .cm-cv-delete-dialog__copy,
+  .cm-cv-empty-state > p:not(.cm-cv-eyebrow) {
+    color: var(--cm-muted);
+  }
+
+  .cm-cv-privacy-note p strong,
+  .cm-cv-consent > span:last-child strong {
+    color: var(--cm-ink-secondary);
+  }
+
+  .cm-cv-success-toast {
+    background: var(--cm-accent-soft);
+    border-color: var(--cm-accent-border);
+    color: var(--cm-accent-ink);
+  }
+
+  .cm-cv-operation-error {
+    background: var(--cm-rose-soft);
+    border-color: var(--cm-rose-border);
+    color: var(--cm-rose);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cm-cv-page {
+    --cv-ink: var(--cm-ink);
+    --cv-muted: var(--cm-muted);
+    --cv-subtle: var(--cm-subtle);
+    --cv-line: var(--cm-line);
+
+    .cm-cv-page-header h2,
+    .cm-cv-section-header h2,
+    .cm-cv-library__header h2,
+    .cm-cv-document-card__title-row h3,
+    .cm-cv-dropzone__title,
+    .cm-cv-file-preview__name,
+    .cm-cv-delete-dialog h2,
+    .cm-cv-delete-file__name,
+    .cm-cv-empty-state h3 {
+      color: var(--cm-ink);
+    }
+
+    .cm-cv-library,
+    .cm-cv-document-card,
+    .cm-cv-file-preview,
+    .cm-cv-delete-dialog,
+    .cm-cv-delete-file,
+    .cm-cv-consent__box {
+      background: var(--cm-surface);
+      border-color: var(--cm-line);
+    }
+
+    .cm-cv-dropzone {
+      background: var(--cm-surface-2);
+      border-color: var(--cm-ai-border);
+    }
+  }
+}

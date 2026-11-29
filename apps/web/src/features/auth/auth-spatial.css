@@ -466,3 +466,54 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Dark Mode Adaptation for Auth Spatial Shell */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  .auth-page {
+    color: var(--cm-ink);
+    background:
+      radial-gradient(ellipse 62% 50% at 22% 28%, rgba(16, 185, 129, 0.14) 0%, transparent 72%),
+      radial-gradient(ellipse 72% 58% at 78% 68%, rgba(99, 102, 241, 0.14) 0%, #090f1d 76%);
+  }
+  .auth-header {
+    background: var(--cm-glass-bg);
+    border-color: var(--cm-line);
+  }
+  .auth-header-link {
+    color: var(--cm-muted);
+  }
+  .auth-header-link:hover {
+    color: var(--cm-accent);
+  }
+  .auth-card {
+    background: var(--cm-surface);
+    border-color: var(--cm-line);
+    color: var(--cm-ink);
+  }
+  .auth-card-footnote {
+    color: var(--cm-muted);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    .auth-page {
+      color: var(--cm-ink);
+      background:
+        radial-gradient(ellipse 62% 50% at 22% 28%, rgba(16, 185, 129, 0.14) 0%, transparent 72%),
+        radial-gradient(ellipse 72% 58% at 78% 68%, rgba(99, 102, 241, 0.14) 0%, #090f1d 76%);
+    }
+    .auth-header {
+      background: var(--cm-glass-bg);
+      border-color: var(--cm-line);
+    }
+    .auth-header-link {
+      color: var(--cm-muted);
+    }
+    .auth-card {
+      background: var(--cm-surface);
+      border-color: var(--cm-line);
+      color: var(--cm-ink);
+    }
+  }
+}

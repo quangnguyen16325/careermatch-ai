@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { useI18n } from "../../shared/i18n";
 import {
   CompanyAvatar,
   CompanyVerifiedBadge,
@@ -38,6 +39,7 @@ import { SavedJobButton } from "./SavedJobButton";
 import { StudentJobApplicationAction } from "../student/applications/StudentJobApplicationAction";
 
 export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
+  const { tx } = useI18n();
   const [jobId, setJobId] = useState(() => new URLSearchParams(location.search).get("jobId"));
   const [companyId, setCompanyId] = useState(() => new URLSearchParams(location.search).get("companyId"));
   const [form, setForm] = useState<JobSearchFilters>(() => parseJobSearch(location.search));
@@ -213,23 +215,27 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
   return (
     <div className="space-y-7">
       <div className="max-w-3xl">
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-sky-800">
+        <p className="cm-badge cm-badge--info text-[11px] uppercase tracking-[0.12em]">
           <Compass size={13} weight="duotone" aria-hidden="true" />
-          Verified opportunities
+          {tx("Verified opportunities", "Cơ hội đã xác minh")}
         </p>
-        <h2 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-          {jobId ? "Job details" : "Find your next opportunity"}
+        <h2 className="mt-2.5 text-3xl font-extrabold tracking-tight text-[var(--cm-ink)] sm:text-4xl">
+          {jobId
+            ? tx("Job details", "Chi tiết công việc")
+            : tx("Find your next opportunity", "Tìm kiếm cơ hội tiếp theo")}
         </h2>
-        <p className="mt-2.5 max-w-2xl leading-7 text-slate-600">
-          Explore published jobs from verified employers. Compare the
-          requirements with your experience and career goals.
+        <p className="mt-2.5 max-w-2xl leading-7 text-[var(--cm-muted)]">
+          {tx(
+            "Explore published jobs from verified employers. Compare the requirements with your experience and career goals.",
+            "Khám phá các vị trí tuyển dụng từ doanh nghiệp đã xác minh. Đối chiếu yêu cầu với kỹ năng và mục tiêu nghề nghiệp của bạn.",
+          )}
         </p>
       </div>
 
       {jobId ? (
         <a className="action-link" href={jobSearchUrl(student, query)}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to jobs
+          <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+          {tx("Back to jobs", "Quay lại danh sách việc làm")}
         </a>
       ) : (
         <Card padding="lg">
@@ -239,8 +245,8 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
           >
             <div className="min-w-0">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <label htmlFor="job-search" className="text-sm font-semibold text-slate-800">Keywords</label>
-                {form.search && <button type="button" className="text-xs font-semibold text-[#007c5a] hover:underline" onClick={() => applyFilters({ ...form, search: "" })}>Clear keyword</button>}
+                <label htmlFor="job-search" className="text-sm font-semibold text-[var(--cm-ink-secondary)]">{tx("Keywords", "Từ khóa")}</label>
+                {form.search && <button type="button" className="text-xs font-semibold text-[var(--cm-accent)] hover:underline" onClick={() => applyFilters({ ...form, search: "" })}>{tx("Clear keyword", "Xóa từ khóa")}</button>}
               </div>
               <input
                 className="field"
@@ -248,27 +254,27 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                 name="search"
                 type="search"
                 enterKeyHint="search"
-                placeholder="Title, description or company"
+                placeholder={tx("Title, description or company", "Chức danh, mô tả hoặc tên công ty")}
                 value={form.search}
                 maxLength={200}
                 onChange={(e) => setForm((current) => ({ ...current, search: e.target.value }))}
               />
             </div>
             <div className="min-w-0">
-              <label htmlFor="job-location" className="mb-2 block text-sm font-semibold text-slate-800">Location</label>
+              <label htmlFor="job-location" className="mb-2 block text-sm font-semibold text-[var(--cm-ink-secondary)]">{tx("Location", "Địa điểm")}</label>
               <input
                 className="field"
                 id="job-location"
                 name="location"
                 enterKeyHint="search"
-                placeholder="City or region"
+                placeholder={tx("City or region", "Thành phố hoặc khu vực")}
                 value={form.location}
                 maxLength={160}
                 onChange={(e) => setForm((current) => ({ ...current, location: e.target.value }))}
               />
             </div>
             <div className="min-w-0">
-              <label htmlFor="job-work-mode" className="mb-2 block text-sm font-semibold text-slate-800">Work mode</label>
+              <label htmlFor="job-work-mode" className="mb-2 block text-sm font-semibold text-[var(--cm-ink-secondary)]">{tx("Work mode", "Hình thức làm việc")}</label>
               <select
                 id="job-work-mode"
                 name="workMode"
@@ -276,27 +282,27 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                 value={form.workMode}
                 onChange={(event) => { const workMode = event.currentTarget.value as JobSearchFilters["workMode"]; setForm((current) => ({ ...current, workMode })); }}
               >
-                <option value="">All modes</option>
-                {JOB_WORK_MODES.map((mode) => <option key={mode} value={mode}>{mode === "ONSITE" ? "On site" : mode[0] + mode.slice(1).toLowerCase()}</option>)}
+                <option value="">{tx("All modes", "Tất cả hình thức")}</option>
+                {JOB_WORK_MODES.map((mode) => <option key={mode} value={mode}>{mode === "ONSITE" ? tx("On site", "Tại văn phòng") : mode === "REMOTE" ? tx("Remote", "Làm việc từ xa") : tx("Hybrid", "Linh hoạt (Hybrid)")}</option>)}
               </select>
             </div>
             <div className="min-w-0">
-              <label htmlFor="job-category" className="mb-2 block text-sm font-semibold text-slate-800">Career category</label>
+              <label htmlFor="job-category" className="mb-2 block text-sm font-semibold text-[var(--cm-ink-secondary)]">{tx("Career category", "Ngành nghề")}</label>
               <select id="job-category" name="categoryId" className="field" value={form.categoryId} disabled={filterOptionsBusy || Boolean(filterOptionsError)} onChange={(event) => { const categoryId = event.currentTarget.value; setForm((current) => ({ ...current, categoryId })); }}>
-                <option value="">All categories</option>
+                <option value="">{tx("All categories", "Tất cả ngành nghề")}</option>
                 {filterOptions.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select>
             </div>
             <div className="min-w-0">
-              <label htmlFor="job-skills" className="mb-2 block text-sm font-semibold text-slate-800">Skills</label>
+              <label htmlFor="job-skills" className="mb-2 block text-sm font-semibold text-[var(--cm-ink-secondary)]">{tx("Skills", "Kỹ năng")}</label>
               <select id="job-skills" name="skillIds" className="field min-h-28" multiple size={4} value={form.skillIds} disabled={filterOptionsBusy || Boolean(filterOptionsError)} onChange={(event) => { const skillIds = Array.from(event.currentTarget.selectedOptions, (option) => option.value); setForm((current) => ({ ...current, skillIds })); }}>
                 {filterOptions.skills.map((skill) => <option key={skill.id} value={skill.id}>{skill.name}</option>)}
               </select>
-              <p className="mt-1 text-xs text-slate-500">Choose one or more skills.</p>
+              <p className="mt-1 text-xs text-[var(--cm-subtle)]">{tx("Choose one or more skills.", "Chọn một hoặc nhiều kỹ năng.")}</p>
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <Button className="flex-1" size="lg" type="submit" disabled={busy} icon={<MagnifyingGlass aria-hidden="true" size={18} weight="bold" />}>Search jobs</Button>
-              {appliedFilters.length > 0 && <Button className="flex-1" variant="secondary" size="lg" type="button" disabled={busy} onClick={() => applyFilters(EMPTY_JOB_SEARCH_FILTERS)}>Clear all filters</Button>}
+              <Button className="flex-1" size="lg" type="submit" disabled={busy} icon={<MagnifyingGlass aria-hidden="true" size={18} weight="bold" />}>{tx("Search jobs", "Tìm việc làm")}</Button>
+              {appliedFilters.length > 0 && <Button className="flex-1" variant="secondary" size="lg" type="button" disabled={busy} onClick={() => applyFilters(EMPTY_JOB_SEARCH_FILTERS)}>{tx("Clear all filters", "Xóa bộ lọc")}</Button>}
             </div>
           </form>
           {filterOptionsError && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert"><p>{filterOptionsError}</p><Button size="sm" variant="secondary" onClick={retryFilters}>Retry filters</Button></div>}

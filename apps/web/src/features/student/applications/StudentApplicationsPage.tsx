@@ -19,6 +19,7 @@ import { Card } from "../../../components/ui/Card";
 import { Button } from "../../../components/ui/Button";
 import { Modal } from "../../../components/ui/Modal";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { useI18n } from "../../../shared/i18n";
 import { useStudentApplications } from "./studentApplicationsContext";
 import { StudentJobApplicationAction } from "./StudentJobApplicationAction";
 import {
@@ -638,6 +639,7 @@ function ApplicationCard({
 }
 
 export function StudentApplicationsPage() {
+  const { tx } = useI18n();
   const {
     applications,
     loadState,
@@ -667,26 +669,28 @@ export function StudentApplicationsPage() {
     value: ApplicationFilter;
     label: string;
   }> = [
-    { value: "all", label: "All applications" },
-    { value: "pending", label: "In progress" },
-    { value: "interviews", label: "Interviews" },
-    { value: "completed", label: "Completed" },
+    { value: "all", label: tx("All applications", "Tất cả đơn") },
+    { value: "pending", label: tx("In progress", "Đang xử lý") },
+    { value: "interviews", label: tx("Interviews", "Phỏng vấn") },
+    { value: "completed", label: tx("Completed", "Hoàn tất") },
   ];
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">
+          <p className="cm-badge cm-badge--success text-[11px] uppercase tracking-[0.12em]">
             <Briefcase size={13} weight="duotone" aria-hidden="true" />
-            Application tracking
+            {tx("Application tracking", "Theo dõi ứng tuyển")}
           </p>
-          <h2 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-950">
-            My applications
+          <h2 className="mt-2.5 text-3xl font-extrabold tracking-tight text-[var(--cm-ink)]">
+            {tx("My applications", "Đơn ứng tuyển của tôi")}
           </h2>
-          <p className="mt-2.5 max-w-2xl leading-7 text-slate-600">
-            Follow every update, review employer decisions, and respond to
-            interview invitations in one place.
+          <p className="mt-2.5 max-w-2xl leading-7 text-[var(--cm-muted)]">
+            {tx(
+              "Follow every update, review employer decisions, and respond to interview invitations in one place.",
+              "Theo dõi mọi cập nhật trạng thái, xem phản hồi nhà tuyển dụng và xác nhận lịch phỏng vấn tại một nơi.",
+            )}
           </p>
         </div>
         {loadState === "ready" && applications.length > 0 && (
@@ -696,21 +700,23 @@ export function StudentApplicationsPage() {
             onClick={() => void refreshApplications()}
             icon={<ArrowsClockwise size={15} weight="bold" aria-hidden="true" />}
           >
-            Refresh
+            {tx("Refresh", "Làm mới")}
           </Button>
         )}
       </header>
 
       {loadState === "loading" && (
         <Card padding="lg">
-          <div role="status" className="flex items-center gap-3 text-slate-600">
+          <div role="status" className="flex items-center gap-3 text-[var(--cm-muted)]">
             <ArrowsClockwise
               size={18}
               weight="bold"
               aria-hidden="true"
-              className="animate-spin text-teal-600"
+              className="animate-spin text-[var(--cm-teal)]"
             />
-            <span className="font-semibold">Loading your applications…</span>
+            <span className="font-semibold">
+              {tx("Loading your applications…", "Đang tải đơn ứng tuyển của bạn…")}
+            </span>
           </div>
         </Card>
       )}

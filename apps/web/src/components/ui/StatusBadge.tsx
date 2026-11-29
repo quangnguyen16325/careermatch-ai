@@ -6,21 +6,12 @@ type StatusBadgeProps = HTMLAttributes<HTMLSpanElement> & {
   tone?: StatusTone;
 };
 
-const toneClasses: Record<StatusTone, string> = {
-  success: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
-  warning: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  danger: "bg-rose-50 text-rose-800 ring-rose-600/20",
-  info: "bg-sky-50 text-sky-800 ring-sky-600/20",
-  ai: "bg-indigo-50 text-indigo-800 ring-indigo-600/20",
-  neutral: "bg-slate-100 text-slate-700 ring-slate-500/20",
-};
-
 const dotClasses: Record<StatusTone, string> = {
-  success: "bg-emerald-500",
-  warning: "bg-amber-500",
-  danger: "bg-rose-500",
-  info: "bg-sky-500",
-  ai: "bg-indigo-500",
+  success: "bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)]",
+  warning: "bg-amber-500 shadow-[0_0_0_3px_rgba(245,158,11,0.2)]",
+  danger: "bg-rose-500 shadow-[0_0_0_3px_rgba(244,63,94,0.2)]",
+  info: "bg-sky-500 shadow-[0_0_0_3px_rgba(14,165,233,0.2)]",
+  ai: "bg-indigo-500 shadow-[0_0_0_3px_rgba(99,102,241,0.22)]",
   neutral: "bg-slate-400",
 };
 
@@ -32,7 +23,7 @@ function StatusBadge({
 }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex min-h-6 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${toneClasses[tone]} ${className}`}
+      className={`cm-badge cm-badge--${tone} ${className}`}
       {...props}
     >
       <span
