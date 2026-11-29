@@ -25,6 +25,10 @@ function isNullableRecord(value: unknown): value is UnknownRecord | null {
   return value === null || isRecord(value);
 }
 
+function isEmailVerifiedValue(value: unknown): value is boolean | string | null {
+  return typeof value === "boolean" || typeof value === "string" || value === null;
+}
+
 function isAdminUserRecord(value: unknown): value is AdminUserRecord {
   if (!isRecord(value)) return false;
   return (
@@ -32,7 +36,7 @@ function isAdminUserRecord(value: unknown): value is AdminUserRecord {
     typeof value.email === "string" &&
     isRole(value.role) &&
     isAccountStatus(value.status) &&
-    typeof value.emailVerified === "boolean" &&
+    isEmailVerifiedValue(value.emailVerified) &&
     typeof value.createdAt === "string" &&
     typeof value.updatedAt === "string" &&
     isNullableRecord(value.student) &&
