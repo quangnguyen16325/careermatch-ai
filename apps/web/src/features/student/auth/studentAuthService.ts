@@ -208,6 +208,7 @@ export async function loginStudent(
     establishWorkspaceSession(
       result.accessToken,
       result.expiresIn,
+      result.user.role,
     );
 
     /* -----------------------------------------------

@@ -533,3 +533,32 @@ def test_groq_uses_minimized_text_and_validates_provider_identity():
     assert result.provider == "groq"
     assert result.model_version == "configured-model"
     assert result.skills[0].name == "python"
+
+
+def test_groq_reasoning_model_sets_low_effort_and_strips_fences():
+    from app.provider import GroqProvider
+
+    attempts = 0
+
+    def respond(request):
+        nonlocal attempts
+        attempts += 1
+        payload = json.loads(request.content)
+        assert payload["reasoning_effort"] == "low"
+        if attempts == 1:
+            return httpx.Response(400, json={"error": {"code": "json_validate_failed"}})
+        fenced = f"```json\n{json.dumps(extraction())}\n```"
+        return httpx.Response(200, json={
+            "model": "openai/gpt-oss-20b",
+            "choices": [{"finish_reason": "stop", "message": {"content": fenced}}],
+        })
+
+    provider = GroqProvider(
+        config(llm_provider="groq", llm_model="openai/gpt-oss-20b", llm_max_retries=1),
+        httpx.MockTransport(respond),
+    )
+    result = asyncio.run(provider.analyze(SOURCE))
+    assert attempts == 2
+    assert result.provider == "groq"
+    assert result.model == "openai/gpt-oss-20b"
+    assert result.skills[0].name == "python"
