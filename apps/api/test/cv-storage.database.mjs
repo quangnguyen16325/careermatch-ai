@@ -40,9 +40,20 @@ async function upload(
   return req('', token, 'POST', body);
 }
 function safe(cv) {
-  assert.deepEqual(
-    Object.keys(cv).sort(),
-    ['id', 'originalName', 'mimeType', 'sizeBytes', 'createdAt'].sort(),
+  const keys = Object.keys(cv).sort();
+  const base = ['createdAt', 'id', 'mimeType', 'originalName', 'sizeBytes'];
+  const withAnalysis = [
+    'createdAt',
+    'id',
+    'latestAnalysis',
+    'mimeType',
+    'originalName',
+    'sizeBytes',
+  ];
+  assert.ok(
+    JSON.stringify(keys) === JSON.stringify(base) ||
+      JSON.stringify(keys) === JSON.stringify(withAnalysis),
+    `Unexpected CV metadata keys: ${keys.join(', ')}`,
   );
 }
 try {
