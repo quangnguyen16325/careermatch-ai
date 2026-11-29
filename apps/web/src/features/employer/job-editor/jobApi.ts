@@ -2,7 +2,7 @@ import {
   getWorkspaceAccessToken,
   WorkspaceSessionError,
 } from "../../auth/workspaceSession";
-import type { CreateJobDraftInput, UpdateJobInput } from "./types";
+import type { CreateJobDraftInput, UpdateJobInput, JobDetailsInput } from "./types";
 import type { JobPosting } from "../types";
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(
@@ -17,7 +17,7 @@ type JobApiSkill = {
   skill: { id: string; name: string; normalizedName: string };
 };
 
-type EmployerJob = {
+type EmployerJob = JobDetailsInput & {
   id: string;
   title: string;
   description: string;
@@ -231,6 +231,12 @@ function mapEmployerJob(job: EmployerJob): JobPosting {
     id: job.id,
     title: job.title,
     description: job.description,
+    employmentType: job.employmentType ?? undefined,
+    salary: job.salary ?? undefined,
+    experienceLevel: job.experienceLevel ?? undefined,
+    requirements: job.requirements ?? undefined,
+    benefits: job.benefits ?? undefined,
+
     location: job.location ?? "",
     status: status[job.status],
     department: job.category?.name,

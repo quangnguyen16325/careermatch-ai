@@ -5,7 +5,11 @@ export type PublicJob = {
   description: string;
   location: string | null;
   workMode: string;
-  employmentType: string;
+  employmentType?: string | null;
+  salary?: string | null;
+  requirements?: string | null;
+  benefits?: string | null;
+  publishedAt?: string | null;
   experienceLevel: string | null;
   company: {
     id?: string;

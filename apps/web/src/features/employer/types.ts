@@ -15,6 +15,7 @@ export type JobPosting = {
   title: string;
   department?: string;
   location: string;
+  experienceLevel?: string;
   employmentType?: EmploymentType;
   salary?: string;
   deadline?: string;

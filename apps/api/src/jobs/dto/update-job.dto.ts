@@ -13,6 +13,43 @@ import {
 import { JobSkillInputDto } from './job-skill.dto.js';
 
 export class UpdateJobDto {
+
+  @ApiPropertyOptional({ maxLength: 48, nullable: true })
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() || null : value)
+  @ValidateIf((_, value) => value !== undefined && value !== null)
+  @IsString()
+  @IsIn(['Full-time', 'Part-time', 'Contract', 'Internship'])
+  @MaxLength(48)
+  employmentType?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 180, nullable: true })
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() || null : value)
+  @ValidateIf((_, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(180)
+  salary?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 160, nullable: true })
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() || null : value)
+  @ValidateIf((_, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(160)
+  experienceLevel?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 4000, nullable: true })
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() || null : value)
+  @ValidateIf((_, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(4000)
+  requirements?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 4000, nullable: true })
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() || null : value)
+  @ValidateIf((_, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(4000)
+  benefits?: string | null;
+
   @ApiPropertyOptional({ example: 'Senior Backend Engineer', minLength: 3, maxLength: 255 })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,

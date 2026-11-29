@@ -10,7 +10,15 @@ export type JobSkillInput = {
   weight?: number;
 };
 
-export type CreateJobDraftInput = {
+export type JobDetailsInput = {
+  employmentType?: "Full-time" | "Part-time" | "Contract" | "Internship" | null;
+  salary?: string | null;
+  experienceLevel?: string | null;
+  requirements?: string | null;
+  benefits?: string | null;
+};
+
+export type CreateJobDraftInput = JobDetailsInput & {
   title: string;
   description: string;
   location?: string;
@@ -19,7 +27,7 @@ export type CreateJobDraftInput = {
   skills?: JobSkillInput[];
 };
 
-export type UpdateJobInput = {
+export type UpdateJobInput = JobDetailsInput & {
   title?: string;
   description?: string;
   location?: string | null;
