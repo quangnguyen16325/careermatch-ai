@@ -271,14 +271,14 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
     ).toBeVisible();
   }
   await page
-    .getByRole("button", { name: "Delete", exact: true })
+    .getByRole("button", { name: "Delete synthetic-journey.pdf", exact: true })
     .click();
   await page.getByRole("button", { name: "Keep CV" }).click();
   await expect(
     page.getByText("synthetic-journey.pdf", { exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Delete", exact: true })
+    .getByRole("button", { name: "Delete synthetic-journey.pdf", exact: true })
     .click();
   await page.getByRole("button", { name: "Confirm delete" }).click();
   await expect(

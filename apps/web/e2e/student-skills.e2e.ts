@@ -77,7 +77,7 @@ test("Student edits catalog skills, saves confirmed levels and reloads them", as
 
   await page.reload();
   await expect(page.getByLabel("Proficiency for React")).toHaveValue("3");
-  await expect(page.getByRole("region", { name: "Confirmed skills" }).getByText("React", { exact: false })).toContainText("Level 3");
+  await expect(page.getByRole("region", { name: "Confirmed skills" }).getByText("React", { exact: false })).toContainText(/Lv 3|Level 3/);
   await expect(page.getByText("TypeScript", { exact: true }).first()).toBeVisible();
 
   await search.fill("Python");
@@ -96,7 +96,7 @@ test("Student edits catalog skills, saves confirmed levels and reloads them", as
   await page.reload();
   await expect(page.getByText("TypeScript", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Proficiency for React")).toHaveValue("3");
-  await expect(page.getByRole("region", { name: "Confirmed skills" }).getByText("React", { exact: false })).toContainText("Level 3");
+  await expect(page.getByRole("region", { name: "Confirmed skills" }).getByText("React", { exact: false })).toContainText(/Lv 3|Level 3/);
 });
 
 test("skill version conflict keeps the draft and waits for explicit review", async ({ page }) => {
