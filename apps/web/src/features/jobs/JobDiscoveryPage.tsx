@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowUpRight, Briefcase, MapPin, Search } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Briefcase, Building2, MapPin, Search, Users } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import {
+  CompanyAvatar,
+  CompanyVerifiedBadge,
+} from "../companies/CompanyBrandElements";
+import { CompanyProfileView } from "../companies/CompanyProfileView";
+import { companyProfileUrl } from "../companies/publicCompanyApi";
 import {
   publicJobsRequest,
   publicJobFiltersRequest,
@@ -24,6 +30,7 @@ import { StudentJobApplicationAction } from "../student/applications/StudentJobA
 
 export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
   const [jobId, setJobId] = useState(() => new URLSearchParams(location.search).get("jobId"));
+  const [companyId, setCompanyId] = useState(() => new URLSearchParams(location.search).get("companyId"));
   const [form, setForm] = useState<JobSearchFilters>(() => parseJobSearch(location.search));
   const [query, setQuery] = useState(() => parseJobSearch(location.search));
   const [result, setResult] = useState<JobPage | null>(null),
@@ -36,8 +43,8 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
   const [filterOptionsError, setFilterOptionsError] = useState("");
   const [filterOptionsAttempt, setFilterOptionsAttempt] = useState(0);
   const filterOptionsBusy = filterOptionsResolvedAttempt !== filterOptionsAttempt;
-  const requestKey = `${student ? "student" : "public"}:${jobId ?? "list"}:${attempt}:${toJobSearchParams(query).toString()}`;
-  const busy = completedRequestKey !== requestKey;
+  const requestKey = `${student ? "student" : "public"}:${companyId ? `company:${companyId}` : jobId ?? "list"}:${attempt}:${toJobSearchParams(query).toString()}`;
+  const busy = !companyId && completedRequestKey !== requestKey;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,6 +67,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
   }, [filterOptionsAttempt]);
 
   useEffect(() => {
+    if (companyId) return;
     const controller = new AbortController();
     const q = toJobSearchParams(query);
     void (
@@ -97,13 +105,14 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
         if (!controller.signal.aborted) setCompletedRequestKey(requestKey);
       });
     return () => controller.abort();
-  }, [query, jobId, attempt, student, requestKey]);
+  }, [query, jobId, companyId, attempt, student, requestKey]);
 
   useEffect(() => {
     function restoreFromUrl() {
       const params = new URLSearchParams(location.search);
       const restored = parseJobSearch(location.search);
       setJobId(params.get("jobId"));
+      setCompanyId(params.get("companyId"));
       setForm(restored);
       setQuery(restored);
       setDetail(null);
@@ -112,6 +121,25 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
     window.addEventListener("popstate", restoreFromUrl);
     return () => window.removeEventListener("popstate", restoreFromUrl);
   }, []);
+
+  function openCompany(nextCompanyId: string) {
+    const url = companyProfileUrl(nextCompanyId, student);
+    history.pushState(null, "", url);
+    setJobId(null);
+    setDetail(null);
+    setError("");
+    setCompanyId(nextCompanyId);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openJob(nextJobId: string) {
+    const url = jobSearchUrl(student, query, nextJobId);
+    history.pushState(null, "", url);
+    setCompanyId(null);
+    setError("");
+    setJobId(nextJobId);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   function search(event: FormEvent) {
     event.preventDefault();
@@ -160,6 +188,17 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
 
   function listHref(job?: PublicJob) {
     return jobSearchUrl(student, query, job?.id);
+  }
+
+  if (companyId) {
+    return (
+      <CompanyProfileView
+        companyId={companyId}
+        student={student}
+        backHref={jobSearchUrl(student, query)}
+        onOpenJob={openJob}
+      />
+    );
   }
 
   return (
@@ -277,66 +316,151 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
       )}
 
       {!busy && detail && (
-        <Card padding="lg">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#cde5da] bg-[#edf7f2] px-3 py-1 text-xs font-semibold text-[#006b4e]">
-              <Briefcase aria-hidden="true" size={13} />
-              {detail.company.name}
-            </span>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-              {detail.workMode}
-            </span>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-              {detail.employmentType}
-            </span>
-          </div>
-          <h3 className="mt-4 text-3xl font-bold tracking-tight text-[#17212c]">
-            {detail.title}
-          </h3>
-          <p className="mt-3 flex items-center gap-2 text-sm text-[#5c6672]">
-            <MapPin aria-hidden="true" size={16} className="text-[#007c5a]" />
-            {detail.location || "Location not specified"} · {detail.workMode} ·{" "}
-            {detail.employmentType}
-          </p>
-          <div className="my-7 h-px bg-slate-200/80" />
-          <h4 className="text-base font-semibold text-[#17212c]">
-            About the role
-          </h4>
-          <p className="mt-3 whitespace-pre-wrap break-words leading-7 text-slate-700">
-            {detail.description}
-          </p>
-          <h4 className="mt-8 text-base font-semibold text-[#17212c]">
-            Skills
-          </h4>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {detail.skills.map(({ skill, required }) => (
-              <li
-                key={skill.id}
-                className={`rounded-full border px-3.5 py-1.5 text-sm font-medium ${
-                  required
-                    ? "border-[#bfe0d0] bg-[#eaf6f0] text-[#175740]"
-                    : "border-slate-200 bg-slate-50 text-slate-700"
-                }`}
-              >
-                {skill.name}
-                {required ? " · Required" : ""}
-              </li>
-            ))}
-          </ul>
-          <a href="/student?section=profile" className="action-link mt-8">
-            Review my career profile
-            <ArrowUpRight aria-hidden="true" size={15} />
-          </a>
-          {student && (
-            <div className="mt-5 space-y-3">
-              <SavedJobButton key={detail.id} jobId={detail.id} />
-              <StudentJobApplicationAction
-                jobId={detail.id}
-                jobTitle={detail.title}
-              />
+        <div className="space-y-6">
+          <Card padding="lg">
+            <div className="flex flex-wrap items-center gap-2">
+              {detail.company.id ? (
+                <a
+                  href={companyProfileUrl(detail.company.id, student)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    openCompany(detail.company.id!);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#cde5da] bg-[#edf7f2] py-1 pl-1.5 pr-3 text-xs font-semibold text-[#006b4e] transition hover:border-[#007c5a] hover:bg-[#dff2e9]"
+                >
+                  <CompanyAvatar
+                    name={detail.company.name}
+                    logoUrl={detail.company.logoUrl}
+                    size="xs"
+                  />
+                  <span>{detail.company.name}</span>
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#cde5da] bg-[#edf7f2] px-3 py-1 text-xs font-semibold text-[#006b4e]">
+                  <Briefcase aria-hidden="true" size={13} />
+                  {detail.company.name}
+                </span>
+              )}
+              <CompanyVerifiedBadge status={detail.company.verificationStatus} compact />
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+                {detail.workMode}
+              </span>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+                {detail.employmentType}
+              </span>
             </div>
-          )}
-        </Card>
+            <h3 className="mt-4 text-3xl font-bold tracking-tight text-[#17212c]">
+              {detail.title}
+            </h3>
+            <p className="mt-3 flex items-center gap-2 text-sm text-[#5c6672]">
+              <MapPin aria-hidden="true" size={16} className="text-[#007c5a]" />
+              {detail.location || "Location not specified"} · {detail.workMode} ·{" "}
+              {detail.employmentType}
+            </p>
+            <div className="my-7 h-px bg-slate-200/80" />
+            <h4 className="text-base font-semibold text-[#17212c]">
+              About the role
+            </h4>
+            <p className="mt-3 whitespace-pre-wrap break-words leading-7 text-slate-700">
+              {detail.description}
+            </p>
+            <h4 className="mt-8 text-base font-semibold text-[#17212c]">
+              Skills
+            </h4>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {detail.skills.map(({ skill, required }) => (
+                <li
+                  key={skill.id}
+                  className={`rounded-full border px-3.5 py-1.5 text-sm font-medium ${
+                    required
+                      ? "border-[#bfe0d0] bg-[#eaf6f0] text-[#175740]"
+                      : "border-slate-200 bg-slate-50 text-slate-700"
+                  }`}
+                >
+                  {skill.name}
+                  {required ? " · Required" : ""}
+                </li>
+              ))}
+            </ul>
+            <a href="/student?section=profile" className="action-link mt-8">
+              Review my career profile
+              <ArrowUpRight aria-hidden="true" size={15} />
+            </a>
+            {student && (
+              <div className="mt-5 space-y-3">
+                <SavedJobButton key={detail.id} jobId={detail.id} />
+                <StudentJobApplicationAction
+                  jobId={detail.id}
+                  jobTitle={detail.title}
+                />
+              </div>
+            )}
+          </Card>
+
+          {/* Company Spotlight Card */}
+          <Card padding="lg" className="border-emerald-100/90 bg-gradient-to-br from-white to-emerald-50/35">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3.5">
+                <CompanyAvatar
+                  name={detail.company.name}
+                  logoUrl={detail.company.logoUrl}
+                  size="lg"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-lg font-bold tracking-tight text-slate-950">
+                      {detail.company.name}
+                    </h4>
+                    <CompanyVerifiedBadge status={detail.company.verificationStatus} compact />
+                  </div>
+                  {detail.company.tagline && (
+                    <p className="mt-0.5 text-sm font-medium text-slate-600">
+                      {detail.company.tagline}
+                    </p>
+                  )}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+                    {detail.company.industry && (
+                      <span className="inline-flex items-center gap-1">
+                        <Building2 aria-hidden="true" size={13} className="text-emerald-700" />
+                        {detail.company.industry}
+                      </span>
+                    )}
+                    {detail.company.companySize && (
+                      <span className="inline-flex items-center gap-1">
+                        <Users aria-hidden="true" size={13} className="text-emerald-700" />
+                        {detail.company.companySize} employees
+                      </span>
+                    )}
+                    {detail.company.location && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin aria-hidden="true" size={13} className="text-emerald-700" />
+                        {detail.company.location}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {detail.company.id && (
+                <a
+                  href={companyProfileUrl(detail.company.id, student)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    openCompany(detail.company.id!);
+                  }}
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border border-emerald-200 bg-white px-4 text-sm font-semibold text-emerald-800 shadow-2xs transition hover:border-emerald-400 hover:bg-emerald-50"
+                >
+                  View company profile
+                  <ArrowUpRight aria-hidden="true" size={15} />
+                </a>
+              )}
+            </div>
+            {detail.company.description && (
+              <p className="mt-4 line-clamp-3 text-sm leading-6 text-slate-600">
+                {detail.company.description}
+              </p>
+            )}
+          </Card>
+        </div>
       )}
 
       {!busy && !error && !jobId && result && (
@@ -364,10 +488,30 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                   className="flex min-w-0 flex-col transition hover:-translate-y-1 hover:border-[#95cbb8]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#007c5a]">
-                      {job.company.name}
-                    </p>
-                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <CompanyAvatar
+                        name={job.company.name}
+                        logoUrl={job.company.logoUrl}
+                        size="xs"
+                      />
+                      {job.company.id ? (
+                        <a
+                          href={companyProfileUrl(job.company.id, student)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openCompany(job.company.id!);
+                          }}
+                          className="truncate text-xs font-semibold text-[#007c5a] hover:underline"
+                        >
+                          {job.company.name}
+                        </a>
+                      ) : (
+                        <p className="truncate text-xs font-semibold text-[#007c5a]">
+                          {job.company.name}
+                        </p>
+                      )}
+                    </div>
+                    <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
                       {job.workMode}
                     </span>
                   </div>

@@ -8,9 +8,17 @@ export type PublicJob = {
   employmentType: string;
   experienceLevel: string | null;
   company: {
+    id?: string;
     name: string;
+    tagline?: string | null;
     location: string | null;
     description?: string | null;
+    industry?: string | null;
+    companySize?: string | null;
+    foundedYear?: number | null;
+    website?: string | null;
+    logoUrl?: string | null;
+    verificationStatus?: string;
   };
   category?: { id: string; name: string } | null;
   skills: { skill: { id: string; name: string }; required: boolean }[];

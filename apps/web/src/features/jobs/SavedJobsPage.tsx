@@ -8,6 +8,8 @@ import {
   type SavedJobsPage as SavedJobsResult,
 } from "./savedJobsApi";
 import { EMPTY_JOB_SEARCH_FILTERS, jobSearchUrl } from "./jobSearchState";
+import { CompanyAvatar } from "../companies/CompanyBrandElements";
+import { companyProfileUrl } from "../companies/publicCompanyApi";
 import { StudentJobApplicationAction } from "../student/applications/StudentJobApplicationAction";
 
 export function SavedJobsPage() {
@@ -131,9 +133,25 @@ export function SavedJobsPage() {
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {result.data.map((job) => (
               <Card key={job.id} as="article" className="flex min-w-0 flex-col">
-                <p className="text-xs font-semibold text-[#007c5a]">
-                  {job.company.name}
-                </p>
+                <div className="flex items-center gap-2">
+                  <CompanyAvatar
+                    name={job.company.name}
+                    logoUrl={job.company.logoUrl}
+                    size="xs"
+                  />
+                  {job.company.id ? (
+                    <a
+                      href={companyProfileUrl(job.company.id, true)}
+                      className="truncate text-xs font-semibold text-[#007c5a] hover:underline"
+                    >
+                      {job.company.name}
+                    </a>
+                  ) : (
+                    <p className="truncate text-xs font-semibold text-[#007c5a]">
+                      {job.company.name}
+                    </p>
+                  )}
+                </div>
                 <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#17212c]">
                   <a
                     className="transition hover:text-[#007c5a]"

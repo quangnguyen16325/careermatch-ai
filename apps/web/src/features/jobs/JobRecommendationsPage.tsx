@@ -13,6 +13,8 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { SavedJobButton } from "./SavedJobButton";
 import { EMPTY_JOB_SEARCH_FILTERS, jobSearchUrl } from "./jobSearchState";
+import { CompanyAvatar } from "../companies/CompanyBrandElements";
+import { companyProfileUrl } from "../companies/publicCompanyApi";
 import {
   getJobRecommendations,
   requestJobFitAdvice,
@@ -134,11 +136,28 @@ function RecommendationCard({
     <Card as="article" className="flex min-w-0 flex-col gap-5">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-[#007c5a]">
-            Rank #{job.rank} · {job.company.name}
-          </p>
+          <div className="flex min-w-0 items-center gap-2">
+            <CompanyAvatar
+              name={job.company.name}
+              logoUrl={job.company.logoUrl}
+              size="xs"
+            />
+            <p className="truncate text-xs font-semibold text-[#007c5a]">
+              Rank #{job.rank} ·{" "}
+              {job.company.id ? (
+                <a
+                  href={companyProfileUrl(job.company.id, true)}
+                  className="hover:underline"
+                >
+                  {job.company.name}
+                </a>
+              ) : (
+                job.company.name
+              )}
+            </p>
+          </div>
           {job.category && (
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
               {job.category.name}
             </span>
           )}
