@@ -5,6 +5,8 @@ import {
   UsersThree,
 } from "@phosphor-icons/react";
 import { BrandLogo } from "../../../components/brand/BrandLogo";
+import { PreferencesControls } from "../../../components/ui/PreferencesControls";
+import { useI18n, type TranslationKey } from "../../../shared/i18n";
 import { WorkspaceSignOutButton } from "../../auth/WorkspaceSignOutButton";
 import {
   employerNavigation,
@@ -15,30 +17,43 @@ type EmployerWorkspaceHeaderProps = {
   companyName?: string;
 };
 
-const navConfig = {
+const navConfig: Record<
+  string,
+  {
+    Icon: typeof Buildings;
+    badge: string;
+    labelKey: TranslationKey;
+    active: string;
+  }
+> = {
   company: {
     Icon: Buildings,
     badge: "cm-icon-badge--emerald",
+    labelKey: "employer.nav.company",
     active:
-      "border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-900 shadow-2xs",
+      "border-[var(--cm-accent-border)] bg-[var(--cm-accent-soft)] text-[var(--cm-accent-ink)] shadow-2xs",
   },
   applicants: {
     Icon: UsersThree,
     badge: "cm-icon-badge--violet",
+    labelKey: "employer.nav.applicants",
     active:
-      "border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-900 shadow-2xs",
+      "border-[var(--cm-ai-border)] bg-[var(--cm-ai-soft)] text-[var(--cm-ai-strong)] shadow-2xs",
   },
   interviews: {
     Icon: CalendarCheck,
     badge: "cm-icon-badge--teal",
+    labelKey: "employer.nav.interviews",
     active:
-      "border-teal-200 bg-gradient-to-r from-teal-50 to-sky-50 text-teal-900 shadow-2xs",
+      "border-[var(--cm-teal-border)] bg-[var(--cm-teal-soft)] text-[var(--cm-teal)] shadow-2xs",
   },
-} as const;
+};
 
 function EmployerWorkspaceHeader({
-  companyName = "Your company",
+  companyName,
 }: EmployerWorkspaceHeaderProps) {
+  const { t } = useI18n();
+  const displayCompany = companyName || t("employer.yourCompany");
   const activeItem = getEmployerActiveNavigationItem(window.location.pathname);
 
   return (
@@ -47,51 +62,41 @@ function EmployerWorkspaceHeader({
         <div className="flex items-center gap-3">
           <a
             aria-label="CareerMatch AI home"
-            className="flex min-h-11 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
+            className="flex min-h-11 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600"
             href="/"
           >
             <BrandLogo compact />
           </a>
-          <span className="hidden items-center gap-1.5 rounded-full border border-indigo-200/90 bg-gradient-to-r from-indigo-50 via-teal-50 to-emerald-50 px-3 py-1 text-xs font-bold text-indigo-900 shadow-2xs sm:inline-flex">
-            <Briefcase
-              size={14}
-              weight="duotone"
-              className="text-indigo-600"
-              aria-hidden="true"
-            />
-            Employer Hub
+          <span className="cm-badge cm-badge--ai hidden sm:inline-flex">
+            <Briefcase size={14} weight="duotone" aria-hidden="true" />
+            {t("employer.badge")}
           </span>
         </div>
 
-        <div className="flex min-w-0 items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 lg:hidden">
+        <div className="flex min-w-0 items-center gap-2 rounded-full border border-[var(--cm-line)] bg-[var(--cm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--cm-ink-secondary)] lg:hidden">
           <Buildings
-            className="shrink-0 text-emerald-600"
+            className="shrink-0 text-[var(--cm-accent)]"
             size={15}
             weight="duotone"
             aria-hidden="true"
           />
-          <span className="max-w-32 truncate sm:max-w-none">{companyName}</span>
+          <span className="max-w-32 truncate sm:max-w-none">{displayCompany}</span>
         </div>
       </div>
 
       <nav aria-label="Employer workspace" className="flex flex-wrap gap-2">
         {employerNavigation.map((item) => {
           const isActive = activeItem?.id === item.id;
-          const cfg =
-            item.id === "applicants"
-              ? navConfig.applicants
-              : item.id === "company"
-                ? navConfig.company
-                : navConfig.interviews;
+          const cfg = navConfig[item.id] ?? navConfig.interviews;
           const Icon = cfg.Icon;
 
           return (
             <a
               aria-current={isActive ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                 isActive
                   ? cfg.active
-                  : "border-transparent text-slate-600 hover:border-slate-200 hover:bg-white/90 hover:text-slate-950"
+                  : "border-transparent text-[var(--cm-muted)] hover:border-[var(--cm-line)] hover:bg-[var(--cm-surface)] hover:text-[var(--cm-ink)]"
               }`}
               href={item.href}
               key={item.id}
@@ -102,22 +107,23 @@ function EmployerWorkspaceHeader({
               >
                 <Icon size={16} weight="duotone" />
               </span>
-              <span>{item.label}</span>
+              <span>{t(cfg.labelKey)}</span>
             </a>
           );
         })}
       </nav>
 
-      <div className="flex min-w-0 items-center justify-end gap-3">
-        <div className="hidden min-w-0 items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs lg:flex">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2.5">
+        <div className="hidden min-w-0 items-center gap-2 rounded-full border border-[var(--cm-line)] bg-[var(--cm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--cm-ink-secondary)] shadow-2xs xl:flex">
           <Buildings
             aria-hidden="true"
             size={15}
             weight="duotone"
-            className="shrink-0 text-emerald-600"
+            className="shrink-0 text-[var(--cm-accent)]"
           />
-          <span className="max-w-44 truncate">{companyName}</span>
+          <span className="max-w-36 truncate">{displayCompany}</span>
         </div>
+        <PreferencesControls compact />
         <WorkspaceSignOutButton workspace="EMPLOYER" />
       </div>
     </div>

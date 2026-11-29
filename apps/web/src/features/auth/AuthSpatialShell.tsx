@@ -9,6 +9,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "../../components/brand/BrandLogo";
+import { PreferencesControls } from "../../components/ui/PreferencesControls";
+import { useI18n } from "../../shared/i18n";
 import "./auth-spatial.css";
 
 type AuthShowcaseVariant = "sign-in" | "register" | "recovery";
@@ -84,6 +86,7 @@ export function AuthSpatialShell({
   children,
   footnote,
 }: AuthSpatialShellProps) {
+  const { tx } = useI18n();
   const copy = showcaseContent[variant];
   const BadgeIcon =
     variant === "sign-in"
@@ -104,13 +107,14 @@ export function AuthSpatialShell({
             <BrandLogo compact />
           </a>
           <div className="auth-header-links">
+            <PreferencesControls compact />
             <a className="auth-header-link" href="/jobs">
-              Explore jobs
+              {tx("Explore jobs", "Khám phá việc làm")}
               <ArrowUpRight aria-hidden="true" size={14} />
             </a>
             <a className="auth-header-link" href="/">
               <ArrowLeft aria-hidden="true" size={14} />
-              Home
+              {tx("Home", "Trang chủ")}
             </a>
           </div>
         </div>

@@ -23,7 +23,7 @@ function Card({
 }: CardProps) {
   return (
     <Element
-      className={`cm-surface-card rounded-2xl ${interactive ? "cm-surface-card--interactive" : ""} ${paddingClasses[padding]} ${className}`}
+      className={`cm-surface-card rounded-[1.375rem] ${interactive ? "cm-surface-card--interactive" : ""} ${paddingClasses[padding]} ${className}`}
       {...props}
     >
       {children}

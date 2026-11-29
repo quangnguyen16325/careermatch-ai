@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { BadgeCheck, Cpu, LockKeyhole, ShieldCheck, UploadCloud } from "lucide-react";
+import {
+  CheckCircle,
+  CloudArrowUp,
+  Cpu,
+  LockKey,
+  ShieldCheck,
+} from "@phosphor-icons/react";
 import { Button } from "../../../components/ui/Button";
+import { useI18n } from "../../../shared/i18n";
 import {
   deleteMyCv,
   downloadMyCv,
@@ -60,6 +67,7 @@ export function StudentCvsPage({
 }: {
   onNavigate?: (href: string) => void;
 }) {
+  const { tx } = useI18n();
   const [list, setList] = useState<CvListResponse | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [aiStatus, setAiStatus] = useState<AiEngineStatus | null>(null);
@@ -425,59 +433,88 @@ export function StudentCvsPage({
       <header className="cm-cv-page-header">
         <div className="cm-cv-page-header__copy">
           <p className="cm-cv-eyebrow">
-            Career workspace <span aria-hidden="true">/</span> CVs &amp; AI
+            {tx("Career workspace", "Không gian sự nghiệp")}{" "}
+            <span aria-hidden="true">/</span> {tx("CVs & AI", "CV & AI")}
           </p>
-          <h1 className="text-3xl font-bold tracking-tight text-[#17212c]">
-            My CVs &amp; AI Review
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--cm-ink)]">
+            {tx("My CVs & AI Review", "CV & Đánh giá bằng AI")}
           </h1>
           <p>
-            Upload a CV, extract verified skills with AI, get actionable CV coaching, and confirm skills into your profile.
+            {tx(
+              "Upload a CV, extract verified skills with AI, get actionable CV coaching, and confirm skills into your profile.",
+              "Tải lên CV, trích xuất kỹ năng với dẫn chứng bằng AI, nhận góp ý cải thiện CV và xác nhận kỹ năng vào hồ sơ.",
+            )}
           </p>
         </div>
         <div className="cm-cv-page-header__actions">
-          <Button onClick={() => (showUpload ? setShowUpload(false) : openUpload())}>
-            <UploadCloud size={17} aria-hidden="true" />{" "}
-            {showUpload ? "Hide upload" : "Upload a CV"}
+          <Button
+            icon={<CloudArrowUp size={18} weight="duotone" aria-hidden="true" />}
+            onClick={() => (showUpload ? setShowUpload(false) : openUpload())}
+          >
+            {showUpload
+              ? tx("Hide upload", "Ẩn khung tải lên")
+              : tx("Upload a CV", "Tải lên CV")}
           </Button>
         </div>
       </header>
 
       <section
         id="ai-consent-banner"
-        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 ${
           consent || !aiStatus?.requiresExternalConsent
-            ? "border-[#cfe6da] bg-[#f3faf6]"
-            : "border-amber-200 bg-amber-50/70"
+            ? "border-[var(--cm-accent-border)] bg-[var(--cm-accent-soft)]"
+            : "border-[var(--cm-amber-border)] bg-[var(--cm-amber-soft)]"
         }`}
-        aria-label="AI privacy and external processing consent"
+        aria-label={tx(
+          "AI privacy and external processing consent",
+          "Quyền riêng tư và chấp thuận xử lý AI",
+        )}
       >
-        <div className="flex items-center gap-2.5 text-xs text-[#334155]">
-          <LockKeyhole size={15} className="shrink-0 text-[#06573f]" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 text-xs text-[var(--cm-ink-secondary)]">
+          <LockKey
+            size={16}
+            weight="duotone"
+            className="shrink-0 text-[var(--cm-accent)]"
+            aria-hidden="true"
+          />
           <span>
             {aiStatus ? (
-              <strong className="inline-flex items-center gap-1 text-[#17212c]">
-                <Cpu size={13} aria-hidden="true" />
+              <strong className="inline-flex items-center gap-1 text-[var(--cm-ink)]">
+                <Cpu size={14} weight="duotone" aria-hidden="true" />
                 {aiStatus.provider}
                 {aiStatus.model ? ` (${aiStatus.model})` : ""}
               </strong>
             ) : (
-              <strong className="text-[#17212c]">Private CV workspace</strong>
+              <strong className="text-[var(--cm-ink)]">
+                {tx("Private CV workspace", "Kho CV riêng tư")}
+              </strong>
             )}
-            {" · "}Contacts are masked before AI analysis; profile changes require your confirmation.
+            {" · "}
+            {tx(
+              "Contacts are masked before AI analysis; profile changes require your confirmation.",
+              "Thông tin liên hệ được che trước khi AI phân tích; mọi thay đổi hồ sơ đều cần bạn xác nhận.",
+            )}
           </span>
         </div>
-        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#cfd9e3] bg-white px-3 py-1.5 text-xs font-semibold text-[#17212c]">
+        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-[var(--cm-line-strong)] bg-[var(--cm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--cm-ink)]">
           <input
             type="checkbox"
-            className="size-3.5 accent-[#007c5a]"
+            className="size-3.5 accent-emerald-600"
             checked={consent}
             onChange={(event) => {
               setConsent(event.target.checked);
               if (event.target.checked) setError("");
             }}
           />
-          <ShieldCheck size={14} className="text-[#007c5a]" aria-hidden="true" />
-          <span>Allow external AI processing</span>
+          <ShieldCheck
+            size={15}
+            weight="duotone"
+            className="text-[var(--cm-accent)]"
+            aria-hidden="true"
+          />
+          <span>
+            {tx("Allow external AI processing", "Cho phép xử lý AI bên ngoài")}
+          </span>
         </label>
       </section>
 
@@ -487,7 +524,7 @@ export function StudentCvsPage({
           <button
             type="button"
             onClick={() => setError("")}
-            aria-label="Dismiss message"
+            aria-label={tx("Dismiss message", "Đóng thông báo")}
           >
             ×
           </button>
@@ -495,12 +532,12 @@ export function StudentCvsPage({
       )}
       {message && (
         <div className="cm-cv-success-toast" role="status">
-          <BadgeCheck size={17} aria-hidden="true" />
+          <CheckCircle size={17} weight="duotone" aria-hidden="true" />
           <span>{message}</span>
           <button
             type="button"
             onClick={() => setMessage("")}
-            aria-label="Dismiss message"
+            aria-label={tx("Dismiss message", "Đóng thông báo")}
           >
             ×
           </button>

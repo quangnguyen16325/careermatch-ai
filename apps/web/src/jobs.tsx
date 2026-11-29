@@ -1,13 +1,16 @@
-import { BrandLogo } from "./components/brand/BrandLogo";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@phosphor-icons/react";
 import "./index.css";
+import { BrandLogo } from "./components/brand/BrandLogo";
+import { PreferencesControls } from "./components/ui/PreferencesControls";
 import { JobDiscoveryPage } from "./features/jobs/JobDiscoveryPage";
+import { useI18n } from "./shared/i18n";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <div className="cm-studio-bg flex min-h-screen flex-col text-[#17212c]">
+function PublicJobsShell() {
+  const { tx } = useI18n();
+  return (
+    <div className="cm-studio-bg flex min-h-screen flex-col text-[var(--cm-ink)]">
       <header className="cm-glass-header">
         <nav
           aria-label="Job navigation"
@@ -19,22 +22,23 @@ createRoot(document.getElementById("root")!).render(
           >
             <BrandLogo compact />
           </a>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <PreferencesControls compact />
             <a
-              className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#515b67] transition hover:text-[#007c5a]"
+              className="inline-flex min-h-10 items-center px-2 text-sm font-semibold text-[var(--cm-muted)] transition hover:text-[var(--cm-accent)]"
               href="/"
             >
-              Home
+              {tx("Home", "Trang chủ")}
             </a>
             <a className="action-link" href="/student">
-              My workspace
-              <ArrowUpRight aria-hidden="true" size={15} />
+              {tx("My workspace", "Không gian của tôi")}
+              <ArrowUpRight aria-hidden="true" size={15} weight="bold" />
             </a>
             <a
-              className="cm-btn-primary hidden min-h-10 items-center rounded-full px-4 text-sm font-semibold transition sm:inline-flex"
+              className="cm-btn cm-btn-primary hidden min-h-10 items-center rounded-full px-4.5 text-sm sm:inline-flex"
               href="/register"
             >
-              Create account
+              {tx("Create account", "Tạo tài khoản")}
             </a>
           </div>
         </nav>
@@ -44,5 +48,11 @@ createRoot(document.getElementById("root")!).render(
         <JobDiscoveryPage />
       </main>
     </div>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <PublicJobsShell />
   </StrictMode>,
 );

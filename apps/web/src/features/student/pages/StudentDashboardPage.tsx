@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useI18n, type TranslationKey } from "../../../shared/i18n";
 import { StudentWorkspaceShell } from "../components/StudentWorkspaceShell";
 import { StudentProfilePage } from "./StudentProfilePage";
 import { StudentCvsPage } from "./StudentCvsPage";
@@ -20,14 +21,14 @@ type StudentSection =
   | "applications"
   | "notifications";
 
-const sectionTitles: Record<StudentSection, string> = {
-  profile: "My Profile | CareerMatch AI",
-  cvs: "My CVs & AI Review | CareerMatch AI",
-  jobs: "Find Jobs | CareerMatch AI",
-  "saved-jobs": "Saved Jobs | CareerMatch AI",
-  recommendations: "AI Job Matches | CareerMatch AI",
-  applications: "My Applications | CareerMatch AI",
-  notifications: "Notifications | CareerMatch AI",
+const sectionTitleKeys: Record<StudentSection, TranslationKey> = {
+  profile: "student.title.profile",
+  cvs: "student.title.cvs",
+  jobs: "student.title.jobs",
+  "saved-jobs": "student.title.savedJobs",
+  recommendations: "student.title.recommendations",
+  applications: "student.title.applications",
+  notifications: "student.title.notifications",
 };
 
 function readSectionFromUrl(): StudentSection {
@@ -46,13 +47,14 @@ function readSectionFromUrl(): StudentSection {
 }
 
 export function StudentDashboardPage() {
+  const { t } = useI18n();
   const notifications = useStudentNotifications();
   const [urlKey, setUrlKey] = useState(() => window.location.search);
   const section = readSectionFromUrl();
 
   useEffect(() => {
-    document.title = sectionTitles[section];
-  }, [section]);
+    document.title = t(sectionTitleKeys[section]);
+  }, [section, t]);
 
   useEffect(() => {
     const onPopState = () => setUrlKey(window.location.search);

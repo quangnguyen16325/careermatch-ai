@@ -12,11 +12,11 @@ type PageHeaderProps = {
 };
 
 const eyebrowToneClasses: Record<PageHeaderTone, string> = {
-  emerald: "border-emerald-200/80 bg-emerald-50/90 text-emerald-800",
-  violet: "border-indigo-200/80 bg-indigo-50/90 text-indigo-800",
-  sky: "border-sky-200/80 bg-sky-50/90 text-sky-800",
-  amber: "border-amber-200/80 bg-amber-50/90 text-amber-900",
-  teal: "border-teal-200/80 bg-teal-50/90 text-teal-800",
+  emerald: "cm-badge--success",
+  violet: "cm-badge--ai",
+  sky: "cm-badge--info",
+  amber: "cm-badge--warning",
+  teal: "cm-icon-badge--teal",
 };
 
 function PageHeader({
@@ -32,17 +32,17 @@ function PageHeader({
       <div className="min-w-0">
         {eyebrow ? (
           <p
-            className={`mb-2.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] ${eyebrowToneClasses[tone]}`}
+            className={`mb-2.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em] ${eyebrowToneClasses[tone]}`}
           >
             {eyebrowIcon}
             <span>{eyebrow}</span>
           </p>
         ) : null}
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+        <h1 className="text-[clamp(1.5rem,2.6vw,2rem)] font-extrabold tracking-tight text-[var(--cm-ink)] leading-tight">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-[15px]">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--cm-muted)] sm:text-[0.95rem]">
             {description}
           </p>
         ) : null}
