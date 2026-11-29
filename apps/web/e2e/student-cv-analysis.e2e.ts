@@ -66,6 +66,9 @@ test("Student reviews real API-shaped CV analysis states and extracted skills", 
 
   await page.goto("/student?section=cvs");
   await expect(page.getByRole("heading", { name: "My CVs" })).toBeVisible();
+  await expect(
+    page.locator("#cv-file").or(page.locator(".cm-cv-document-item").first()),
+  ).toBeAttached();
   if (!(await page.locator("#cv-file").count())) {
     await page.getByRole("button", { name: "Upload a CV", exact: true }).click();
   }

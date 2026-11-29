@@ -20,6 +20,9 @@ test("Student manages private CV documents with upload feedback and delete confi
   await loginAsBao(page);
   await page.goto("/student?section=cvs");
   await expect(page.getByRole("heading", { name: "My CVs" })).toBeVisible();
+  await expect(
+    page.locator("#cv-file").or(page.locator(".cm-cv-document-item").first()),
+  ).toBeAttached();
   if (!(await page.locator("#cv-file").count())) {
     await page.getByRole("button", { name: "Upload a CV", exact: true }).click();
   }
@@ -54,14 +57,14 @@ test("Student manages private CV documents with upload feedback and delete confi
   await newCv.getByRole("button", { name: "Download", exact: true }).click();
   expect((await download).suggestedFilename()).toBe(fileName);
 
-  await newCv.getByRole("button", { name: "Delete", exact: true }).click();
+  await newCv.getByRole("button", { name: `Delete ${fileName}`, exact: true }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByRole("heading", { name: "Delete this CV?" })).toBeVisible();
   await expect(dialog.getByText(fileName)).toBeVisible();
   await page.getByRole("button", { name: "Keep CV" }).click();
   await expect(page.getByRole("heading", { name: fileName })).toBeVisible();
 
-  await newCv.getByRole("button", { name: "Delete", exact: true }).click();
+  await newCv.getByRole("button", { name: `Delete ${fileName}`, exact: true }).click();
   const deleted = page.waitForResponse((response) => response.url().endsWith(`/students/me/cvs/${cvId}`) && response.request().method() === "DELETE");
   await page.getByRole("button", { name: "Confirm delete" }).click();
   await expect(page.locator(".cm-cv-success-toast")).toContainText("CV deleted.");
