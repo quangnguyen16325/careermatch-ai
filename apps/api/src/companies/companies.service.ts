@@ -547,8 +547,6 @@ export class CompaniesService {
             description: true,
             location: true,
             workMode: true,
-            employmentType: true,
-            experienceLevel: true,
             publishedAt: true,
             category: { select: { id: true, name: true } },
             skills: {

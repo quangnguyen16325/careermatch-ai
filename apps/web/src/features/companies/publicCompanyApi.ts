@@ -6,9 +6,9 @@ export type PublicCompanyJob = {
   title: string;
   description: string;
   location: string | null;
-  workMode: string;
-  employmentType: string;
-  experienceLevel: string | null;
+  workMode: string | null;
+  employmentType?: string | null;
+  experienceLevel?: string | null;
   publishedAt: string | null;
   category?: { id: string; name: string } | null;
   skills: { required: boolean; skill: { id: string; name: string } }[];

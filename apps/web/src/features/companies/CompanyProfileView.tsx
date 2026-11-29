@@ -41,7 +41,8 @@ function formatCompanySize(size?: string | null): string | null {
   return matched ? matched.label : size;
 }
 
-function formatWorkMode(mode: string): string {
+function formatWorkMode(mode?: string | null): string {
+  if (!mode) return "";
   if (mode === "ONSITE") return "On-site";
   if (mode === "HYBRID") return "Hybrid";
   if (mode === "REMOTE") return "Remote";
@@ -422,10 +423,18 @@ export function CompanyProfileView({
                                 company.location ||
                                 "Location flexible"}
                             </span>
-                            <span>·</span>
-                            <span>{formatWorkMode(job.workMode)}</span>
-                            <span>·</span>
-                            <span>{job.employmentType}</span>
+                            {job.workMode && (
+                              <>
+                                <span>·</span>
+                                <span>{formatWorkMode(job.workMode)}</span>
+                              </>
+                            )}
+                            {job.employmentType && (
+                              <>
+                                <span>·</span>
+                                <span>{job.employmentType}</span>
+                              </>
+                            )}
                           </p>
                         </div>
                         {job.category?.name && (
