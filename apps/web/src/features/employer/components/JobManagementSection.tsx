@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useRef, useState } from "react";
 import {
   Briefcase,
@@ -80,6 +81,7 @@ function JobManagementSection({
   page,
   query,
 }: JobManagementSectionProps) {
+  const ui = useUiCopy();
   const [selected, setSelected] = useState<EmployerJobListItem | null>(null);
   const [closeTarget, setCloseTarget] = useState<EmployerJobListItem | null>(
     null,
@@ -205,21 +207,21 @@ function JobManagementSection({
   return (
     <section aria-labelledby="job-management-heading" className="space-y-5">
       <PageHeader
-        description="Review your job postings and their current approval status."
+        description={ui("Review your job postings and their current approval status.")}
         eyebrow="Job management"
         eyebrowIcon={<Briefcase size={13} weight="duotone" aria-hidden="true" />}
         tone="sky"
-        title="Job management"
+        title={ui("Job management")}
       />
       <h2 className="sr-only" id="job-management-heading">
-        Job management
+        {ui("Job management")}
       </h2>
       {notice ? (
         <FeedbackMessage tone="success">{notice}</FeedbackMessage>
       ) : null}
       <Card as="div" padding="sm" className="flex flex-col gap-3 sm:flex-row">
         <label className="relative block min-w-0 flex-1">
-          <span className="sr-only">Search job titles</span>
+          <span className="sr-only">{ui("Search job titles")}</span>
           <MagnifyingGlass
             className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             size={17}
@@ -229,15 +231,15 @@ function JobManagementSection({
           <input
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search job titles"
+            placeholder={ui("Search job titles")}
             type="search"
             value={searchInput}
           />
         </label>
         <label className="block sm:w-56">
-          <span className="sr-only">Filter jobs by status</span>
+          <span className="sr-only">{ui("Filter jobs by status")}</span>
           <select
-            aria-label="Filter jobs by status"
+            aria-label={ui("Filter jobs by status")}
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
             onChange={(event) =>
               onQueryChange({
@@ -249,10 +251,10 @@ function JobManagementSection({
             }
             value={query.status ?? ""}
           >
-            <option value="">All statuses</option>
+            <option value="">{ui("All statuses")}</option>
             {EMPLOYER_JOB_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {getEmployerJobStatusLabel(status)}
+                {ui(getEmployerJobStatusLabel(status))}
               </option>
             ))}
           </select>
@@ -260,19 +262,19 @@ function JobManagementSection({
       </Card>
       {loading ? (
         <FeedbackMessage tone="loading">
-          Loading job postings...
+          {ui("Loading job postings...")}
         </FeedbackMessage>
       ) : null}
       {error ? (
         <div className="space-y-3" role="alert">
-          <FeedbackMessage tone="error">{error}</FeedbackMessage>
+          <FeedbackMessage tone="error">{ui(error)}</FeedbackMessage>
           <Button onClick={onRetry} variant="secondary">
-            Retry loading jobs
+            {ui("Retry loading jobs")}
           </Button>
         </div>
       ) : null}
       {!loading && !error && jobs.length > 0 ? (
-        <div className="grid gap-3" aria-label="Employer job postings">
+        <div className="grid gap-3" aria-label={ui("Employer job postings")}>
           {jobs.map((job) => (
             <Card
               as="article"
@@ -286,13 +288,13 @@ function JobManagementSection({
                     {job.title}
                   </h3>
                   <StatusBadge tone={statusTone(job.status)}>
-                    {getEmployerJobStatusLabel(job.status)}
+                    {ui(getEmployerJobStatusLabel(job.status))}
                   </StatusBadge>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin size={14} aria-hidden="true" />
-                    {job.location || "Location not specified"}
+                    {job.location || ui("Location not specified")}
                   </span>
                   {job.workMode ? <span>{job.workMode}</span> : null}
                   {job.category ? <span>{job.category.name}</span> : null}
@@ -300,25 +302,25 @@ function JobManagementSection({
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarDots size={15} weight="duotone" className="text-sky-600" aria-hidden="true" />
-                    Updated {formatDate(job.updatedAt)}
+                    {ui("Updated")} {formatDate(job.updatedAt)}
                   </span>
-                  <span>{job._count.applications} applications</span>
+                  <span>{job._count.applications} {ui("applications")}</span>
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
                 <Button
-                  aria-label={`View details for ${job.title}`}
+                  aria-label={ui("View details for {0}", job.title)}
                   onClick={() => setSelected(job)}
                   size="sm"
                   variant="secondary"
                 >
-                  View details
+                  {ui("View details")}
                 </Button>
-                <a className="px-3 py-2 text-sm font-semibold text-emerald-800" href={`/applicants?jobId=${encodeURIComponent(job.id)}`}>Applicants</a>
-                {getEmployerJobActions(job.status).includes("edit") ? <Button aria-label={`Edit ${job.title}`} onClick={() => onEditJob(job.id)} size="sm" variant="secondary">Edit</Button> : null}
+                <a className="px-3 py-2 text-sm font-semibold text-emerald-800" href={`/applicants?jobId=${encodeURIComponent(job.id)}`}>{ui("Applicants")}</a>
+                {getEmployerJobActions(job.status).includes("edit") ? <Button aria-label={ui("Edit {0}", job.title)} onClick={() => onEditJob(job.id)} size="sm" variant="secondary">{ui("Edit")}</Button> : null}
                 {getEmployerJobActions(job.status).includes("close") ? (
                   <Button
-                    aria-label={`Close ${job.title}`}
+                    aria-label={ui("Close {0}", job.title)}
                     onClick={() => {
                       setCloseTarget(job);
                       setCloseError("");
@@ -326,24 +328,24 @@ function JobManagementSection({
                     size="sm"
                     variant="ghost"
                   >
-                    Close job
+                    {ui("Close job")}
                   </Button>
                 ) : null}
                 {getEmployerJobActions(job.status).includes("submit") ? (
                   <Button
-                    aria-label={`Submit ${job.title} for approval`}
+                    aria-label={ui("Submit {0} for approval", job.title)}
                     onClick={() => {
                       setActionTarget({ job, action: "submit" });
                       setActionError("");
                     }}
                     size="sm"
                   >
-                    Submit for approval
+                    {ui("Submit for approval")}
                   </Button>
                 ) : null}
                 {getEmployerJobActions(job.status).includes("withdraw") ? (
                   <Button
-                    aria-label={`Withdraw ${job.title} to draft`}
+                    aria-label={ui("Withdraw {0} to draft", job.title)}
                     onClick={() => {
                       setActionTarget({ job, action: "withdraw" });
                       setActionError("");
@@ -351,12 +353,12 @@ function JobManagementSection({
                     size="sm"
                     variant="ghost"
                   >
-                    Withdraw to draft
+                    {ui("Withdraw to draft")}
                   </Button>
                 ) : null}
                 {getEmployerJobActions(job.status).includes("delete") ? (
                   <Button
-                    aria-label={`Delete draft ${job.title}`}
+                    aria-label={ui("Delete draft {0}", job.title)}
                     onClick={() => {
                       setActionTarget({ job, action: "delete" });
                       setActionError("");
@@ -364,7 +366,7 @@ function JobManagementSection({
                     size="sm"
                     variant="ghost"
                   >
-                    Delete draft
+                    {ui("Delete draft")}
                   </Button>
                 ) : null}
               </div>
@@ -381,20 +383,20 @@ function JobManagementSection({
           />
           <h3 className="mt-4 text-lg font-semibold text-slate-950">
             {query.search || query.status
-              ? "No matching jobs"
-              : "No job postings yet"}
+              ? ui("No matching jobs")
+              : ui("No job postings yet")}
           </h3>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
             {query.search || query.status
-              ? "Try another search or status filter."
-              : "Your job postings will appear here after they have been created."}
+              ? ui("Try another search or status filter.")
+              : ui("Your job postings will appear here after they have been created.")}
           </p>
         </Card>
       ) : null}
       {!loading && !error && meta ? (
         <div className="flex flex-col gap-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
           <span aria-live="polite">
-            {meta.total} job{meta.total === 1 ? "" : "s"} · Page {meta.page} of{" "}
+            {meta.total} {ui("job")}{meta.total === 1 ? "" : "s"} {ui("· Page")} {meta.page} {ui("of")}{" "}
             {Math.max(meta.totalPages, 1)}
           </span>
           <div className="flex gap-2">
@@ -406,7 +408,7 @@ function JobManagementSection({
               size="sm"
               variant="secondary"
             >
-              Previous
+              {ui("Previous")}
             </Button>
             <Button
               disabled={nextPage === null}
@@ -414,7 +416,7 @@ function JobManagementSection({
               size="sm"
               variant="secondary"
             >
-              Next
+              {ui("Next")}
             </Button>
           </div>
         </div>
@@ -436,18 +438,17 @@ function JobManagementSection({
             className="text-xl font-semibold text-slate-950"
             id="close-job-title"
           >
-            Close this job posting?
+            {ui("Close this job posting?")}
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             <span className="font-semibold text-slate-900">
               {closeTarget.title}
             </span>{" "}
-            will be closed. Applicants will no longer be able to apply. This
-            action is confirmed by the job service.
+            {ui("will be closed. Applicants will no longer be able to apply. This action is confirmed by the job service.")}
           </p>
           {closeError ? (
             <div className="mt-4 space-y-3" role="alert">
-              <FeedbackMessage tone="error">{closeError}</FeedbackMessage>
+              <FeedbackMessage tone="error">{ui(closeError)}</FeedbackMessage>
               <Button
                 disabled={closing}
                 onClick={() => {
@@ -457,7 +458,7 @@ function JobManagementSection({
                 size="sm"
                 variant="secondary"
               >
-                Reload jobs
+                {ui("Reload jobs")}
               </Button>
             </div>
           ) : null}
@@ -467,10 +468,10 @@ function JobManagementSection({
               onClick={() => setCloseTarget(null)}
               variant="secondary"
             >
-              Cancel
+              {ui("Cancel")}
             </Button>
             <Button disabled={closing} onClick={() => void confirmClose()}>
-              {closing ? "Closing…" : "Confirm close"}
+              {closing ? ui("Closing…") : ui("Confirm close")}
             </Button>
           </div>
         </Modal>
@@ -490,24 +491,24 @@ function JobManagementSection({
             id="job-action-title"
           >
             {actionTarget.action === "submit"
-              ? "Submit this job for approval?"
+              ? ui("Submit this job for approval?")
               : actionTarget.action === "withdraw"
-                ? "Withdraw this job to draft?"
-                : "Delete this draft?"}
+                ? ui("Withdraw this job to draft?")
+                : ui("Delete this draft?")}
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             <span className="font-semibold text-slate-900">
               {actionTarget.job.title}
             </span>{" "}
             {actionTarget.action === "submit"
-              ? "will be sent to Admin for review. Your company must be verified."
+              ? ui("will be sent to Admin for review. Your company must be verified.")
               : actionTarget.action === "withdraw"
-                ? "will return to Draft so it can be edited."
-                : "will be permanently removed. Only Draft jobs can be deleted."}
+                ? ui("will return to Draft so it can be edited.")
+                : ui("will be permanently removed. Only Draft jobs can be deleted.")}
           </p>
           {actionError ? (
             <div className="mt-4" role="alert">
-              <FeedbackMessage tone="error">{actionError}</FeedbackMessage>
+              <FeedbackMessage tone="error">{ui(actionError)}</FeedbackMessage>
             </div>
           ) : null}
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -516,10 +517,10 @@ function JobManagementSection({
               onClick={() => setActionTarget(null)}
               variant="secondary"
             >
-              Cancel
+              {ui("Cancel")}
             </Button>
             <Button disabled={actionBusy} onClick={() => void confirmAction()}>
-              {actionBusy ? "Processing…" : "Confirm"}
+              {actionBusy ? ui("Processing…") : ui("Confirm")}
             </Button>
           </div>
         </Modal>
@@ -535,6 +536,7 @@ function JobDetailDialog({
   job: EmployerJobListItem;
   onClose: () => void;
 }) {
+  const ui = useUiCopy();
   return (
     <Modal
       aria-labelledby="employer-job-detail-title"
@@ -546,7 +548,7 @@ function JobDetailDialog({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <StatusBadge tone={statusTone(job.status)}>
-            {getEmployerJobStatusLabel(job.status)}
+            {ui(getEmployerJobStatusLabel(job.status))}
           </StatusBadge>
           <h2
             className="mt-3 break-words text-2xl font-semibold text-slate-950"
@@ -555,17 +557,17 @@ function JobDetailDialog({
             {job.title}
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            {job.location || "Location not specified"}
+            {job.location || ui("Location not specified")}
             {job.workMode ? ` · ${job.workMode}` : ""}
           </p>
         </div>
         <Button
-          aria-label="Close job details"
+          aria-label={ui("Close job details")}
           onClick={onClose}
           size="sm"
           variant="ghost"
         >
-          Close
+          {ui("Close")}
         </Button>
       </div>
       <p className="mt-5 whitespace-pre-line text-sm leading-6 text-slate-700">
@@ -573,12 +575,12 @@ function JobDetailDialog({
       </p>
       {job.category ? (
         <p className="mt-4 text-sm text-slate-600">
-          Career category: {job.category.name}
+          {ui("Career category:")} {job.category.name}
         </p>
       ) : null}
       {job.skills.length ? (
         <div className="mt-4">
-          <h3 className="text-sm font-semibold">Required skills</h3>
+          <h3 className="text-sm font-semibold">{ui("Required skills")}</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
             {job.skills.map((entry) => (
               <li
@@ -592,11 +594,11 @@ function JobDetailDialog({
         </div>
       ) : null}
       <p className="mt-4 text-sm text-slate-600">
-        Applications: {job._count.applications}
+        {ui("Applications:")} {job._count.applications}
       </p>
       <div className="mt-6 flex justify-end border-t border-slate-100 pt-4">
         <Button onClick={onClose} variant="secondary">
-          Close details
+          {ui("Close details")}
         </Button>
       </div>
     </Modal>

@@ -1,7 +1,9 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { Button } from "../../../components/ui/Button";
 import { useStudentApplications } from "./studentApplicationsContext";
 
 export function StudentApplicationsStatusNotice() {
+  const ui = useUiCopy();
   const { loadState, loadError, refreshApplications } =
     useStudentApplications();
 
@@ -13,7 +15,7 @@ export function StudentApplicationsStatusNotice() {
       className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4"
     >
       <p className="text-sm font-medium text-rose-800">
-        Application status could not be loaded. {loadError}
+        {ui("Application status could not be loaded.")} {ui(loadError)}
       </p>
       <Button
         className="mt-3"
@@ -21,7 +23,7 @@ export function StudentApplicationsStatusNotice() {
         variant="secondary"
         onClick={() => void refreshApplications()}
       >
-        Retry application status
+        {ui("Retry application status")}
       </Button>
     </div>
   );

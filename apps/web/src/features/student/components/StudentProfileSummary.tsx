@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import {
   ArrowUpRight,
   Briefcase,
@@ -25,6 +26,7 @@ function StudentProfileSummary({
   onEditProfile,
   onEditSkills,
 }: StudentProfileSummaryProps) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const confirmedSkills = profile?.skills ?? [];
   const displayName =
@@ -137,7 +139,7 @@ function StudentProfileSummary({
                   </span>
                   <div className="cm-profile-metric__text">
                     <span className="cm-profile-metric__value">{value}</span>
-                    <span className="cm-profile-metric__label">{label}</span>
+                    <span className="cm-profile-metric__label">{ui(label)}</span>
                   </div>
                 </div>
               ))}

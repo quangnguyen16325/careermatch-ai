@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import type { LoginResponse } from "../../../auth/authTypes";
 
 import {
@@ -492,6 +493,7 @@ export default function StudentLoginPage({
   onNavigateToHome,
   onLoginSuccess,
 }: StudentLoginPageProps) {
+  const ui = useUiCopy();
   const id = useId();
 
   const [email, setEmail] = useState("");
@@ -654,19 +656,17 @@ export default function StudentLoginPage({
 
         <div style={styles.brandContent}>
           <span style={styles.eyebrow}>
-            WELCOME BACK
+            {ui("WELCOME BACK")}
           </span>
 
           <h1 style={styles.brandTitle}>
-            Mỗi cơ hội mới
+            {ui("Mỗi cơ hội mới")}
             <br />
-            bắt đầu từ bạn.
+            {ui("bắt đầu từ bạn.")}
           </h1>
 
           <p style={styles.brandDescription}>
-            Tiếp tục hành trình khám phá việc làm, phát
-            triển kỹ năng và xây dựng tương lai nghề nghiệp
-            cùng CareerMatch AI.
+            {ui("Tiếp tục hành trình khám phá việc làm, phát triển kỹ năng và xây dựng tương lai nghề nghiệp cùng CareerMatch AI.")}
           </p>
 
           <div style={styles.statisticList}>
@@ -676,37 +676,37 @@ export default function StudentLoginPage({
               </div>
 
               <div style={styles.statisticLabel}>
-                Gợi ý cơ hội phù hợp
+                {ui("Gợi ý cơ hội phù hợp")}
               </div>
             </div>
 
             <div style={styles.statistic}>
               <div style={styles.statisticValue}>
-                Skill Gap
+                {ui("Skill Gap")}
               </div>
 
               <div style={styles.statisticLabel}>
-                Phân tích kỹ năng
+                {ui("Phân tích kỹ năng")}
               </div>
             </div>
 
             <div style={styles.statistic}>
               <div style={styles.statisticValue}>
-                Career Path
+                {ui("Career Path")}
               </div>
 
               <div style={styles.statisticLabel}>
-                Định hướng phát triển
+                {ui("Định hướng phát triển")}
               </div>
             </div>
 
             <div style={styles.statistic}>
               <div style={styles.statisticValue}>
-                Your Choice
+                {ui("Your Choice")}
               </div>
 
               <div style={styles.statisticLabel}>
-                Bạn là người quyết định
+                {ui("Bạn là người quyết định")}
               </div>
             </div>
           </div>
@@ -729,7 +729,7 @@ export default function StudentLoginPage({
                 fontSize: 12,
               }}
             >
-              Student Workspace
+              {ui("Student Workspace")}
             </span>
 
             <button
@@ -743,17 +743,16 @@ export default function StudentLoginPage({
                 cursor: "pointer",
               }}
             >
-              ← Trang chủ
+              {ui("← Trang chủ")}
             </button>
           </div>
 
           <h2 style={styles.formTitle}>
-            Chào mừng trở lại!
+            {ui("Chào mừng trở lại!")}
           </h2>
 
           <p style={styles.subtitle}>
-            Đăng nhập vào tài khoản để tiếp tục hành trình
-            phát triển sự nghiệp của bạn.
+            {ui("Đăng nhập vào tài khoản để tiếp tục hành trình phát triển sự nghiệp của bạn.")}
           </p>
 
           {/* SERVER FEEDBACK */}
@@ -786,8 +785,7 @@ export default function StudentLoginPage({
                 fontSize: 12,
               }}
             >
-              Đăng nhập thành công. Đang chuyển đến
-              Student Workspace...
+              {ui("Đăng nhập thành công. Đang chuyển đến Student Workspace...")}
             </div>
           )}
 
@@ -802,7 +800,7 @@ export default function StudentLoginPage({
                 htmlFor={`${id}-email`}
                 style={styles.label}
               >
-                Địa chỉ email
+                {ui("Địa chỉ email")}
               </label>
 
               <input
@@ -832,7 +830,7 @@ export default function StudentLoginPage({
                   role="alert"
                   style={styles.errorText}
                 >
-                  {errors.email}
+                  {ui(errors.email)}
                 </div>
               )}
             </div>
@@ -844,7 +842,7 @@ export default function StudentLoginPage({
                 htmlFor={`${id}-password`}
                 style={styles.label}
               >
-                Mật khẩu
+                {ui("Mật khẩu")}
               </label>
 
               <div style={styles.passwordWrapper}>
@@ -854,7 +852,7 @@ export default function StudentLoginPage({
                     showPassword ? "text" : "password"
                   }
                   autoComplete="current-password"
-                  placeholder="Nhập mật khẩu"
+                  placeholder={ui("Nhập mật khẩu")}
                   maxLength={128}
                   value={password}
                   onChange={(event) =>
@@ -879,11 +877,11 @@ export default function StudentLoginPage({
                   style={styles.passwordToggle}
                   aria-label={
                     showPassword
-                      ? "Ẩn mật khẩu"
-                      : "Hiện mật khẩu"
+                      ? ui("Ẩn mật khẩu")
+                      : ui("Hiện mật khẩu")
                   }
                 >
-                  {showPassword ? "ẨN" : "HIỆN"}
+                  {showPassword ? ui("ẨN") : ui("HIỆN")}
                 </button>
               </div>
 
@@ -893,12 +891,12 @@ export default function StudentLoginPage({
                   role="alert"
                   style={styles.errorText}
                 >
-                  {errors.password}
+                  {ui(errors.password)}
                 </div>
               )}
 
               <div style={styles.helperText}>
-                Nhập mật khẩu đã sử dụng khi đăng ký tài khoản.
+                {ui("Nhập mật khẩu đã sử dụng khi đăng ký tài khoản.")}
               </div>
             </div>
 
@@ -906,7 +904,7 @@ export default function StudentLoginPage({
 
             <div style={styles.optionsRow}>
               <span style={styles.helperText}>
-                Bảo mật tài khoản của bạn
+                {ui("Bảo mật tài khoản của bạn")}
               </span>
 
               <button
@@ -923,7 +921,7 @@ export default function StudentLoginPage({
                     : 0.5,
                 }}
               >
-                Quên mật khẩu?
+                {ui("Quên mật khẩu?")}
               </button>
             </div>
 
@@ -940,10 +938,10 @@ export default function StudentLoginPage({
               }}
             >
               {loading
-                ? "Đang xác thực..."
+                ? ui("Đang xác thực...")
                 : success
-                  ? "Đăng nhập thành công"
-                  : "Đăng nhập →"}
+                  ? ui("Đăng nhập thành công")
+                  : ui("Đăng nhập →")}
             </button>
           </form>
 
@@ -951,14 +949,14 @@ export default function StudentLoginPage({
 
           <div style={styles.divider}>
             <span style={styles.dividerLine} />
-            <span>HOẶC</span>
+            <span>{ui("HOẶC")}</span>
             <span style={styles.dividerLine} />
           </div>
 
           {/* REGISTER */}
 
           <p style={styles.registerText}>
-            Bạn chưa có tài khoản?{" "}
+            {ui("Bạn chưa có tài khoản?")}{" "}
             <button
               type="button"
               onClick={onNavigateToRegister}
@@ -969,7 +967,7 @@ export default function StudentLoginPage({
                 padding: 0,
               }}
             >
-              Đăng ký ngay
+              {ui("Đăng ký ngay")}
             </button>
           </p>
 
@@ -990,7 +988,7 @@ export default function StudentLoginPage({
           >
             <span aria-hidden="true">🔒</span>
             <span>
-              Thông tin đăng nhập được xử lý an toàn.
+              {ui("Thông tin đăng nhập được xử lý an toàn.")}
             </span>
           </div>
         </div>

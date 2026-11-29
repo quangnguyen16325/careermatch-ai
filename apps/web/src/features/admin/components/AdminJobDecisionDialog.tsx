@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useState } from "react";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
@@ -33,6 +34,7 @@ function AdminJobDecisionDialog({
   onClose,
   onConfirm,
 }: AdminJobDecisionDialogProps) {
+  const ui = useUiCopy();
   const [reason, setReason] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const details = ACTION_DETAILS[action];
@@ -64,11 +66,11 @@ function AdminJobDecisionDialog({
         className="text-lg font-semibold text-slate-950"
         id="admin-job-decision-title"
       >
-        Confirm job decision
+        {ui("Confirm job decision")}
       </h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        Change <span className="font-semibold text-slate-800">{job.title}</span>{" "}
-        at {job.company.name} from {job.status.replaceAll("_", " ")} to{" "}
+        {ui("Change")} <span className="font-semibold text-slate-800">{job.title}</span>{" "}
+        {ui("at")} {job.company.name} {ui("from")} {job.status.replaceAll("_", " ")} {ui("to")}{" "}
         {details.next}?
       </p>
       {action === "reject" ? (
@@ -76,7 +78,7 @@ function AdminJobDecisionDialog({
           className="mt-4 block text-sm font-medium text-slate-700"
           htmlFor="admin-job-rejection-reason"
         >
-          Rejection reason <span className="text-rose-700">(required)</span>
+          {ui("Rejection reason")} <span className="text-rose-700">{ui("(required)")}</span>
           <textarea
             aria-describedby={
               validationError
@@ -97,14 +99,14 @@ function AdminJobDecisionDialog({
             className="mt-1 block text-xs text-slate-500"
             id="admin-job-reason-help"
           >
-            Enter 10–1000 characters after trimming.
+            {ui("Enter 10–1000 characters after trimming.")}
           </span>
           {validationError ? (
             <span
               className="mt-1 block text-xs text-rose-700"
               id="admin-job-reason-error"
             >
-              {validationError}
+              {ui(validationError)}
             </span>
           ) : null}
         </label>
@@ -114,15 +116,15 @@ function AdminJobDecisionDialog({
           className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
           role="alert"
         >
-          {error}
+          {ui(error)}
         </p>
       ) : null}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button disabled={pending} onClick={onClose} variant="secondary">
-          Cancel
+          {ui("Cancel")}
         </Button>
         <Button disabled={pending} onClick={confirm} variant={details.tone}>
-          {pending ? "Saving decision…" : details.label}
+          {pending ? ui("Saving decision…") : details.label}
         </Button>
       </div>
     </Modal>

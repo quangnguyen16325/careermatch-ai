@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { SkillCatalogPage } from "./SkillCatalogPage";
 import { CareerCategoriesPage } from "./CareerCategoriesPage";
 import { useState, type ReactNode } from "react";
@@ -20,6 +21,7 @@ function AdminWorkspacePage({
   loadError,
   loading = false,
 }: AdminWorkspacePageProps) {
+  const ui = useUiCopy();
   const [activeSection, setActiveSection] = useState<AdminSection>("Dashboard");
   const [notice, setNotice] = useState("");
 
@@ -65,9 +67,9 @@ function AdminWorkspacePage({
         </div>
       ) : null}
       {loadError ? (
-        <AdminNotice tone="error">{loadError}</AdminNotice>
+        <AdminNotice tone="error">{ui(loadError)}</AdminNotice>
       ) : loading ? (
-        <AdminNotice tone="loading">Loading administration data...</AdminNotice>
+        <AdminNotice tone="loading">{ui("Loading administration data...")}</AdminNotice>
       ) : (
         section
       )}

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { X } from "lucide-react";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
@@ -23,6 +24,7 @@ function AdminJobDetailsDialog({
   onClose,
   onAction,
 }: AdminJobDetailsDialogProps) {
+  const ui = useUiCopy();
   const actions = getAdminJobActions(job.status);
   return (
     <Modal
@@ -37,7 +39,7 @@ function AdminJobDetailsDialog({
           <div className="flex flex-wrap items-center gap-2">
             <JobStatusBadge status={job.status} />
             <span className="text-xs text-slate-500">
-              Created {formatDate(job.createdAt)}
+              {ui("Created")} {formatDate(job.createdAt)}
             </span>
           </div>
           <h2
@@ -49,7 +51,7 @@ function AdminJobDetailsDialog({
           <p className="mt-1 text-sm text-slate-600">{job.company.name}</p>
         </div>
         <Button
-          aria-label="Close job details"
+          aria-label={ui("Close job details")}
           className="shrink-0"
           onClick={onClose}
           variant="ghost"
@@ -58,35 +60,40 @@ function AdminJobDetailsDialog({
         </Button>
       </div>
       <dl className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
-        <Detail label="Location" value={job.location || "Not provided"} />
-        <Detail label="Work mode" value={job.workMode || "Not provided"} />
+        <Detail label={ui("Location")} value={job.location || ui("Not provided")} />
+        <Detail label={ui("Work mode")} value={ui(job.workMode || "Not provided")} />
         <Detail
-          label="Career category"
-          value={job.category?.name || "Not provided"}
+          label={ui("Career category")}
+          value={job.category?.name || ui("Not provided")}
         />
         <Detail
-          label="Company verification"
-          value={job.company.verificationStatus}
+          label={ui("Company verification")}
+          value={ui(job.company.verificationStatus)}
         />
-        <Detail label="Applications" value={String(job._count.applications)} />
+        <Detail label={ui("Applications")} value={String(job._count.applications)} />
         <Detail
-          label="Published"
+          label={ui("Published")}
           value={
-            job.publishedAt ? formatDate(job.publishedAt) : "Not published"
+            job.publishedAt ? formatDate(job.publishedAt) : ui("Not published")
           }
         />
+        {job.salary && <Detail label={ui("Salary")} value={job.salary} />}
+        {job.employmentType && <Detail label={ui("Employment type")} value={ui(job.employmentType)} />}
+        {job.experienceLevel && <Detail label={ui("Experience")} value={job.experienceLevel} />}
       </dl>
       <section className="mt-5">
         <h3 className="text-sm font-semibold text-slate-900">
-          Job description
+          {ui("Job description")}
         </h3>
         <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">
           {job.description}
         </p>
+        {[[ui("Requirements"), job.requirements], [ui("Benefits"), job.benefits]].map(([heading, text]) =>
+          text && <div key={heading} className="mt-4"><h4 className="font-semibold">{heading}</h4><p className="mt-1 whitespace-pre-line">{text}</p></div>)}
       </section>
       <section className="mt-5">
         <h3 className="text-sm font-semibold text-slate-900">
-          Skills ({job.skills.length})
+          {ui("Skills (")}{job.skills.length})
         </h3>
         {job.skills.length ? (
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -96,32 +103,32 @@ function AdminJobDetailsDialog({
                 key={skillId}
               >
                 {skill.name}
-                {required ? " · Required" : " · Optional"}
+                {required ? ui(" · Required") : ui(" · Optional")}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-slate-500">No skills provided.</p>
+          <p className="mt-2 text-sm text-slate-500">{ui("No skills provided.")}</p>
         )}
       </section>
       <div className="mt-7 flex justify-end border-t border-slate-100 pt-4">
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button onClick={onClose} variant="secondary">
-            Close details
+            {ui("Close details")}
           </Button>
           {actions.includes("close") ? (
             <Button onClick={() => onAction("close")} variant="secondary">
-              Close listing
+              {ui("Close listing")}
             </Button>
           ) : null}
           {actions.includes("reject") ? (
             <Button onClick={() => onAction("reject")} variant="danger">
-              Reject
+              {ui("Reject")}
             </Button>
           ) : null}
           {actions.includes("approve") ? (
             <Button onClick={() => onAction("approve")}>
-              Approve and publish
+              {ui("Approve and publish")}
             </Button>
           ) : null}
         </div>
@@ -131,9 +138,10 @@ function AdminJobDetailsDialog({
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
+  const ui = useUiCopy();
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-500">{ui(label)}</dt>
       <dd className="mt-1 break-words font-medium text-slate-800">{value}</dd>
     </div>
   );

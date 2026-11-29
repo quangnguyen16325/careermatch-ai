@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useState } from "react";
 import { FileText, LoaderCircle, Paperclip, Send, UploadCloud } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
@@ -59,6 +60,7 @@ export function StudentJobApplicationAction({
   jobId: string;
   jobTitle: string;
 }) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const {
     applicationsByJobId,
@@ -130,7 +132,7 @@ export function StudentJobApplicationAction({
   return (
     <div
       role="group"
-      aria-label={`${jobTitle} application`}
+      aria-label={ui("{0} application", jobTitle)}
       className="space-y-2"
     >
       {loadState === "loading" && (
@@ -216,7 +218,7 @@ export function StudentJobApplicationAction({
             size="sm"
             className="w-full justify-center"
             disabled={isPending}
-            aria-label={`Apply for ${jobTitle}`}
+            aria-label={ui("Apply for {0}", jobTitle)}
             onClick={() => setApplyingModalOpen(true)}
             icon={<Send size={14} aria-hidden="true" />}
           >
@@ -279,7 +281,7 @@ export function StudentJobApplicationAction({
               <>
                 {cvsError && (
                   <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                    {cvsError}
+                    {ui(cvsError)}
                   </p>
                 )}
 

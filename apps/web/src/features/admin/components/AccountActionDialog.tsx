@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useRef, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { Modal } from "../../../components/ui/Modal";
@@ -20,6 +21,7 @@ type AccountActionDialogProps = {
 };
 
 function AccountActionDialog({ action, onCancel, onConfirm, onRefresh, user }: AccountActionDialogProps) {
+  const ui = useUiCopy();
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -84,15 +86,15 @@ function AccountActionDialog({ action, onCancel, onConfirm, onRefresh, user }: A
       onClose={() => { if (!submitting) onCancel(); }}
       role="alertdialog"
     >
-      <h2 className="text-lg font-semibold text-slate-950" id="account-action-title">{actionLabel} account?</h2>
+      <h2 className="text-lg font-semibold text-slate-950" id="account-action-title">{actionLabel} {ui("account?")}</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600" id="account-action-description">
-        {actionLabel} access for <span className="font-semibold text-slate-800">{user.name}</span> ({user.email})?
+        {actionLabel} {ui("access for")} <span className="font-semibold text-slate-800">{user.name}</span> ({user.email})?
       </p>
       <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-        This change is sent to the account service. Locking an account also revokes its active sessions.
+        {ui("This change is sent to the account service. Locking an account also revokes its active sessions.")}
       </p>
       <label className="mt-4 block text-sm font-medium text-slate-700" htmlFor="account-action-reason">
-        Reason<span aria-hidden="true" className="text-rose-600"> *</span>
+        {ui("Reason")}<span aria-hidden="true" className="text-rose-600"> *</span>
         <textarea
           aria-describedby={error ? "account-action-error" : "account-action-help"}
           aria-invalid={Boolean(error)}
@@ -101,17 +103,17 @@ function AccountActionDialog({ action, onCancel, onConfirm, onRefresh, user }: A
           id="account-action-reason"
           maxLength={500}
           onChange={(event) => { setReason(event.target.value); setError(""); }}
-          placeholder="Add a reason for this account action"
+          placeholder={ui("Add a reason for this account action")}
           value={reason}
         />
-        {error ? <span className="mt-1 block text-xs text-rose-700" id="account-action-error" role="alert">{error}</span> : null}
-        <span className="sr-only" id="account-action-help">A reason is required.</span>
+        {error ? <span className="mt-1 block text-xs text-rose-700" id="account-action-error" role="alert">{ui(error)}</span> : null}
+        <span className="sr-only" id="account-action-help">{ui("A reason is required.")}</span>
       </label>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button className="w-full sm:w-auto" disabled={submitting} onClick={onCancel} variant="secondary">Cancel</Button>
-        {outcomeUnknown ? <Button className="w-full sm:w-auto" disabled={refreshing} onClick={() => void refreshBeforeRetry()} variant="secondary">{refreshing ? "Refreshing…" : "Refresh account status"}</Button> : null}
+        <Button className="w-full sm:w-auto" disabled={submitting} onClick={onCancel} variant="secondary">{ui("Cancel")}</Button>
+        {outcomeUnknown ? <Button className="w-full sm:w-auto" disabled={refreshing} onClick={() => void refreshBeforeRetry()} variant="secondary">{refreshing ? ui("Refreshing…") : ui("Refresh account status")}</Button> : null}
         <Button aria-busy={submitting} className="w-full sm:w-auto" disabled={submitting || outcomeUnknown} onClick={() => void confirm()} variant={action === "lock" ? "danger" : "primary"}>
-          {submitting ? "Applying…" : outcomeUnknown ? "Refresh before retry" : `${actionLabel} account`}
+          {submitting ? ui("Applying…") : outcomeUnknown ? ui("Refresh before retry") : ui("{0} account", actionLabel)}
         </Button>
       </div>
     </Modal>

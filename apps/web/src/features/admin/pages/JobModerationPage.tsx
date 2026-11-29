@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -34,6 +35,7 @@ import type {
 const PAGE_SIZE = 20;
 
 function JobModerationPage() {
+  const ui = useUiCopy();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<AdminJobStatus | "">("PENDING_APPROVAL");
   const [pageNumber, setPageNumber] = useState(1);
@@ -178,9 +180,9 @@ function JobModerationPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Review job listings submitted by companies and take actions supported by the moderation workflow."
+        description={ui("Review job listings submitted by companies and take actions supported by the moderation workflow.")}
         eyebrow="Trust and safety"
-        title="Job moderation"
+        title={ui("Job moderation")}
       />
       {notice ? (
         <p
@@ -196,7 +198,7 @@ function JobModerationPage() {
         className="grid gap-3 md:grid-cols-[minmax(0,1fr)_16rem]"
       >
         <label className="relative block min-w-0">
-          <span className="sr-only">Search job title or company</span>
+          <span className="sr-only">{ui("Search job title or company")}</span>
           <Search
             aria-hidden="true"
             className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
@@ -204,13 +206,13 @@ function JobModerationPage() {
           <input
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus-visible:border-emerald-600 focus-visible:ring-4 focus-visible:ring-emerald-500/10"
             onChange={(event) => updateSearch(event.target.value)}
-            placeholder="Search job or company"
+            placeholder={ui("Search job or company")}
             type="search"
             value={search}
           />
         </label>
         <label className="block">
-          <span className="sr-only">Filter by job status</span>
+          <span className="sr-only">{ui("Filter by job status")}</span>
           <select
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus-visible:border-emerald-600 focus-visible:ring-4 focus-visible:ring-emerald-500/10"
             onChange={(event) =>
@@ -218,27 +220,27 @@ function JobModerationPage() {
             }
             value={status}
           >
-            <option value="PENDING_APPROVAL">Pending approval</option>
-            <option value="">All statuses</option>
-            <option value="DRAFT">Draft</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="REJECTED">Rejected</option>
-            <option value="CLOSED">Closed</option>
+            <option value="PENDING_APPROVAL">{ui("Pending approval")}</option>
+            <option value="">{ui("All statuses")}</option>
+            <option value="DRAFT">{ui("Draft")}</option>
+            <option value="PUBLISHED">{ui("Published")}</option>
+            <option value="REJECTED">{ui("Rejected")}</option>
+            <option value="CLOSED">{ui("Closed")}</option>
           </select>
         </label>
       </Card>
 
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="font-semibold text-slate-950">Job listings</h2>
+          <h2 className="font-semibold text-slate-950">{ui("Job listings")}</h2>
           <p aria-live="polite" className="mt-1 text-sm text-slate-500">
             {data
-              ? `${data.meta.total} matching listings`
-              : "Admin job records"}
+              ? ui("{0} matching listings", data.meta.total)
+              : ui("Admin job records")}
           </p>
         </div>
         <p className="text-xs text-slate-500">
-          Live data from the Admin jobs API
+          {ui("Live data from the Admin jobs API")}
         </p>
       </div>
 
@@ -248,7 +250,7 @@ function JobModerationPage() {
             aria-hidden="true"
             className="mx-auto size-6 animate-spin text-emerald-700"
           />
-          <p className="mt-3 text-sm text-slate-600">Loading job listings…</p>
+          <p className="mt-3 text-sm text-slate-600">{ui("Loading job listings…")}</p>
         </Card>
       ) : error ? (
         <Card className="py-10 text-center" role="alert">
@@ -257,10 +259,10 @@ function JobModerationPage() {
             className="mx-auto size-8 text-rose-700"
           />
           <h3 className="mt-3 font-semibold text-slate-950">
-            Could not load job listings
+            {ui("Could not load job listings")}
           </h3>
           <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
-            {error}
+            {ui(error)}
           </p>
           <Button
             className="mt-4"
@@ -268,32 +270,32 @@ function JobModerationPage() {
             onClick={retry}
             variant="secondary"
           >
-            Retry
+            {ui("Retry")}
           </Button>
         </Card>
       ) : items.length === 0 ? (
         <Card className="py-12 text-center">
           <h3 className="text-lg font-semibold text-slate-950">
-            No matching job listings
+            {ui("No matching job listings")}
           </h3>
           <p className="mt-2 text-sm text-slate-600">
-            Try a different search or status filter.
+            {ui("Try a different search or status filter.")}
           </p>
         </Card>
       ) : (
         <>
           <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block">
             <table className="w-full min-w-[850px] text-left text-sm">
-              <caption className="sr-only">Job listings for moderation</caption>
+              <caption className="sr-only">{ui("Job listings for moderation")}</caption>
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Job</th>
-                  <th className="px-4 py-3">Company</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3">Applications</th>
+                  <th className="px-4 py-3">{ui("Job")}</th>
+                  <th className="px-4 py-3">{ui("Company")}</th>
+                  <th className="px-4 py-3">{ui("Status")}</th>
+                  <th className="px-4 py-3">{ui("Created")}</th>
+                  <th className="px-4 py-3">{ui("Applications")}</th>
                   <th className="px-4 py-3">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{ui("Actions")}</span>
                   </th>
                 </tr>
               </thead>
@@ -318,11 +320,11 @@ function JobModerationPage() {
             ))}
           </div>
           <nav
-            aria-label="Job moderation pages"
+            aria-label={ui("Job moderation pages")}
             className="flex items-center justify-between gap-3"
           >
             <p className="text-sm text-slate-600">
-              Page {data?.meta.page ?? pageNumber} of {Math.max(totalPages, 1)}
+              {ui("Page")} {data?.meta.page ?? pageNumber} {ui("of")} {Math.max(totalPages, 1)}
             </p>
             <div className="flex gap-2">
               <Button
@@ -331,7 +333,7 @@ function JobModerationPage() {
                 onClick={() => updatePage(Math.max(1, pageNumber - 1))}
                 variant="secondary"
               >
-                Previous
+                {ui("Previous")}
               </Button>
               <Button
                 disabled={totalPages === 0 || pageNumber >= totalPages}
@@ -339,7 +341,7 @@ function JobModerationPage() {
                 onClick={() => updatePage(pageNumber + 1)}
                 variant="secondary"
               >
-                Next
+                {ui("Next")}
               </Button>
             </div>
           </nav>
@@ -381,6 +383,7 @@ function JobTableRow({
   job: AdminModerationJob;
   onSelect: () => void;
 }) {
+  const ui = useUiCopy();
   return (
     <tr className="text-slate-700">
       <td className="max-w-64 px-4 py-4 font-medium text-slate-950">
@@ -394,7 +397,7 @@ function JobTableRow({
       <td className="px-4 py-4 tabular-nums">{job._count.applications}</td>
       <td className="px-4 py-4">
         <Button onClick={onSelect} size="sm" variant="secondary">
-          View details
+          {ui("View details")}
         </Button>
       </td>
     </tr>
@@ -408,6 +411,7 @@ function JobCard({
   job: AdminModerationJob;
   onSelect: () => void;
 }) {
+  const ui = useUiCopy();
   return (
     <Card as="article" padding="md" className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -418,12 +422,12 @@ function JobCard({
       </div>
       <p className="text-sm text-slate-600">{job.company.name}</p>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-        <span>{job.location || "Location not specified"}</span>
+        <span>{job.location || ui("Location not specified")}</span>
         <span>{formatDate(job.createdAt)}</span>
-        <span>{job._count.applications} applications</span>
+        <span>{job._count.applications} {ui("applications")}</span>
       </div>
       <Button className="w-full" onClick={onSelect} variant="secondary">
-        View details
+        {ui("View details")}
       </Button>
     </Card>
   );

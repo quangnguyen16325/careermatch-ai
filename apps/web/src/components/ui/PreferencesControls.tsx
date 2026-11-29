@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { MoonStars, Sun } from "@phosphor-icons/react";
 import { useI18n } from "../../shared/i18n";
 import { useTheme } from "../../shared/preferences/themeStore";
@@ -15,6 +16,7 @@ export function PreferencesControls({
   compact = false,
   className = "",
 }: PreferencesControlsProps) {
+  const ui = useUiCopy();
   const { locale, setLocale, t } = useI18n();
   const { resolvedTheme, toggleTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -45,7 +47,7 @@ export function PreferencesControls({
           className="cm-lang-switch__btn"
           aria-pressed={locale === "vi"}
           aria-label={t("prefs.lang.switchToVi")}
-          title="Tiếng Việt"
+          title={ui("Tiếng Việt")}
           onClick={() => setLocale("vi")}
         >
           VI

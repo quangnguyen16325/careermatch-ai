@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -17,6 +18,7 @@ const ROLE_DESTINATION: Record<string, { href: string; en: string; vi: string }>
 };
 
 function SignInPage() {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -146,9 +148,7 @@ function SignInPage() {
           className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950"
           role="status"
         >
-          The server could not confirm sign out because the connection failed.
-          The local access token was cleared; check your connection before
-          continuing.
+          {ui("The server could not confirm sign out because the connection failed. The local access token was cleared; check your connection before continuing.")}
         </div>
       ) : null}
 
@@ -202,7 +202,7 @@ function SignInPage() {
               className="mt-2 text-sm font-medium text-rose-700"
               id="sign-in-email-error"
             >
-              {fieldErrors.email}
+              {ui(fieldErrors.email)}
             </p>
           ) : null}
         </div>
@@ -261,7 +261,7 @@ function SignInPage() {
               className="mt-2 text-sm font-medium text-rose-700"
               id="sign-in-password-error"
             >
-              {fieldErrors.password}
+              {ui(fieldErrors.password)}
             </p>
           ) : null}
         </div>
@@ -272,7 +272,7 @@ function SignInPage() {
             className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800"
             role="alert"
           >
-            {formError}
+            {ui(formError)}
           </div>
         ) : null}
         {actualWorkspace ? (
@@ -328,8 +328,7 @@ function SignInPage() {
         </p>
       ) : null}
       <p className="mt-6 border-t border-slate-200/80 pt-5 text-center text-xs leading-5 text-slate-500">
-        Admin access is assigned by the organization. This page does not provide
-        Admin registration or role selection.
+        {ui("Admin access is assigned by the organization. This page does not provide Admin registration or role selection.")}
       </p>
     </AuthSpatialShell>
   );

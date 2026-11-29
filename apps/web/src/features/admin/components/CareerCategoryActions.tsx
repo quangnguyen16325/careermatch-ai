@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
@@ -22,6 +23,7 @@ function CareerCategoryActions({
   onDeleted,
   onSaved,
 }: CareerCategoryActionsProps) {
+  const ui = useUiCopy();
   const [editorOpen, setEditorOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [name, setName] = useState(category?.name ?? "");
@@ -104,16 +106,16 @@ function CareerCategoryActions({
       {category ? (
         <div className="flex shrink-0 gap-2">
           <Button
-            aria-label={`Edit ${category.name}`}
+            aria-label={ui("Edit {0}", category.name)}
             icon={<Pencil aria-hidden="true" size={15} />}
             onClick={openEditor}
             size="sm"
             variant="secondary"
           >
-            Edit
+            {ui("Edit")}
           </Button>
           <Button
-            aria-label={`Delete ${category.name}`}
+            aria-label={ui("Delete {0}", category.name)}
             disabled={(category._count?.jobs ?? 0) > 0}
             icon={<Trash2 aria-hidden="true" size={15} />}
             onClick={() => {
@@ -123,12 +125,12 @@ function CareerCategoryActions({
             size="sm"
             title={
               (category._count?.jobs ?? 0) > 0
-                ? "Categories linked to jobs cannot be deleted."
+                ? ui("Categories linked to jobs cannot be deleted.")
                 : undefined
             }
             variant="danger"
           >
-            Delete
+            {ui("Delete")}
           </Button>
         </div>
       ) : (
@@ -136,7 +138,7 @@ function CareerCategoryActions({
           icon={<Plus aria-hidden="true" size={16} />}
           onClick={openEditor}
         >
-          Add category
+          {ui("Add category")}
         </Button>
       )}
 
@@ -153,7 +155,7 @@ function CareerCategoryActions({
             className="text-lg font-semibold text-slate-950"
             id="career-category-editor-title"
           >
-            {category ? "Edit career category" : "Add career category"}
+            {category ? ui("Edit career category") : ui("Add career category")}
           </h2>
           <form className="mt-5 space-y-4" onSubmit={save}>
             <div>
@@ -161,7 +163,7 @@ function CareerCategoryActions({
                 className="text-sm font-medium text-slate-800"
                 htmlFor="career-category-name"
               >
-                Name
+                {ui("Name")}
               </label>
               <input
                 aria-describedby={
@@ -194,9 +196,9 @@ function CareerCategoryActions({
                 className="text-sm font-medium text-slate-800"
                 htmlFor="career-category-description"
               >
-                Description{" "}
+                {ui("Description")}{" "}
                 <span className="font-normal text-slate-500">
-                  (optional, up to 500 characters)
+                  {ui("(optional, up to 500 characters)")}
                 </span>
               </label>
               <textarea
@@ -229,21 +231,21 @@ function CareerCategoryActions({
                 </p>
               ) : null}
             </div>
-            {error ? <AdminNotice tone="error">{error}</AdminNotice> : null}
+            {error ? <AdminNotice tone="error">{ui(error)}</AdminNotice> : null}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 disabled={saving}
                 onClick={() => setEditorOpen(false)}
                 variant="secondary"
               >
-                Cancel
+                {ui("Cancel")}
               </Button>
               <Button disabled={saving} type="submit">
                 {saving
-                  ? "Saving…"
+                  ? ui("Saving…")
                   : category
-                    ? "Save changes"
-                    : "Create category"}
+                    ? ui("Save changes")
+                    : ui("Create category")}
               </Button>
             </div>
           </form>
@@ -264,18 +266,17 @@ function CareerCategoryActions({
             className="text-lg font-semibold text-slate-950"
             id="career-category-delete-title"
           >
-            Delete {category.name}?
+            {ui("Delete")} {category.name}?
           </h2>
           <p
             className="mt-2 text-sm leading-6 text-slate-600"
             id="career-category-delete-description"
           >
-            This removes the category. Categories linked to existing jobs cannot
-            be deleted.
+            {ui("This removes the category. Categories linked to existing jobs cannot be deleted.")}
           </p>
           {error ? (
             <div className="mt-4">
-              <AdminNotice tone="error">{error}</AdminNotice>
+              <AdminNotice tone="error">{ui(error)}</AdminNotice>
             </div>
           ) : null}
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -284,14 +285,14 @@ function CareerCategoryActions({
               onClick={() => setDeleteOpen(false)}
               variant="secondary"
             >
-              Cancel
+              {ui("Cancel")}
             </Button>
             <Button
               disabled={saving}
               onClick={() => void remove()}
               variant="danger"
             >
-              {saving ? "Deleting…" : "Delete category"}
+              {saving ? ui("Deleting…") : ui("Delete category")}
             </Button>
           </div>
         </Modal>

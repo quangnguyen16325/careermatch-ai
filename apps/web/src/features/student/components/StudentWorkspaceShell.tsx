@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useId, useRef, type MouseEvent, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -58,6 +59,7 @@ export function StudentWorkspaceShell({
   notifications,
   onNavigate,
 }: StudentWorkspaceShellProps) {
+  const ui = useUiCopy();
   const { t } = useI18n();
   const mobileNavId = `student-mobile-nav-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const mobileNavRef = useRef<HTMLDivElement>(null);
@@ -178,7 +180,7 @@ export function StudentWorkspaceShell({
       </header>
 
       <div className="cm-student-body">
-        <aside className="cm-student-sidebar" aria-label="Workspace sidebar">
+        <aside className="cm-student-sidebar" aria-label={ui("Workspace sidebar")}>
           {renderNavGroups("Student navigation")}
 
           <div className="cm-sidebar-tip">

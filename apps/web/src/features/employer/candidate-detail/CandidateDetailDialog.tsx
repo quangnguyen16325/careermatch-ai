@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useRef, useState } from "react";
 import {
   BriefcaseBusiness,
@@ -49,6 +50,7 @@ function CandidateDetailDialog({
   onShortlistChange,
   onWorkflowAction,
 }: CandidateDetailDialogProps) {
+  const ui = useUiCopy();
   const [shortlisted, setShortlisted] = useState(
     candidate.shortlist.shortlisted,
   );
@@ -181,7 +183,7 @@ function CandidateDetailDialog({
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700">
-              Candidate profile
+              {ui("Candidate profile")}
             </p>
             <h2
               className="mt-0.5 break-words text-xl font-extrabold text-slate-950"
@@ -195,7 +197,7 @@ function CandidateDetailDialog({
           </div>
         </div>
         <Button
-          aria-label="Close candidate details"
+          aria-label={ui("Close candidate details")}
           className="shrink-0"
           onClick={onClose}
           variant="ghost"
@@ -205,23 +207,23 @@ function CandidateDetailDialog({
       <div className="grid gap-4 p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-4">
           <Card>
-            <h3 className="font-semibold">Application</h3>
+            <h3 className="font-semibold">{ui("Application")}</h3>
             <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
               <div className="min-w-0">
-                <dt className="text-slate-500">Job</dt>
+                <dt className="text-slate-500">{ui("Job")}</dt>
                 <dd className="mt-1 break-words font-medium text-slate-900">
-                  {candidate.jobTitle || "Job title unavailable"}
+                  {candidate.jobTitle || ui("Job title unavailable")}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500">Status</dt>
+                <dt className="text-slate-500">{ui("Status")}</dt>
                 <dd className="mt-1">
-                  <StatusBadge>{currentStatus?.replaceAll("_", " ") ?? "Unknown"}</StatusBadge>
+                  <StatusBadge>{currentStatus?.replaceAll("_", " ") ?? ui("Unknown")}</StatusBadge>
                 </dd>
               </div>
               {candidate.submittedAt && Number.isFinite(Date.parse(candidate.submittedAt)) ? (
                 <div>
-                  <dt className="text-slate-500">Submitted</dt>
+                  <dt className="text-slate-500">{ui("Submitted")}</dt>
                   <dd className="mt-1 font-medium text-slate-900">
                     {new Date(candidate.submittedAt).toLocaleDateString()}
                   </dd>
@@ -232,9 +234,9 @@ function CandidateDetailDialog({
           <MatchExplanationCard match={candidate.match} />
           <ApplicationHistoryTimeline entries={candidate.history} />
           <Card>
-            <h3 className="font-semibold">Career profile</h3>
+            <h3 className="font-semibold">{ui("Career profile")}</h3>
             <p className="mt-3 text-sm leading-6 text-slate-700">
-              {candidate.profile.summary ?? "Profile summary is not available."}
+              {candidate.profile.summary ?? ui("Profile summary is not available.")}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {candidate.profile.skills.length ? (
@@ -247,7 +249,7 @@ function CandidateDetailDialog({
                   </span>
                 ))
               ) : (
-                <p className="text-sm text-slate-500">No skills provided.</p>
+                <p className="text-sm text-slate-500">{ui("No skills provided.")}</p>
               )}
             </div>
             {candidate.profile.location ? (
@@ -258,33 +260,33 @@ function CandidateDetailDialog({
             ) : null}
           </Card>
           <Card>
-            <h3 className="font-semibold">Shortlist</h3>
+            <h3 className="font-semibold">{ui("Shortlist")}</h3>
             {shortlistEnabled && onShortlistChange ? (
               <div className="mt-3 space-y-3">
                 <p className="text-sm text-slate-700">
-                  Current shortlist status:{" "}
-                  {shortlisted ? "Shortlisted" : "Not shortlisted"}
+                  {ui("Current shortlist status:")}{" "}
+                  {shortlisted ? ui("Shortlisted") : ui("Not shortlisted")}
                 </p>
                 {confirming ? (
                   <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
                     <p className="text-sm text-amber-950">
                       {shortlisted
-                        ? "Remove this application from the shortlist?"
-                        : "Shortlist this candidate after reviewing the profile and match evidence?"}
+                        ? ui("Remove this application from the shortlist?")
+                        : ui("Shortlist this candidate after reviewing the profile and match evidence?")}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         disabled={saving}
                         onClick={() => void confirmShortlistChange()}
                       >
-                        {saving ? "Updating…" : "Confirm"}
+                        {saving ? ui("Updating…") : ui("Confirm")}
                       </Button>
                       <Button
                         disabled={saving}
                         onClick={() => setConfirming(false)}
                         variant="secondary"
                       >
-                        Cancel
+                        {ui("Cancel")}
                       </Button>
                     </div>
                   </div>
@@ -292,15 +294,15 @@ function CandidateDetailDialog({
                   <Button
                     aria-label={
                       shortlisted
-                        ? "Remove from shortlist"
-                        : "Add to shortlist"
+                        ? ui("Remove from shortlist")
+                        : ui("Add to shortlist")
                     }
                     disabled={saving}
                     onClick={() => setConfirming(true)}
                     variant={shortlisted ? "secondary" : "primary"}
                     icon={<BookmarkPlus aria-hidden="true" size={17} />}
                   >
-                    {shortlisted ? "Remove from shortlist" : "Add to shortlist"}
+                    {shortlisted ? ui("Remove from shortlist") : ui("Add to shortlist")}
                   </Button>
                 )}
                 <p
@@ -309,27 +311,27 @@ function CandidateDetailDialog({
                   role="status"
                 >
                   {shortlistMessage ||
-                    "This action saves a human shortlist decision to the server."}
+                    ui("This action saves a human shortlist decision to the server.")}
                 </p>
               </div>
             ) : (
               <p className="mt-3 text-sm text-slate-600">
-                This application cannot be shortlisted in its current state. Submitted and Reviewing applications are eligible.
+                {ui("This application cannot be shortlisted in its current state. Submitted and Reviewing applications are eligible.")}
               </p>
             )}
           </Card>
           <Card>
-            <h3 className="font-semibold">Application actions</h3>
+            <h3 className="font-semibold">{ui("Application actions")}</h3>
             <p className="mt-1 text-sm text-slate-600">
-              Available actions follow the current application status and are confirmed by the recruitment API.
+              {ui("Available actions follow the current application status and are confirmed by the recruitment API.")}
             </p>
             {pendingAction ? (
               <div className="mt-3 space-y-3 rounded-xl border border-slate-200 p-3">
                 <p className="text-sm font-medium text-slate-900">
-                  Confirm {pendingAction.replaceAll("_", " ")} for this application?
+                  {ui("Confirm")} {pendingAction.replaceAll("_", " ")} {ui("for this application?")}
                 </p>
                 <label className="block text-sm font-medium text-slate-700">
-                  Optional note
+                  {ui("Optional note")}
                   <textarea
                     className="mt-1 min-h-20 w-full rounded-xl border border-slate-300 p-3 focus-visible:outline-2 focus-visible:outline-emerald-700"
                     maxLength={getCandidateActionNoteLimit(pendingAction)}
@@ -339,10 +341,10 @@ function CandidateDetailDialog({
                 </label>
                 <div className="flex flex-wrap gap-2">
                   <Button disabled={actionSaving} onClick={() => void submitWorkflowAction()}>
-                    {actionSaving ? "Saving…" : "Confirm action"}
+                    {actionSaving ? ui("Saving…") : ui("Confirm action")}
                   </Button>
                   <Button disabled={actionSaving} onClick={() => { setPendingAction(null); setActionNote(""); }} variant="secondary">
-                    Cancel
+                    {ui("Cancel")}
                   </Button>
                 </div>
               </div>
@@ -357,20 +359,20 @@ function CandidateDetailDialog({
                       onClick={() => { setPendingAction(action); setActionNote(""); setActionMessage(""); }}
                       variant={action === "reject" ? "secondary" : "primary"}
                     >
-                      {action === "review" ? "Start review" : action === "accept" ? "Accept candidate" : "Reject application"}
+                      {action === "review" ? ui("Start review") : action === "accept" ? ui("Accept candidate") : ui("Reject application")}
                     </Button>
                   ))}
                 {getCandidateWorkflowActions(currentStatus).filter((action) => action !== "shortlist").length === 0 ? (
-                  <p className="text-sm text-slate-600">No further status actions are available for this application.</p>
+                  <p className="text-sm text-slate-600">{ui("No further status actions are available for this application.")}</p>
                 ) : null}
               </div>
             )}
-            <p aria-live="polite" className="mt-3 text-sm text-slate-700" role="status">{actionMessage}</p>
+            <p aria-live="polite" className="mt-3 text-sm text-slate-700" role="status">{ui(actionMessage)}</p>
           </Card>
           <Card>
             <h3 className="flex items-center gap-2 font-semibold">
               <BriefcaseBusiness aria-hidden="true" size={17} />
-              Experience
+              {ui("Experience")}
             </h3>
             {candidate.profile.experience.length ? (
               <ul className="mt-4 space-y-4">
@@ -391,14 +393,14 @@ function CandidateDetailDialog({
               </ul>
             ) : (
               <p className="mt-3 text-sm text-slate-500">
-                Experience is not available.
+                {ui("Experience is not available.")}
               </p>
             )}
           </Card>
           <Card>
             <h3 className="flex items-center gap-2 font-semibold">
               <GraduationCap aria-hidden="true" size={18} />
-              Education
+              {ui("Education")}
             </h3>
             {candidate.profile.education.length ? (
               <ul className="mt-4 space-y-3">
@@ -413,7 +415,7 @@ function CandidateDetailDialog({
               </ul>
             ) : (
               <p className="mt-3 text-sm text-slate-500">
-                Education is not available.
+                {ui("Education is not available.")}
               </p>
             )}
           </Card>
@@ -434,12 +436,12 @@ function CandidateDetailDialog({
                     ? "PDF"
                     : candidate.cv.contentType?.includes("wordprocessingml")
                       ? "DOCX"
-                      : (candidate.cv.contentType ?? "File type unavailable")}
+                      : (candidate.cv.contentType ?? ui("File type unavailable"))}
                   {candidate.cv.sizeBytes
                     ? ` · ${candidate.cv.sizeBytes >= 1024 * 1024 ? `${(candidate.cv.sizeBytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(candidate.cv.sizeBytes / 1024))} KB`}`
                     : ""}
                   {candidate.cv.uploadedAt
-                    ? ` · Uploaded ${new Date(candidate.cv.uploadedAt).toLocaleDateString()}`
+                    ? ui(" · Uploaded {0}", new Date(candidate.cv.uploadedAt).toLocaleDateString())
                     : ""}
                 </p>
                 {candidate.cv.downloadableApplicationId ? (
@@ -451,7 +453,7 @@ function CandidateDetailDialog({
                         onClick={() => void handleCvAccess("preview")}
                       >
                         <ExternalLink size={14} aria-hidden="true" />
-                        {cvBusy ? "Opening…" : "Preview PDF"}
+                        {cvBusy ? ui("Opening…") : ui("Preview PDF")}
                       </Button>
                     )}
                     <Button
@@ -461,7 +463,7 @@ function CandidateDetailDialog({
                       onClick={() => void handleCvAccess("download")}
                     >
                       <Download size={14} aria-hidden="true" />
-                      {cvBusy ? "Loading…" : "Download CV"}
+                      {cvBusy ? ui("Loading…") : ui("Download CV")}
                     </Button>
                   </div>
                 ) : cvHref ? (
@@ -471,42 +473,41 @@ function CandidateDetailDialog({
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Open authorized CV
+                    {ui("Open authorized CV")}
                   </a>
                 ) : (
                   <p className="mt-3 text-xs leading-5 text-slate-600">
-                    CV preview/download is unavailable because this data source
-                    has not provided an authorized URL.
+                    {ui("CV preview/download is unavailable because this data source has not provided an authorized URL.")}
                   </p>
                 )}
                 {cvError && (
                   <p role="alert" className="mt-2 text-xs font-medium text-rose-700">
-                    {cvError}
+                    {ui(cvError)}
                   </p>
                 )}
               </>
             ) : (
               <p className="mt-3 text-sm text-slate-600">
-                No CV was attached to this application.
+                {ui("No CV was attached to this application.")}
               </p>
             )}
           </Card>
           {candidate.coverLetter && (
             <Card>
-              <h3 className="font-semibold">Cover letter</h3>
+              <h3 className="font-semibold">{ui("Cover letter")}</h3>
               <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
                 {candidate.coverLetter}
               </p>
             </Card>
           )}
           <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
-            {candidate.source === "backend" ? <>Authorized application data. Match evidence supports human review; no hiring decision is made automatically. Only CVs explicitly attached by the applicant are shared here.</> : <><strong>Development preview.</strong> This profile and CV metadata are synthetic fixtures and do not represent a real applicant.</>}
+            {candidate.source === "backend" ? <>{ui("Authorized application data. Match evidence supports human review; no hiring decision is made automatically. Only CVs explicitly attached by the applicant are shared here.")}</> : <><strong>{ui("Development preview.")}</strong> {ui("This profile and CV metadata are synthetic fixtures and do not represent a real applicant.")}</>}
           </p>
         </aside>
       </div>
       <footer className="flex justify-end border-t border-slate-200 bg-white p-4 sm:px-7">
         <Button onClick={onClose} variant="secondary">
-          Close
+          {ui("Close")}
         </Button>
       </footer>
     </Modal>

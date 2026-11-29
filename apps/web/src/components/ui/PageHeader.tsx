@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import type { ReactNode } from "react";
 
 type PageHeaderTone = "emerald" | "violet" | "sky" | "amber" | "teal";
@@ -27,6 +28,7 @@ function PageHeader({
   tone = "emerald",
   title,
 }: PageHeaderProps) {
+  const ui = useUiCopy();
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
@@ -35,7 +37,7 @@ function PageHeader({
             className={`mb-2.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em] ${eyebrowToneClasses[tone]}`}
           >
             {eyebrowIcon}
-            <span>{eyebrow}</span>
+            <span>{ui(eyebrow)}</span>
           </p>
         ) : null}
         <h1 className="text-[clamp(1.5rem,2.6vw,2rem)] font-extrabold tracking-tight text-[var(--cm-ink)] leading-tight">

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import { AlertCircle, CheckCircle2, Clock3, FileSearch, LoaderCircle, RefreshCw, Sparkles, XCircle } from "lucide-react";
 import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
@@ -19,6 +20,7 @@ function statusDetails(analysis: CvAnalysis | null, polling: boolean) {
 }
 
 export function CvAnalysisPanel({ analysis, polling, pollError, onRefresh }: CvAnalysisPanelProps) {
+  const ui = useUiCopy();
   const status = statusDetails(analysis, polling);
   const StatusIcon = status.icon;
 
@@ -26,33 +28,33 @@ export function CvAnalysisPanel({ analysis, polling, pollError, onRefresh }: CvA
     <Card as="section" padding="lg" className={`cm-cv-analysis cm-cv-analysis--${status.tone}`} aria-labelledby="cv-analysis-heading">
       <header className="cm-cv-analysis__header">
         <span className="cm-cv-analysis__icon"><Sparkles size={20} aria-hidden="true" /></span>
-        <div><p className="cm-cv-eyebrow">Evidence, ready to review</p><h2 id="cv-analysis-heading">CV analysis</h2></div>
+        <div><p className="cm-cv-eyebrow">{ui("Evidence, ready to review")}</p><h2 id="cv-analysis-heading">{ui("CV analysis")}</h2></div>
         <span className={`cm-cv-analysis-status cm-cv-analysis-status--${status.tone}`} role="status" aria-live="polite"><StatusIcon size={15} className={status.tone === "pending" || status.tone === "processing" ? "cm-cv-spin" : ""} aria-hidden="true" />{status.label}</span>
       </header>
 
-      {analysis && <p className="cm-cv-analysis__provider">Provider: {analysis.provider} · Model: {analysis.modelVersion ?? analysis.model}{analysis.provider === "mock" ? " · Local mock output; this does not measure live AI quality." : ""}</p>}
-      {pollError && <div className="cm-cv-analysis-message cm-cv-analysis-message--warning" role="alert"><AlertCircle size={17} aria-hidden="true" /><p>{pollError}</p></div>}
-      {analysis?.status === "FAILED" && <div className="cm-cv-analysis-message cm-cv-analysis-message--error" role="alert"><XCircle size={17} aria-hidden="true" /><p>The document could not be analyzed ({analysis.errorCode}). Try a readable text-based PDF or DOCX, or try again when the AI service is available.</p></div>}
+      {analysis && <p className="cm-cv-analysis__provider">{ui("Provider:")} {analysis.provider} {ui("· Model:")} {analysis.modelVersion ?? analysis.model}{analysis.provider === "mock" ? ui(" · Local mock output; this does not measure live AI quality.") : ""}</p>}
+      {pollError && <div className="cm-cv-analysis-message cm-cv-analysis-message--warning" role="alert"><AlertCircle size={17} aria-hidden="true" /><p>{ui(pollError)}</p></div>}
+      {analysis?.status === "FAILED" && <div className="cm-cv-analysis-message cm-cv-analysis-message--error" role="alert"><XCircle size={17} aria-hidden="true" /><p>{ui("The document could not be analyzed (")}{analysis.errorCode}{ui("). Try a readable text-based PDF or DOCX, or try again when the AI service is available.")}</p></div>}
 
       {(pollError || analysis?.status !== "COMPLETED") && (
-        <Button className="cm-cv-analysis-refresh" variant="secondary" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true" /> Refresh analysis status</Button>
+        <Button className="cm-cv-analysis-refresh" variant="secondary" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true" /> {ui("Refresh analysis status")}</Button>
       )}
 
       {analysis?.status === "COMPLETED" && analysis.result && (
         <div className="cm-cv-analysis-results">
-          <div className="cm-cv-analysis-review"><FileSearch size={16} aria-hidden="true" /><p>Review these suggestions before using them. Your confirmed skills and profile have not changed.</p></div>
+          <div className="cm-cv-analysis-review"><FileSearch size={16} aria-hidden="true" /><p>{ui("Review these suggestions before using them. Your confirmed skills and profile have not changed.")}</p></div>
           <section className="cm-cv-extracted-section" aria-labelledby="extracted-skills-heading">
-            <div className="cm-cv-extracted-section__heading"><h3 id="extracted-skills-heading">Extracted skills</h3><span>{analysis.result.skills.length}</span></div>
+            <div className="cm-cv-extracted-section__heading"><h3 id="extracted-skills-heading">{ui("Extracted skills")}</h3><span>{analysis.result.skills.length}</span></div>
             {analysis.result.skills.length ? (
               <ul className="cm-cv-extracted-skills">
                 {analysis.result.skills.map((skill, index) => (
                   <li className="cm-cv-extracted-skill" key={`${skill.name}-${index}`}>
-                    <div><p>{skill.name}</p><span>{Math.round(skill.confidence * 100)}% confidence</span></div>
+                    <div><p>{skill.name}</p><span>{Math.round(skill.confidence * 100)}{ui("% confidence")}</span></div>
                     <p className="cm-cv-extracted-skill__evidence">“{skill.evidence}”</p>
                   </li>
                 ))}
               </ul>
-            ) : <p className="cm-cv-analysis-empty">No supported skills were found in this document.</p>}
+            ) : <p className="cm-cv-analysis-empty">{ui("No supported skills were found in this document.")}</p>}
           </section>
 
           <div className="cm-cv-analysis-sections">
@@ -63,7 +65,7 @@ export function CvAnalysisPanel({ analysis, polling, pollError, onRefresh }: CvA
               </section>
             ) : null)}
           </div>
-          {analysis.result.careerGoal && <section className="cm-cv-career-goal"><p className="cm-cv-eyebrow">Career direction</p><p>{analysis.result.careerGoal}</p></section>}
+          {analysis.result.careerGoal && <section className="cm-cv-career-goal"><p className="cm-cv-eyebrow">{ui("Career direction")}</p><p>{analysis.result.careerGoal}</p></section>}
         </div>
       )}
     </Card>

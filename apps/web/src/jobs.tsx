@@ -1,3 +1,4 @@
+import { useUiCopy } from "./shared/i18n/uiCopy";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowUpRight } from "@phosphor-icons/react";
@@ -8,12 +9,13 @@ import { JobDiscoveryPage } from "./features/jobs/JobDiscoveryPage";
 import { useI18n } from "./shared/i18n";
 
 function PublicJobsShell() {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   return (
     <div className="cm-studio-bg flex min-h-screen flex-col text-[var(--cm-ink)]">
       <header className="cm-glass-header">
         <nav
-          aria-label="Job navigation"
+          aria-label={ui("Job navigation")}
           className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8"
         >
           <a
@@ -44,7 +46,7 @@ function PublicJobsShell() {
         </nav>
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8">
-        <h1 className="sr-only">CareerMatch jobs</h1>
+        <h1 className="sr-only">{ui("CareerMatch jobs")}</h1>
         <JobDiscoveryPage />
       </main>
     </div>

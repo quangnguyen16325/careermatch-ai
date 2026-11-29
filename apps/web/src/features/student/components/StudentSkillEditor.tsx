@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import {
   ArrowCounterClockwise,
   Check,
@@ -23,6 +24,7 @@ function StudentSkillEditor({
   profile,
   onProfileChange,
 }: StudentSkillEditorProps) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const skills = useStudentSkills(profile, onProfileChange);
 
@@ -46,7 +48,7 @@ function StudentSkillEditor({
           className="cm-search-result__action"
           disabled={skills.saving || selected || skills.draftSkills.length >= 100}
           aria-label={
-            selected ? `${skill.name} already added` : `Add ${skill.name}`
+            selected ? ui("{0} already added", skill.name) : ui("Add {0}", skill.name)
           }
           onClick={() => skills.addSkill(skill)}
         >
@@ -228,7 +230,7 @@ function StudentSkillEditor({
                   <span>{tx("Proficiency", "Mức độ")}</span>
                   <select
                     className="field cm-level-select"
-                    aria-label={`Proficiency for ${skill.name}`}
+                    aria-label={ui("Proficiency for {0}", skill.name)}
                     value={skill.level ?? ""}
                     disabled={skills.saving}
                     onChange={(event) =>
@@ -243,7 +245,7 @@ function StudentSkillEditor({
                     <option value="">{levelLabels[0]}</option>
                     {levelLabels.slice(1).map((label, index) => (
                       <option value={index + 1} key={index + 1}>
-                        {label}
+                        {ui(label)}
                       </option>
                     ))}
                   </select>
@@ -253,7 +255,7 @@ function StudentSkillEditor({
                   variant="ghost"
                   className="cm-remove-skill"
                   disabled={skills.saving}
-                  aria-label={`Remove ${skill.name}`}
+                  aria-label={ui("Remove {0}", skill.name)}
                   onClick={() => skills.removeSkill(skill.skillId)}
                 >
                   <X size={15} weight="bold" aria-hidden="true" />
@@ -343,7 +345,7 @@ function StudentSkillEditor({
               {skills.latestProfileLoaded && (
                 <Button
                   size="sm"
-                  aria-label="Continue with my draft"
+                  aria-label={ui("Continue with my draft")}
                   onClick={skills.continueWithDraft}
                 >
                   {tx("Continue editing", "Tiếp tục chỉnh sửa")}
@@ -383,7 +385,7 @@ function StudentSkillEditor({
         </Button>
         <Button
           variant="secondary"
-          aria-label="Cancel changes"
+          aria-label={ui("Cancel changes")}
           disabled={!skills.dirty || skills.saving}
           onClick={skills.resetDraft}
         >

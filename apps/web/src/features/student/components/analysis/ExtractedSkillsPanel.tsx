@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, BrainCircuit, Check, Compass, FileText, PlusCircle, Quote, Sparkles } from "lucide-react";
 import { Button } from "../../../../components/ui/Button";
@@ -43,6 +44,7 @@ export function ExtractedSkillsPanel({
   applyMessage = "",
   applyError = "",
 }: ExtractedSkillsPanelProps) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const catalogIds = useMemo(
     () => new Map(catalogSkills.map((skill) => [normalizedName(skill.name), skill.skillId])),
@@ -89,7 +91,7 @@ export function ExtractedSkillsPanel({
           <h3 id="cm-extracted-skills-title">{tx("Extracted skills", "Kỹ năng trích xuất")}</h3>
           <p>{tx("Review the evidence and confirm the skills you want added to your profile.", "Xem lại dẫn chứng từ CV và xác nhận kỹ năng bạn muốn thêm vào hồ sơ.")}</p>
         </div>
-        <span className="cm-extracted-panel__total" aria-label={`${skills.length} extracted skills`}>
+        <span className="cm-extracted-panel__total" aria-label={ui("{0} extracted skills", skills.length)}>
           {skills.length} <span>{tx(skills.length === 1 ? "skill" : "skills", "kỹ năng")}</span>
         </span>
       </header>
@@ -97,7 +99,7 @@ export function ExtractedSkillsPanel({
       {skills.length ? (
         <div className="cm-extracted-groups">
           {matched.length > 0 && (
-            <section className="cm-extracted-group cm-extracted-group--matched" aria-label="Matched to the skill catalog">
+            <section className="cm-extracted-group cm-extracted-group--matched" aria-label={ui("Matched to the skill catalog")}>
               <header className="cm-extracted-group__header">
                 <span className="cm-extracted-group__icon"><BadgeCheck size={17} aria-hidden="true" /></span>
                 <span className="cm-extracted-group__intro">
@@ -105,7 +107,7 @@ export function ExtractedSkillsPanel({
                   <h4>{tx("Ready to confirm into your profile", "Sẵn sàng thêm vào hồ sơ")}</h4>
                   <span>{tx("Select the verified catalog skills below to add them to your profile in one click.", "Chọn các kỹ năng chuẩn bên dưới để thêm nhanh vào hồ sơ năng lực chỉ với 1 lần nhấn.")}</span>
                 </span>
-                <span className="cm-extracted-group__count" aria-label={`${matched.length} skills`}>{matched.length}</span>
+                <span className="cm-extracted-group__count" aria-label={ui("{0} skills", matched.length)}>{matched.length}</span>
               </header>
 
               {onApplySkills && (
@@ -148,12 +150,12 @@ export function ExtractedSkillsPanel({
 
               {applyMessage && (
                 <p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-900">
-                  {applyMessage}
+                  {ui(applyMessage)}
                 </p>
               )}
               {applyError && (
                 <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-900">
-                  {applyError}
+                  {ui(applyError)}
                 </p>
               )}
 
@@ -175,7 +177,7 @@ export function ExtractedSkillsPanel({
                               checked={checked}
                               disabled={applyingSkills}
                               onChange={() => toggleSkill(catalogId)}
-                              aria-label={`Select ${skill.name} to add to profile`}
+                              aria-label={ui("Select {0} to add to profile", skill.name)}
                             />
                           </label>
                         ) : (
@@ -197,15 +199,15 @@ export function ExtractedSkillsPanel({
                         </div>
                         <div className="cm-extracted-skill__confidence">
                           <span className={band.toneClass}>
-                            {band.label} · {Math.round(skill.confidence * 100)}% {tx("confidence", "độ tin cậy")}
+                            {ui(band.label)} · {Math.round(skill.confidence * 100)}% {tx("confidence", "độ tin cậy")}
                           </span>
-                          <meter min={0} max={1} value={skill.confidence} aria-label={`${skill.name} confidence`} />
+                          <meter min={0} max={1} value={skill.confidence} aria-label={ui("{0} confidence", skill.name)} />
                         </div>
                       </div>
 
                       <blockquote className="cm-extracted-skill__evidence">
                         <Quote size={14} aria-hidden="true" />
-                        <span>{skill.evidence}</span>
+                        <span><strong>{tx("Original CV text", "Nguyên văn CV")}</strong> · “{skill.evidence}”</span>
                       </blockquote>
                       <span className="cm-extracted-skill__catalog-id">{tx("Catalog reference", "Mã danh mục")} · {catalogId}</span>
                     </li>
@@ -216,7 +218,7 @@ export function ExtractedSkillsPanel({
           )}
 
           {suggestions.length > 0 && (
-            <section className="cm-extracted-group cm-extracted-group--suggestion" aria-label="Additional detected skills">
+            <section className="cm-extracted-group cm-extracted-group--suggestion" aria-label={ui("Additional detected skills")}>
               <header className="cm-extracted-group__header">
                 <span className="cm-extracted-group__icon"><Compass size={17} aria-hidden="true" /></span>
                 <span className="cm-extracted-group__intro">
@@ -224,7 +226,7 @@ export function ExtractedSkillsPanel({
                   <h4>{tx("Other skills mentioned in your CV", "Kỹ năng khác trong CV")}</h4>
                   <span>{tx("Detected in your CV text; not currently in the standard job-matching skill catalog.", "Được phát hiện trong CV; chưa nằm trong danh mục kỹ năng khớp việc tiêu chuẩn.")}</span>
                 </span>
-                <span className="cm-extracted-group__count" aria-label={`${suggestions.length} skills`}>{suggestions.length}</span>
+                <span className="cm-extracted-group__count" aria-label={ui("{0} skills", suggestions.length)}>{suggestions.length}</span>
               </header>
 
               <ul className="cm-extracted-skills">
@@ -242,15 +244,15 @@ export function ExtractedSkillsPanel({
                         </div>
                         <div className="cm-extracted-skill__confidence">
                           <span className={band.toneClass}>
-                            {band.label} · {Math.round(skill.confidence * 100)}% {tx("confidence", "độ tin cậy")}
+                            {ui(band.label)} · {Math.round(skill.confidence * 100)}% {tx("confidence", "độ tin cậy")}
                           </span>
-                          <meter min={0} max={1} value={skill.confidence} aria-label={`${skill.name} confidence`} />
+                          <meter min={0} max={1} value={skill.confidence} aria-label={ui("{0} confidence", skill.name)} />
                         </div>
                       </div>
 
                       <blockquote className="cm-extracted-skill__evidence">
                         <Quote size={14} aria-hidden="true" />
-                        <span>{skill.evidence}</span>
+                        <span><strong>{tx("Original CV text", "Nguyên văn CV")}</strong> · “{skill.evidence}”</span>
                       </blockquote>
                     </li>
                   );
@@ -270,7 +272,7 @@ export function ExtractedSkillsPanel({
       )}
 
       <p className="cm-extracted-panel__privacy">
-        Extracted skills are suggestions only and do not change your saved skills until you explicitly confirm and add them.
+        {ui("Extracted skills are suggestions only and do not change your saved skills until you explicitly confirm and add them.")}
       </p>
     </section>
   );

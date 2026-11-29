@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import { useState } from "react";
 import { WorkspaceLayout } from "../../../../components/layout/WorkspaceLayout";
 import { FeedbackMessage } from "../../components/FeedbackMessage";
@@ -15,6 +16,7 @@ const transitions: Partial<Record<CandidateStatus, CandidateStatus>> = {
 };
 
 function CandidateManagementPage() {
+  const ui = useUiCopy();
   const [candidates, setCandidates] = useState(mockCandidates);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -48,7 +50,7 @@ function CandidateManagementPage() {
     >
       {notice ? <FeedbackMessage tone="success">{notice}</FeedbackMessage> : null}
       <div className="mb-7 flex items-center gap-2 text-xs font-medium text-slate-500">
-        Hiring workspace <span aria-hidden="true">/</span> Applications
+        {ui("Hiring workspace")} <span aria-hidden="true">/</span> {ui("Applications")}
       </div>
       <CandidateManagementDashboard candidates={candidates} onSelect={(candidate) => { setSelectedId(candidate.id); setNotice(""); }} />
       {selectedCandidate ? (

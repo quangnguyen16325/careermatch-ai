@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useState } from "react";
 import { Plus, RotateCw, X } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
@@ -21,6 +22,7 @@ function RequiredSkillSelector({
   onChange,
   disabled = false,
 }: RequiredSkillSelectorProps) {
+  const ui = useUiCopy();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SkillCatalogItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -70,7 +72,7 @@ function RequiredSkillSelector({
         className="block text-sm font-medium text-slate-700"
         htmlFor="skill-search"
       >
-        Search skill catalog
+        {ui("Search skill catalog")}
         <input
           autoComplete="off"
           className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus-visible:border-emerald-600 focus-visible:ring-4 focus-visible:ring-emerald-500/15"
@@ -83,7 +85,7 @@ function RequiredSkillSelector({
             setError("");
             setLoading(Boolean(nextQuery.trim()));
           }}
-          placeholder="For example, React"
+          placeholder={ui("For example, React")}
           type="search"
           value={query}
         />
@@ -91,7 +93,7 @@ function RequiredSkillSelector({
 
       {loading ? (
         <p className="text-sm text-slate-600" role="status">
-          Searching skills…
+          {ui("Searching skills…")}
         </p>
       ) : null}
       {error ? (
@@ -99,7 +101,7 @@ function RequiredSkillSelector({
           className="flex flex-col gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 sm:flex-row sm:items-center sm:justify-between"
           role="alert"
         >
-          <p className="text-sm text-rose-800">{error}</p>
+          <p className="text-sm text-rose-800">{ui(error)}</p>
           <Button
             icon={<RotateCw size={16} />}
             onClick={() => {
@@ -110,24 +112,24 @@ function RequiredSkillSelector({
             type="button"
             variant="secondary"
           >
-            Retry
+            {ui("Retry")}
           </Button>
         </div>
       ) : null}
       {!loading && !error && normalizedQuery && results.length === 0 ? (
         <p className="text-sm text-slate-600" role="status">
-          No matching skills found.
+          {ui("No matching skills found.")}
         </p>
       ) : null}
       {!normalizedQuery ? (
         <p className="text-sm text-slate-600">
-          Enter a skill name to search the catalog.
+          {ui("Enter a skill name to search the catalog.")}
         </p>
       ) : null}
 
       {results.length > 0 ? (
         <ul
-          aria-label="Skill search results"
+          aria-label={ui("Skill search results")}
           className="divide-y divide-slate-100 rounded-xl border border-slate-200"
         >
           {results.map((skill) => (
@@ -141,8 +143,8 @@ function RequiredSkillSelector({
               <Button
                 aria-label={
                   isSelected(skill.id)
-                    ? `${skill.name} already selected`
-                    : `Add ${skill.name}`
+                    ? ui("{0} already selected", skill.name)
+                    : ui("Add {0}", skill.name)
                 }
                 disabled={disabled || isSelected(skill.id)}
                 icon={<Plus size={16} />}
@@ -152,7 +154,7 @@ function RequiredSkillSelector({
                 type="button"
                 variant="secondary"
               >
-                {isSelected(skill.id) ? "Added" : "Add"}
+                {isSelected(skill.id) ? ui("Added") : ui("Add")}
               </Button>
             </li>
           ))}
@@ -161,11 +163,11 @@ function RequiredSkillSelector({
 
       <fieldset className="min-w-0 space-y-3">
         <legend className="text-sm font-semibold text-slate-800">
-          Selected skills ({selectedSkills.length})
+          {ui("Selected skills (")}{selectedSkills.length})
         </legend>
         {selectedSkills.length === 0 ? (
           <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-            No skills selected. This field is optional.
+            {ui("No skills selected. This field is optional.")}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -190,12 +192,12 @@ function RequiredSkillSelector({
                     }
                     type="checkbox"
                   />
-                  Required
+                  {ui("Required")}
                 </label>
                 <label className="flex items-center gap-2 text-sm text-slate-700">
-                  Weight
+                  {ui("Weight")}
                   <input
-                    aria-label={`${skill.name} weight`}
+                    aria-label={ui("{0} weight", skill.name)}
                     className="min-h-10 w-24 rounded-lg border border-slate-200 px-2 text-sm outline-none focus-visible:border-emerald-600 focus-visible:ring-4 focus-visible:ring-emerald-500/15"
                     disabled={disabled}
                     max={10}
@@ -213,7 +215,7 @@ function RequiredSkillSelector({
                   />
                 </label>
                 <Button
-                  aria-label={`Remove ${skill.name}`}
+                  aria-label={ui("Remove {0}", skill.name)}
                   disabled={disabled}
                   icon={<X size={16} />}
                   onClick={() =>
@@ -222,7 +224,7 @@ function RequiredSkillSelector({
                   type="button"
                   variant="ghost"
                 >
-                  Remove
+                  {ui("Remove")}
                 </Button>
               </li>
             ))}

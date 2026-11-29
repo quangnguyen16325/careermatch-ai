@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -116,6 +117,7 @@ function ApplicationOverview({
 }: {
   applications: StudentApplication[];
 }) {
+  const ui = useUiCopy();
   const pending = applications.filter((application) =>
     pendingStatuses.has(application.status),
   ).length;
@@ -164,7 +166,7 @@ function ApplicationOverview({
 
   return (
     <section
-      aria-label="Application overview"
+      aria-label={ui("Application overview")}
       className="grid grid-cols-2 gap-3.5 lg:grid-cols-4"
     >
       {metrics.map((metric) => {
@@ -174,7 +176,7 @@ function ApplicationOverview({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-600 sm:text-sm">
-                  {metric.label}
+                  {ui(metric.label)}
                 </p>
                 <p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">
                   {metric.value}
@@ -199,21 +201,22 @@ function ApplicationTimeline({
 }: {
   history: StudentApplicationStatusHistory[];
 }) {
+  const ui = useUiCopy();
   if (history.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5">
         <p className="text-sm font-medium text-[#5c6672]">
-          No status changes have been recorded yet.
+          {ui("No status changes have been recorded yet.")}
         </p>
         <p className="mt-1 text-xs leading-5 text-slate-500">
-          Your submitted application is waiting for an employer update.
+          {ui("Your submitted application is waiting for an employer update.")}
         </p>
       </div>
     );
   }
 
   return (
-    <ol aria-label="Application status timeline" className="relative space-y-0">
+    <ol aria-label={ui("Application status timeline")} className="relative space-y-0">
       {history.map((entry, index) => {
         const isCurrent = index === history.length - 1;
         const isCompleted = index < history.length - 1;
@@ -256,7 +259,7 @@ function ApplicationTimeline({
                 </p>
                 {isCurrent && (
                   <StatusBadge tone="success" className="px-2 py-0.5">
-                    Current
+                    {ui("Current")}
                   </StatusBadge>
                 )}
               </div>
@@ -293,6 +296,7 @@ function InterviewInvitation({
   interview: StudentInterview;
   application: StudentApplication;
 }) {
+  const ui = useUiCopy();
   const meetingUrl = meetingLink(interview.meetingUrl);
   const { refreshApplications } = useStudentApplications();
   const [pending, setPending] = useState(false);
@@ -334,7 +338,7 @@ function InterviewInvitation({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-700">
-            Interview invitation
+            {ui("Interview invitation")}
           </p>
           <h4 className="mt-2 text-base font-bold text-[#17212c]">
             {application.job.title}
@@ -358,7 +362,7 @@ function InterviewInvitation({
             aria-hidden="true"
           />
           <span>
-            <strong className="block font-semibold text-slate-900">Date and time</strong>
+            <strong className="block font-semibold text-slate-900">{ui("Date and time")}</strong>
             {formatDateTime(interview.scheduledAt)}
           </span>
         </p>
@@ -370,8 +374,8 @@ function InterviewInvitation({
             aria-hidden="true"
           />
           <span>
-            <strong className="block font-semibold text-slate-900">Duration</strong>
-            {interview.durationMin} minutes
+            <strong className="block font-semibold text-slate-900">{ui("Duration")}</strong>
+            {interview.durationMin} {ui("minutes")}
           </span>
         </p>
         {interview.location && (
@@ -383,7 +387,7 @@ function InterviewInvitation({
               aria-hidden="true"
             />
             <span>
-              <strong className="block font-semibold text-slate-900">Location</strong>
+              <strong className="block font-semibold text-slate-900">{ui("Location")}</strong>
               {interview.location}
             </span>
           </p>
@@ -397,14 +401,14 @@ function InterviewInvitation({
               aria-hidden="true"
             />
             <span>
-              <strong className="block font-semibold text-slate-900">Meeting</strong>
+              <strong className="block font-semibold text-slate-900">{ui("Meeting")}</strong>
               <a
                 className="break-all font-semibold text-sky-800 underline underline-offset-2"
                 href={meetingUrl}
                 target="_blank"
                 rel="noreferrer"
               >
-                Open meeting link
+                {ui("Open meeting link")}
               </a>
             </span>
           </p>
@@ -416,7 +420,7 @@ function InterviewInvitation({
           role="status"
           className="mt-4 rounded-xl bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-800"
         >
-          Interview invitation accepted.
+          {ui("Interview invitation accepted.")}
         </p>
       )}
       {interview.status === "DECLINED" && (
@@ -424,7 +428,7 @@ function InterviewInvitation({
           role="status"
           className="mt-4 rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700"
         >
-          Interview invitation declined.
+          {ui("Interview invitation declined.")}
         </p>
       )}
 
@@ -436,14 +440,14 @@ function InterviewInvitation({
             disabled={pending}
             onClick={() => setDeclineOpen(true)}
           >
-            Decline
+            {ui("Decline")}
           </Button>
           <Button
             size="sm"
             disabled={pending}
             onClick={() => void respond("accept")}
           >
-            {pending ? "Submitting…" : "Accept invitation"}
+            {pending ? ui("Submitting…") : ui("Accept invitation")}
           </Button>
         </div>
       )}
@@ -474,18 +478,18 @@ function InterviewInvitation({
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-rose-700">
-                Decline invitation
+                {ui("Decline invitation")}
               </p>
               <h2
                 id={`decline-interview-${interview.id}`}
                 className="mt-2 text-xl font-bold text-[#17212c]"
               >
-                Decline interview for {application.job.title}?
+                {ui("Decline interview for")} {application.job.title}?
               </h2>
             </div>
             <button
               type="button"
-              aria-label="Close decline interview dialog"
+              aria-label={ui("Close decline interview dialog")}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100"
               disabled={pending}
               onClick={() => setDeclineOpen(false)}
@@ -497,7 +501,7 @@ function InterviewInvitation({
             className="mt-5 block text-sm font-semibold text-[#17212c]"
             htmlFor={`decline-reason-${interview.id}`}
           >
-            Reason (optional)
+            {ui("Reason (optional)")}
           </label>
           <textarea
             id={`decline-reason-${interview.id}`}
@@ -506,7 +510,7 @@ function InterviewInvitation({
             disabled={pending}
             onChange={(event) => setReason(event.target.value)}
             className="mt-2 min-h-28 w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#17212c] outline-none focus:border-[#007c5a] focus:ring-2 focus:ring-emerald-100"
-            placeholder="Share a brief reason with the employer"
+            placeholder={ui("Share a brief reason with the employer")}
           />
           <p className="mt-2 text-right text-xs text-slate-500">
             {reason.length}/1000
@@ -517,14 +521,14 @@ function InterviewInvitation({
               disabled={pending}
               onClick={() => setDeclineOpen(false)}
             >
-              Keep invitation
+              {ui("Keep invitation")}
             </Button>
             <Button
               variant="danger"
               disabled={pending}
               onClick={() => void respond("decline")}
             >
-              {pending ? "Submitting…" : "Confirm decline"}
+              {pending ? ui("Submitting…") : ui("Confirm decline")}
             </Button>
           </div>
         </Modal>
@@ -542,6 +546,7 @@ function ApplicationCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const ui = useUiCopy();
   const history = chronologicalStatusHistory(application);
   const interviews = application.interviews ?? [];
 
@@ -577,11 +582,11 @@ function ApplicationCard({
         <div className="grid gap-2 border-y border-slate-100 py-3 text-sm text-slate-600 sm:grid-cols-2">
           <p className="flex items-center gap-2">
             <CalendarDots size={16} weight="duotone" className="text-sky-600" aria-hidden="true" />
-            Applied {formatDate(application.submittedAt)}
+            {ui("Applied")} {formatDate(application.submittedAt)}
           </p>
           <p className="flex items-center gap-2 sm:justify-end">
             <ArrowsClockwise size={16} weight="duotone" className="text-indigo-600" aria-hidden="true" />
-            Updated {formatDate(lastUpdated(application))}
+            {ui("Updated")} {formatDate(lastUpdated(application))}
           </p>
         </div>
 
@@ -603,7 +608,7 @@ function ApplicationCard({
           >
             <span className="flex items-center gap-2">
               <Clock size={17} weight="duotone" className="text-indigo-500" aria-hidden="true" />
-              Status history
+              {ui("Status history")}
               <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">
                 {history.length}
               </span>
@@ -639,6 +644,7 @@ function ApplicationCard({
 }
 
 export function StudentApplicationsPage() {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const {
     applications,
@@ -733,10 +739,10 @@ export function StudentApplicationsPage() {
               />
               <div>
                 <h3 className="font-bold text-rose-900">
-                  Application status could not be loaded
+                  {ui("Application status could not be loaded")}
                 </h3>
                 <p role="alert" className="mt-1 text-sm text-rose-800">
-                  {loadError}
+                  {ui(loadError)}
                 </p>
               </div>
             </div>
@@ -746,7 +752,7 @@ export function StudentApplicationsPage() {
               onClick={() => void refreshApplications()}
               icon={<ArrowsClockwise size={15} weight="bold" aria-hidden="true" />}
             >
-              Try again
+              {ui("Try again")}
             </Button>
           </div>
         </Card>
@@ -765,24 +771,23 @@ export function StudentApplicationsPage() {
                 <Tray size={28} weight="duotone" />
               </span>
               <h3 className="mt-4 text-xl font-bold text-[#17212c]">
-                No applications yet
+                {ui("No applications yet")}
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#5c6672]">
-                Your submitted applications will appear here with their latest
-                status and interview invitations.
+                {ui("Your submitted applications will appear here with their latest status and interview invitations.")}
               </p>
               <a
                 className="cm-btn-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold"
                 href="/student?section=jobs"
               >
-                Find jobs
+                {ui("Find jobs")}
                 <ArrowUpRight aria-hidden="true" size={15} />
               </a>
             </Card>
           ) : (
             <>
               <nav
-                aria-label="Filter applications"
+                aria-label={ui("Filter applications")}
                 className="flex gap-2 overflow-x-auto pb-1"
               >
                 {filterOptions.map((option) => (
@@ -797,7 +802,7 @@ export function StudentApplicationsPage() {
                         : "min-h-10 shrink-0 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-[#5c6672] hover:border-slate-300 hover:text-[#17212c]"
                     }
                   >
-                    {option.label}
+                    {ui(option.label)}
                   </button>
                 ))}
               </nav>
@@ -805,10 +810,10 @@ export function StudentApplicationsPage() {
               {filteredApplications.length === 0 ? (
                 <Card padding="lg" className="text-center">
                   <p className="font-bold text-[#17212c]">
-                    No applications match this view
+                    {ui("No applications match this view")}
                   </p>
                   <p className="mt-2 text-sm text-[#5c6672]">
-                    Try another filter to view your application activity.
+                    {ui("Try another filter to view your application activity.")}
                   </p>
                   <Button
                     size="sm"
@@ -816,7 +821,7 @@ export function StudentApplicationsPage() {
                     className="mt-4"
                     onClick={() => setFilter("all")}
                   >
-                    Show all applications
+                    {ui("Show all applications")}
                   </Button>
                 </Card>
               ) : (

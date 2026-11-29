@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Briefcase, PlusCircle } from "@phosphor-icons/react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
@@ -25,6 +26,7 @@ import type {
 } from "../job-management/types";
 
 function EmployerCompanyJobsPage() {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const { company, sectionProps } = useCompanyProfile();
   const [editing, setEditing] = useState<JobPosting | "new" | null>(null);
@@ -206,7 +208,7 @@ function EmployerCompanyJobsPage() {
       className="space-y-10 sm:space-y-12"
       header={
         <EmployerWorkspaceHeader
-          companyName={company?.name || "Your company"}
+          companyName={company?.name || tx("Your company", "Công ty của bạn")}
         />
       }
     >
@@ -236,8 +238,8 @@ function EmployerCompanyJobsPage() {
             </Button>
           </div>
           <div className="mb-5 space-y-4">
-            {editorLoading ? <p role="status" className="text-sm font-medium text-slate-600">Loading job editor…</p> : null}
-            {editorError ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-800">{editorError}</p> : null}
+            {editorLoading ? <p role="status" className="text-sm font-medium text-slate-600">{ui("Loading job editor…")}</p> : null}
+            {editorError ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-800">{ui(editorError)}</p> : null}
             {editing ? <JobEditorForm key={editing === "new" ? "new" : editing.id}
               job={editing === "new" ? undefined : editing}
               initialSkills={editing === "new" ? [] : editing.requiredSkills}

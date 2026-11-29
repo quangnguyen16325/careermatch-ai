@@ -140,10 +140,11 @@ export const requestCvReview = (
   cvId: string,
   analysisId: string,
   consentToExternalProcessing: boolean,
+  locale: "en" | "vi" = "en",
 ) =>
   apiClient.post<CvReviewResult>(
     `/students/me/cvs/${encodeURIComponent(cvId)}/analyses/${encodeURIComponent(analysisId)}/ai-review`,
-    { consentToExternalProcessing },
+    { consentToExternalProcessing, locale },
   );
 
 export function validateCvUpload(file: Pick<File, "name" | "size">): string | null {

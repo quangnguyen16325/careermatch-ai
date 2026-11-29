@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { listEmployerJobs } from "../job-management/jobManagementApi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -46,6 +47,7 @@ const statuses = [
 ] as const;
 
 function ApplicantRankingPage() {
+  const ui = useUiCopy();
   const [initialUrlState] = useState(() => parseApplicantWorkflowUrlState(window.location.search));
   const [jobId,setJobId]=useState(initialUrlState.jobId);
   const [jobOptions,setJobOptions]=useState<{id:string;title:string}[]>([]);
@@ -180,22 +182,22 @@ function ApplicantRankingPage() {
         eyebrow="Hiring pipeline"
         eyebrowIcon={<UsersThree size={13} weight="duotone" aria-hidden="true" />}
         tone="violet"
-        title="Applicants and ranking"
-        description="Review applicants for a specific job. Ranking information is shown only when supplied by the selected data source."
+        title={ui("Applicants and ranking")}
+        description={ui("Review applicants for a specific job. Ranking information is shown only when supplied by the selected data source.")}
       />
       <Card padding="sm" className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="flex w-full flex-col gap-2 text-sm font-bold text-slate-800 sm:flex-row sm:items-center">
-          <span className="shrink-0">Select job</span>
+          <span className="shrink-0">{ui("Select job")}</span>
           <select className="field max-w-xl" disabled={jobsLoading || Boolean(jobsError)} value={jobId} onChange={event => {setJobId(event.target.value);setPage(1);}}>
-            <option value="">Choose a job</option>{jobOptions.map(job=><option key={job.id} value={job.id}>{job.title}</option>)}
+            <option value="">{ui("Choose a job")}</option>{jobOptions.map(job=><option key={job.id} value={job.id}>{job.title}</option>)}
           </select>
         </label>
       </Card>
-      {jobsLoading ? <p role="status" className="text-sm font-medium text-slate-600">Loading your jobs…</p> : null}
-      {jobsError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-800"><p>{jobsError}</p><Button onClick={()=>{setJobsLoading(true);setJobsError("");setJobRetry((attempt)=>attempt+1);}} variant="secondary">Retry jobs</Button></div> : null}
-      {!jobsLoading && !jobsError && jobOptions.length === 0 ? <Card className="py-8 text-center"><h2 className="font-semibold">No jobs available</h2><p className="mt-2 text-sm text-slate-600">Create a job before reviewing applicants.</p></Card> : null}
+      {jobsLoading ? <p role="status" className="text-sm font-medium text-slate-600">{ui("Loading your jobs…")}</p> : null}
+      {jobsError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-800"><p>{ui(jobsError)}</p><Button onClick={()=>{setJobsLoading(true);setJobsError("");setJobRetry((attempt)=>attempt+1);}} variant="secondary">{ui("Retry jobs")}</Button></div> : null}
+      {!jobsLoading && !jobsError && jobOptions.length === 0 ? <Card className="py-8 text-center"><h2 className="font-semibold">{ui("No jobs available")}</h2><p className="mt-2 text-sm text-slate-600">{ui("Create a job before reviewing applicants.")}</p></Card> : null}
       {state.status === "loading" ? (
-        <Card role="status">Loading applicant list…</Card>
+        <Card role="status">{ui("Loading applicant list…")}</Card>
       ) : null}
       {state.status === "error" ? (
         <Card className="flex flex-col items-start gap-3" role="alert">
@@ -211,15 +213,15 @@ function ApplicantRankingPage() {
             variant="secondary"
             icon={<ArrowsClockwise size={16} weight="bold" />}
           >
-            Retry
+            {ui("Retry")}
           </Button>
         </Card>
       ) : null}
       {state.status === "empty" ? (
         <Card className="py-12 text-center">
-          <h2 className="font-semibold">No applicants for this job</h2>
+          <h2 className="font-semibold">{ui("No applicants for this job")}</h2>
           <p className="mt-2 text-sm text-slate-600">
-            Applicants will appear when submissions are available.
+            {ui("Applicants will appear when submissions are available.")}
           </p>
         </Card>
       ) : null}
@@ -233,12 +235,12 @@ function ApplicantRankingPage() {
               <ShieldCheck size={18} weight="duotone" />
             </span>
             <p className="leading-6">
-              <strong>Human review required.</strong> Scores and evidence are supplied by the backend and do not determine hiring decisions. No score is shown when no match has been calculated.
+              <strong>{ui("Human review required.")}</strong> {ui("Scores and evidence are supplied by the backend and do not determine hiring decisions. No score is shown when no match has been calculated.")}
             </p>
           </div>
           <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/70 via-white to-emerald-50/60 p-5">
             <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-              Selected job
+              {ui("Selected job")}
             </p>
             <h2 className="mt-1 text-lg font-extrabold text-slate-950">
               {state.data.job.title}
@@ -250,11 +252,10 @@ function ApplicantRankingPage() {
                 id="applicants-list-heading"
                 className="text-lg font-bold text-slate-950"
               >
-                Applicant list
+                {ui("Applicant list")}
               </h2>
               <p className="text-sm text-slate-600">
-                {resultCount} applicants match
-                filters
+                {resultCount} {ui("applicants match filters")}
               </p>
             </div>
           </div>
@@ -264,7 +265,7 @@ function ApplicantRankingPage() {
           >
             <label className="relative block min-w-0">
               <span className="sr-only">
-                Search applicants by name or email
+                {ui("Search applicants by name or email")}
               </span>
               <MagnifyingGlass
                 aria-hidden="true"
@@ -278,13 +279,13 @@ function ApplicantRankingPage() {
                   updateFilters({ query: event.target.value.slice(0, 100) })
                 }
                 maxLength={100}
-                placeholder="Search applicants"
+                placeholder={ui("Search applicants")}
                 type="search"
                 value={filters.query}
               />
             </label>
             <label className="block min-w-0">
-              <span className="sr-only">Filter by application status</span>
+              <span className="sr-only">{ui("Filter by application status")}</span>
               <select
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
                 onChange={(event) =>
@@ -298,7 +299,7 @@ function ApplicantRankingPage() {
                 {statuses.map((status) => (
                   <option key={status} value={status}>
                     {status === "all"
-                      ? "All statuses"
+                      ? ui("All statuses")
                       : status.replaceAll("_", " ")}
                   </option>
                 ))}
@@ -320,11 +321,11 @@ function ApplicantRankingPage() {
                 {state.status === "success" &&
                 state.data.pagination?.total === 0 &&
                 !hasActiveFilters
-                  ? "No applicants for this job"
-                  : "No applicants match these filters"}
+                  ? ui("No applicants for this job")
+                  : ui("No applicants match these filters")}
               </h3>
               <p className="mt-1 text-sm text-slate-600">
-                Change or clear filters to see more results.
+                {ui("Change or clear filters to see more results.")}
               </p>
               <Button
                 className="mt-3"
@@ -336,39 +337,39 @@ function ApplicantRankingPage() {
                 }
                 variant="secondary"
               >
-                Clear filters
+                {ui("Clear filters")}
               </Button>
             </Card>
           )}
           {pageResult.total > pageSize ? (
             <nav
-              aria-label="Applicant pages"
+              aria-label={ui("Applicant pages")}
               className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4"
             >
               <span className="text-sm text-slate-600">
-                Page {pageResult.page} of {pageResult.pageCount} ·{" "}
-                {pageResult.total} applicants
+                {ui("Page")} {pageResult.page} {ui("of")} {pageResult.pageCount} ·{" "}
+                {pageResult.total} {ui("applicants")}
               </span>
               <div className="flex gap-2">
                 <Button
-                  aria-label="Previous applicant page"
+                  aria-label={ui("Previous applicant page")}
                   disabled={pageResult.page === 1}
                   onClick={() => setPage(pageResult.page - 1)}
                   size="sm"
                   variant="secondary"
                   icon={<CaretLeft size={16} weight="bold" />}
                 >
-                  Previous
+                  {ui("Previous")}
                 </Button>
                 <Button
-                  aria-label="Next applicant page"
+                  aria-label={ui("Next applicant page")}
                   disabled={pageResult.page === pageResult.pageCount}
                   onClick={() => setPage(pageResult.page + 1)}
                   size="sm"
                   variant="secondary"
                   icon={<CaretRight size={16} weight="bold" />}
                 >
-                  Next
+                  {ui("Next")}
                 </Button>
               </div>
             </nav>
@@ -380,6 +381,7 @@ function ApplicantRankingPage() {
 }
 
 function ApplicantRow({ applicant }: { applicant: Applicant }) {
+  const ui = useUiCopy();
   return (
     <Card
       as="article"
@@ -393,23 +395,23 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
           {applicant.candidateEmail}
         </p>
         <p className="mt-2 text-xs text-slate-500">
-          Application {applicant.applicationId} ·{" "}
+          {ui("Application")} {applicant.applicationId} ·{" "}
           {applicant.status.replaceAll("_", " ")}
         </p>
       </div>
       <div className="shrink-0 text-left sm:text-right">
-        <a className="mb-3 inline-block rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-emerald-800" href={getCandidateDetailHref(applicant.applicationId, window.location.search)}>View candidate</a>
-        <p className="text-xs text-slate-500">Provided match score</p>
+        <a className="mb-3 inline-block rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-emerald-800" href={getCandidateDetailHref(applicant.applicationId, window.location.search)}>{ui("View candidate")}</a>
+        <p className="text-xs text-slate-500">{ui("Provided match score")}</p>
         <p
           className="text-xl font-semibold tabular-nums"
           aria-label={
             applicant.matchScore === null
-              ? "Match score unavailable"
-              : `Provided match score ${applicant.matchScore} percent`
+              ? ui("Match score unavailable")
+              : ui("Provided match score {0} percent", applicant.matchScore)
           }
         >
           {applicant.matchScore === null
-            ? "Not available"
+            ? ui("Not available")
             : `${applicant.matchScore}%`}
         </p>
         <time
@@ -421,25 +423,24 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
         {applicant.rankingEvidence ? (
           <details className="mt-3 max-w-md text-left sm:ml-auto">
             <summary className="min-h-11 cursor-pointer rounded-lg py-2 text-sm font-medium text-emerald-800 underline decoration-emerald-300 underline-offset-4 focus-visible:outline-2 focus-visible:outline-emerald-700">
-              View ranking evidence
+              {ui("View ranking evidence")}
             </summary>
             <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-sm">
-              <p className="font-medium text-slate-800">Matched skills</p>
+              <p className="font-medium text-slate-800">{ui("Matched skills")}</p>
               <p className="mt-1 text-slate-600">
                 {applicant.rankingEvidence.matchedSkills.join(", ") ||
-                  "None supplied"}
+                  ui("None supplied")}
               </p>
-              <p className="mt-3 font-medium text-slate-800">Missing skills</p>
+              <p className="mt-3 font-medium text-slate-800">{ui("Missing skills")}</p>
               <p className="mt-1 text-slate-600">
                 {applicant.rankingEvidence.missingSkills.join(", ") ||
-                  "None supplied"}
+                  ui("None supplied")}
               </p>
               <p className="mt-3 leading-5 text-slate-600">
                 {applicant.rankingEvidence.explanation}
               </p>
               <p className="mt-2 text-xs text-slate-500">
-                Source version: {applicant.rankingEvidence.engineVersion} ·
-                Calculated{" "}
+                {ui("Source version:")} {applicant.rankingEvidence.engineVersion} {ui("· Calculated")}{" "}
                 {new Date(
                   applicant.rankingEvidence.calculatedAt,
                 ).toLocaleString()}
@@ -448,7 +449,7 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
           </details>
         ) : (
           <p className="mt-2 text-xs text-slate-500">
-            Ranking evidence not provided
+            {ui("Ranking evidence not provided")}
           </p>
         )}
       </div>

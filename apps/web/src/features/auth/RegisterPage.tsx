@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -11,6 +12,7 @@ import {
 import { validateEmail, validatePassword } from "./authValidation";
 
 export function RegisterPage() {
+  const ui = useUiCopy();
   const [role, setRole] = useState<RegisterRequest["role"]>(
     new URLSearchParams(location.search).get("role") === "EMPLOYER"
       ? "EMPLOYER"
@@ -64,14 +66,14 @@ export function RegisterPage() {
       footnote="Your email must be verified before signing in to your workspace."
     >
       <p className="text-sm font-semibold text-[#007c5a]">
-        {created ? "Almost ready" : "CareerMatch AI onboarding"}
+        {created ? ui("Almost ready") : ui("CareerMatch AI onboarding")}
       </p>
       <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#17212c] sm:text-3xl">
-        {created ? "Verify your email" : "Create your account"}
+        {created ? ui("Verify your email") : ui("Create your account")}
       </h1>
       {!created ? (
         <p className="mt-2 text-sm leading-6 text-[#5c6672]">
-          Choose your workspace role and set up your account in under a minute.
+          {ui("Choose your workspace role and set up your account in under a minute.")}
         </p>
       ) : null}
 
@@ -81,21 +83,20 @@ export function RegisterPage() {
             <MailCheck aria-hidden="true" size={28} />
           </span>
           <p role="status" className="text-sm leading-6 text-[#31424f]">
-            Your account is ready for verification. Check your inbox for the
-            verification link, then sign in.
+            {ui("Your account is ready for verification. Check your inbox for the verification link, then sign in.")}
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-1">
             <a
               className="cm-btn-primary inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold transition"
               href={`/sign-in?workspace=${role}`}
             >
-              Continue to sign in
+              {ui("Continue to sign in")}
             </a>
             <a
               className="inline-flex min-h-11 items-center text-sm font-semibold text-[#006b4e] underline underline-offset-4"
               href="/resend-verification"
             >
-              Resend verification email
+              {ui("Resend verification email")}
             </a>
           </div>
         </div>
@@ -107,7 +108,7 @@ export function RegisterPage() {
         >
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-slate-800">
-              I am joining as
+              {ui("I am joining as")}
             </legend>
             <div className="auth-role-grid">
               {(["STUDENT", "EMPLOYER"] as const).map((value) => (
@@ -122,7 +123,7 @@ export function RegisterPage() {
                     checked={role === value}
                     onChange={() => setRole(value)}
                   />
-                  {value === "STUDENT" ? "Student" : "Employer"}
+                  {value === "STUDENT" ? ui("Student") : ui("Employer")}
                 </label>
               ))}
             </div>
@@ -133,7 +134,7 @@ export function RegisterPage() {
               htmlFor="register-fullName"
               className="mb-2 block text-sm font-semibold text-slate-800"
             >
-              Full name
+              {ui("Full name")}
             </label>
             <input
               id="register-fullName"
@@ -159,7 +160,7 @@ export function RegisterPage() {
                 id="register-fullName-error"
                 className="mt-2 text-sm font-medium text-rose-700"
               >
-                {errors.fullName}
+                {ui(errors.fullName)}
               </p>
             )}
           </div>
@@ -169,7 +170,7 @@ export function RegisterPage() {
               htmlFor="register-email"
               className="mb-2 block text-sm font-semibold text-slate-800"
             >
-              Email address
+              {ui("Email address")}
             </label>
             <input
               id="register-email"
@@ -196,7 +197,7 @@ export function RegisterPage() {
                 id="register-email-error"
                 className="mt-2 text-sm font-medium text-rose-700"
               >
-                {errors.email}
+                {ui(errors.email)}
               </p>
             )}
           </div>
@@ -206,7 +207,7 @@ export function RegisterPage() {
               htmlFor="register-password"
               className="mb-2 block text-sm font-semibold text-slate-800"
             >
-              Password
+              {ui("Password")}
             </label>
             <div className="relative">
               <input
@@ -229,7 +230,7 @@ export function RegisterPage() {
                 }}
               />
               <button
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? ui("Hide password") : ui("Show password")}
                 aria-pressed={showPassword}
                 className="absolute inset-y-1 right-1 inline-grid min-h-10 min-w-10 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
                 onClick={() => setShowPassword((visible) => !visible)}
@@ -247,12 +248,11 @@ export function RegisterPage() {
                 id="register-password-error"
                 className="mt-2 text-sm font-medium text-rose-700"
               >
-                {errors.password}
+                {ui(errors.password)}
               </p>
             )}
             <p id="password-help" className="mt-2 text-xs text-[#5c6672]">
-              Use 12–128 characters. You must verify your email before signing
-              in.
+              {ui("Use 12–128 characters. You must verify your email before signing in.")}
             </p>
           </div>
 
@@ -264,16 +264,16 @@ export function RegisterPage() {
                 size={18}
               />
             ) : null}
-            {busy ? "Creating account…" : "Create account"}
+            {busy ? ui("Creating account…") : ui("Create account")}
           </Button>
 
           <p className="text-center text-sm text-[#5c6672]">
-            Already registered?{" "}
+            {ui("Already registered?")}{" "}
             <a
               className="font-semibold text-[#006b4e] underline underline-offset-4 hover:text-[#004f39]"
               href={`/sign-in?workspace=${role}`}
             >
-              Sign in
+              {ui("Sign in")}
             </a>
           </p>
         </form>
@@ -283,7 +283,7 @@ export function RegisterPage() {
           role="alert"
           className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
         >
-          {message}
+          {ui(message)}
         </p>
       )}
     </AuthSpatialShell>

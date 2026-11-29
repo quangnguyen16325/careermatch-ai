@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import { CalendarClock, Cpu, FileCode2, Network } from "lucide-react";
 import { useI18n } from "../../../../shared/i18n";
 import type { CvAnalysis } from "../../api/analysisApi";
@@ -17,6 +18,7 @@ type AnalysisMetadataProps = {
 };
 
 export function AnalysisMetadata({ analysis }: AnalysisMetadataProps) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const notRecorded = tx("Not recorded", "Chưa ghi nhận");
   const details = [
@@ -33,10 +35,10 @@ export function AnalysisMetadata({ analysis }: AnalysisMetadataProps) {
   ].filter((detail) => detail.value);
 
   return (
-    <dl className="cm-analysis-metadata" aria-label="Analysis details">
+    <dl className="cm-analysis-metadata" aria-label={ui("Analysis details")}>
       {details.map(({ label, value, icon: Icon }) => (
         <div className="cm-analysis-metadata__item" key={label}>
-          <dt><Icon size={14} aria-hidden="true" />{label}</dt>
+          <dt><Icon size={14} aria-hidden="true" />{ui(label)}</dt>
           <dd title={value ?? undefined}>{value}</dd>
         </div>
       ))}

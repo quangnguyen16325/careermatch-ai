@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { CaretDown, ShieldCheck } from "@phosphor-icons/react";
@@ -20,6 +21,7 @@ function AdminLayout({
   children,
   onNavigate,
 }: AdminLayoutProps) {
+  const ui = useUiCopy();
   const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -34,11 +36,11 @@ function AdminLayout({
 
   return (
     <div className="min-h-screen bg-[var(--cm-paper)] text-[var(--cm-ink)] lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <aside className="hidden border-r border-[var(--cm-line)] bg-[var(--cm-surface)] lg:flex lg:flex-col">
-        <div className="flex h-20 items-center gap-3 border-b border-[var(--cm-line)] px-6">
+      <aside className="hidden border-r border-[var(--cm-line)] bg-[var(--cm-surface)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start lg:flex-col">
+        <div className="flex h-20 shrink-0 items-center gap-3 border-b border-[var(--cm-line)] px-6">
           <a
             href="/"
-            aria-label="CareerMatch AI home"
+            aria-label={ui("CareerMatch AI home")}
             className="inline-flex min-h-11 flex-col justify-center"
           >
             <BrandLogo compact />
@@ -47,9 +49,9 @@ function AdminLayout({
             </span>
           </a>
         </div>
-        <div className="px-4 pt-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6">
           <p className="px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--cm-subtle)]">
-            Workspace
+            {ui("Workspace")}
           </p>
           <AdminSectionNavigation
             activeSection={activeSection}
@@ -57,7 +59,7 @@ function AdminLayout({
             variant="sidebar"
           />
         </div>
-        <div className="mt-auto border-t border-[var(--cm-line)] p-5">
+        <div className="mt-auto shrink-0 border-t border-[var(--cm-line)] p-5">
           <div className="flex items-center gap-3 rounded-xl bg-[var(--cm-surface-2)] p-3">
             <span className="grid size-9 place-items-center rounded-full bg-[var(--cm-accent-soft)] text-xs font-bold text-[var(--cm-accent-ink)]">
               ML
@@ -79,7 +81,7 @@ function AdminLayout({
         <header className="cm-glass-header">
           <div className="mx-auto grid min-h-16 max-w-[96rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 sm:px-6 lg:flex lg:justify-between lg:gap-4 lg:px-8">
             <div className="flex min-w-0 items-center gap-3 lg:hidden">
-              <a href="/" aria-label="CareerMatch AI home" className="min-w-0">
+              <a href="/" aria-label={ui("CareerMatch AI home")} className="min-w-0">
                 <BrandLogo compact />
                 <span className="block text-[11px] text-[var(--cm-muted)]">
                   {t("admin.workspace")}
@@ -88,7 +90,7 @@ function AdminLayout({
             </div>
             <div className="hidden lg:block">
               <p className="text-xs text-[var(--cm-muted)]">{t("admin.workspace")}</p>
-              <p className="font-semibold">{activeSection}</p>
+              <p className="font-semibold">{ui(activeSection)}</p>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
               <span className="hidden text-sm text-[var(--cm-muted)] xl:inline">
@@ -102,7 +104,7 @@ function AdminLayout({
               <button
                 aria-controls="admin-section-navigation-mobile"
                 aria-expanded={mobileMenuOpen}
-                aria-label="Toggle admin navigation"
+                aria-label={ui("Toggle admin navigation")}
                 className="cm-student-icon-btn lg:hidden"
                 onClick={() => setMobileMenuOpen((open) => !open)}
                 ref={mobileMenuButtonRef}

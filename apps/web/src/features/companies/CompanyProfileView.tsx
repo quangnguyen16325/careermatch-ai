@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -60,6 +61,7 @@ export function CompanyProfileView({
   backHref: string;
   onOpenJob?: (jobId: string) => void;
 }) {
+  const ui = useUiCopy();
   const [company, setCompany] = useState<PublicCompanyProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -93,11 +95,11 @@ export function CompanyProfileView({
       <div className="space-y-5">
         <a className="action-link" href={backHref}>
           <ArrowLeft aria-hidden="true" size={16} />
-          Back to jobs
+          {ui("Back to jobs")}
         </a>
         <Card padding="lg">
           <p role="status" className="text-sm font-medium text-slate-600">
-            Loading company profile…
+            {ui("Loading company profile…")}
           </p>
         </Card>
       </div>
@@ -109,18 +111,18 @@ export function CompanyProfileView({
       <div className="space-y-5">
         <a className="action-link" href={backHref}>
           <ArrowLeft aria-hidden="true" size={16} />
-          Back to jobs
+          {ui("Back to jobs")}
         </a>
         <Card padding="lg">
           <p role="alert" className="font-semibold text-rose-800">
-            {error || "Company profile not found."}
+            {error || ui("Company profile not found.")}
           </p>
           <Button
             className="mt-4"
             variant="secondary"
             onClick={() => setAttempt((n) => n + 1)}
           >
-            Try again
+            {ui("Try again")}
           </Button>
         </Card>
       </div>
@@ -142,7 +144,7 @@ export function CompanyProfileView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a className="action-link" href={backHref}>
           <ArrowLeft aria-hidden="true" size={16} />
-          Back to jobs
+          {ui("Back to jobs")}
         </a>
         {openJobsCount > 0 && (
           <a
@@ -150,7 +152,7 @@ export function CompanyProfileView({
             className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
           >
             <Briefcase aria-hidden="true" size={13} />
-            {openJobsCount} open {openJobsCount === 1 ? "position" : "positions"}
+            {openJobsCount} {ui("open")} {openJobsCount === 1 ? ui("position") : ui("positions")}
           </a>
         )}
       </div>
@@ -199,7 +201,7 @@ export function CompanyProfileView({
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-800"
                 >
                   <Globe2 aria-hidden="true" size={15} />
-                  Visit website
+                  {ui("Visit website")}
                   <ExternalLink aria-hidden="true" size={13} />
                 </a>
               )}
@@ -209,8 +211,8 @@ export function CompanyProfileView({
                   className="cm-btn-primary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition"
                 >
                   <Briefcase aria-hidden="true" size={15} />
-                  Explore {openJobsCount} open{" "}
-                  {openJobsCount === 1 ? "job" : "jobs"}
+                  {ui("Explore")} {openJobsCount} {ui("open")}{" "}
+                  {openJobsCount === 1 ? ui("job") : ui("jobs")}
                 </a>
               )}
             </div>
@@ -224,10 +226,10 @@ export function CompanyProfileView({
               </span>
               <div className="min-w-0">
                 <dt className="text-[11px] font-bold uppercase tracking-wide text-indigo-700/80">
-                  Industry
+                  {ui("Industry")}
                 </dt>
                 <dd className="mt-0.5 truncate text-sm font-bold text-slate-900">
-                  {company.industry || "General"}
+                  {company.industry || ui("General")}
                 </dd>
               </div>
             </div>
@@ -238,10 +240,10 @@ export function CompanyProfileView({
               </span>
               <div className="min-w-0">
                 <dt className="text-[11px] font-bold uppercase tracking-wide text-sky-700/80">
-                  Company size
+                  {ui("Company size")}
                 </dt>
                 <dd className="mt-0.5 truncate text-sm font-bold text-slate-900">
-                  {formatCompanySize(company.companySize) || "Not specified"}
+                  {formatCompanySize(company.companySize) || ui("Not specified")}
                 </dd>
               </div>
             </div>
@@ -252,7 +254,7 @@ export function CompanyProfileView({
               </span>
               <div className="min-w-0">
                 <dt className="text-[11px] font-bold uppercase tracking-wide text-amber-800/80">
-                  Founded
+                  {ui("Founded")}
                 </dt>
                 <dd className="mt-0.5 text-sm font-bold text-slate-900">
                   {company.foundedYear ? String(company.foundedYear) : "—"}
@@ -266,10 +268,10 @@ export function CompanyProfileView({
               </span>
               <div className="min-w-0">
                 <dt className="text-[11px] font-bold uppercase tracking-wide text-emerald-800/80">
-                  Location
+                  {ui("Location")}
                 </dt>
                 <dd className="mt-0.5 truncate text-sm font-bold text-slate-900">
-                  {company.location || "Not specified"}
+                  {company.location || ui("Not specified")}
                 </dd>
               </div>
             </div>
@@ -284,7 +286,7 @@ export function CompanyProfileView({
           {/* About */}
           <Card padding="lg">
             <h3 className="text-lg font-bold tracking-tight text-slate-950">
-              About {company.name}
+              {ui("About")} {company.name}
             </h3>
             {company.description ? (
               <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700 sm:text-[15px]">
@@ -292,7 +294,7 @@ export function CompanyProfileView({
               </p>
             ) : (
               <p className="mt-3 text-sm text-slate-500">
-                This employer has not added a company story yet.
+                {ui("This employer has not added a company story yet.")}
               </p>
             )}
           </Card>
@@ -307,7 +309,7 @@ export function CompanyProfileView({
                   className="text-emerald-700"
                 />
                 <h3 className="text-lg font-bold tracking-tight text-slate-950">
-                  Why you&apos;ll love working here
+                  {ui("Why you&apos;ll love working here")}
                 </h3>
               </div>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -338,7 +340,7 @@ export function CompanyProfileView({
                   className="text-emerald-700"
                 />
                 <h3 className="text-lg font-bold tracking-tight text-slate-950">
-                  Tech stack & tools
+                  {ui("Tech stack & tools")}
                 </h3>
               </div>
               <ul className="mt-4 flex flex-wrap gap-2">
@@ -365,18 +367,17 @@ export function CompanyProfileView({
                 id="open-positions-heading"
                 className="text-lg font-bold tracking-tight text-slate-950"
               >
-                Open positions ({openJobsCount})
+                {ui("Open positions (")}{openJobsCount})
               </h3>
               <p className="text-xs text-slate-500">
-                All roles are verified and reviewed directly by the employer.
+                {ui("All roles are verified and reviewed directly by the employer.")}
               </p>
             </div>
 
             {openJobs.length === 0 ? (
               <Card>
                 <p className="text-sm text-slate-600">
-                  {company.name} currently has no published openings. Check back
-                  soon!
+                  {company.name} {ui("currently has no published openings. Check back soon!")}
                 </p>
               </Card>
             ) : (
@@ -413,7 +414,7 @@ export function CompanyProfileView({
                               <MapPin aria-hidden="true" size={13} />
                               {job.location ||
                                 company.location ||
-                                "Location flexible"}
+                                ui("Location flexible")}
                             </span>
                             {job.workMode && (
                               <>
@@ -467,8 +468,8 @@ export function CompanyProfileView({
                           }}
                           className="action-link"
                         >
-                          View job details
-                          <span className="sr-only"> for {job.title}</span>
+                          {ui("View job details")}
+                          <span className="sr-only"> {ui("for")} {job.title}</span>
                           <ArrowUpRight aria-hidden="true" size={15} />
                         </a>
                         {student && (
@@ -493,7 +494,7 @@ export function CompanyProfileView({
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
           <Card className="space-y-4">
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">
-              Contact & office
+              {ui("Contact & office")}
             </h3>
             <dl className="space-y-3.5 text-sm">
               {websiteHref && company.website && (
@@ -504,7 +505,7 @@ export function CompanyProfileView({
                     className="mt-0.5 shrink-0 text-emerald-700"
                   />
                   <div className="min-w-0">
-                    <dt className="text-xs text-slate-500">Website</dt>
+                    <dt className="text-xs text-slate-500">{ui("Website")}</dt>
                     <dd className="break-all font-medium">
                       <a
                         href={websiteHref}
@@ -528,7 +529,7 @@ export function CompanyProfileView({
                   />
                   <div className="min-w-0">
                     <dt className="text-xs text-slate-500">
-                      Recruitment email
+                      {ui("Recruitment email")}
                     </dt>
                     <dd className="break-all font-medium">
                       <a
@@ -550,7 +551,7 @@ export function CompanyProfileView({
                     className="mt-0.5 shrink-0 text-emerald-700"
                   />
                   <div className="min-w-0">
-                    <dt className="text-xs text-slate-500">HR hotline</dt>
+                    <dt className="text-xs text-slate-500">{ui("HR hotline")}</dt>
                     <dd className="font-medium">
                       <a
                         href={`tel:${company.contactPhone}`}
@@ -570,9 +571,9 @@ export function CompanyProfileView({
                   className="mt-0.5 shrink-0 text-emerald-700"
                 />
                 <div className="min-w-0">
-                  <dt className="text-xs text-slate-500">Office address</dt>
+                  <dt className="text-xs text-slate-500">{ui("Office address")}</dt>
                   <dd className="break-words font-medium text-slate-800">
-                    {company.address || company.location || "Not specified"}
+                    {company.address || company.location || ui("Not specified")}
                   </dd>
                 </div>
               </div>
@@ -624,13 +625,13 @@ export function CompanyProfileView({
               <div className="space-y-1 text-xs leading-5 text-slate-700">
                 <p className="font-bold text-emerald-950">
                   {company.verificationStatus === "VERIFIED"
-                    ? "Verified Employer on CareerMatch AI"
-                    : "Employer Verification"}
+                    ? ui("Verified Employer on CareerMatch AI")
+                    : ui("Employer Verification")}
                 </p>
                 <p>
                   {company.verificationStatus === "VERIFIED"
-                    ? "This company's business identity has been reviewed by CareerMatch administrators. Every hiring decision is made by real recruiters."
-                    : "This company profile is currently pending administrator verification."}
+                    ? ui("This company's business identity has been reviewed by CareerMatch administrators. Every hiring decision is made by real recruiters.")
+                    : ui("This company profile is currently pending administrator verification.")}
                 </p>
               </div>
             </div>

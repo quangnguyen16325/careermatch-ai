@@ -1,3 +1,5 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
+import { useTheme } from "../../shared/preferences/themeStore";
 import { BrandLogo } from "../../components/brand/BrandLogo";
 import { PreferencesControls } from "../../components/ui/PreferencesControls";
 import { endWorkspaceSession } from "../auth/sessionLifecycle";
@@ -40,7 +42,9 @@ import "./home.css";
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function ImmersiveHome() {
+  const ui = useUiCopy();
   const { t, tx } = useI18n();
+  const { resolvedTheme } = useTheme();
   const root = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [phase, setPhase] = useState<ProductPhase>(0);
@@ -130,16 +134,16 @@ export function ImmersiveHome() {
   const closeMenu = () => setMobileMenuOpen(false);
 
   return (
-    <div className="product-home" ref={root}>
+    <div className="product-home" data-appearance={resolvedTheme} ref={root}>
       <a className="product-skip" href="#product-main">
-        Skip to content
+        {ui("Skip to content")}
       </a>
       <header className="product-header">
         <div className="product-header-inner">
           <a
             className="product-brand"
             href="/"
-            aria-label="CareerMatch AI home"
+            aria-label={ui("CareerMatch AI home")}
             aria-current="page"
           >
             <BrandLogo />
@@ -147,7 +151,7 @@ export function ImmersiveHome() {
           <nav
             ref={navRef}
             className={`product-nav ${mobileMenuOpen ? "is-open" : ""}`}
-            aria-label="Main navigation"
+            aria-label={ui("Main navigation")}
           >
             <button
               type="button"
@@ -279,18 +283,18 @@ export function ImmersiveHome() {
             <ProductScene hero />
             <div className="product-scene-caption">
               <span className="product-caption-dot" />
-              Illustrative product preview · Synthetic profile
+              {ui("Illustrative product preview · Synthetic profile")}
             </div>
           </div>
           <a className="product-scroll-link" href="#workflow">
-            See the bigger picture
+            {ui("See the bigger picture")}
             <ArrowDown aria-hidden="true" size={16} />
           </a>
         </section>
 
         <section
           className="product-trust-strip"
-          aria-label="Platform safeguards and standards"
+          aria-label={ui("Platform safeguards and standards")}
         >
           <div className="product-trust-grid">
             {trustHighlights.map((item) => (
@@ -307,9 +311,9 @@ export function ImmersiveHome() {
                   )}
                 </span>
                 <div>
-                  <span className="product-trust-label">{item.label}</span>
-                  <strong>{item.value}</strong>
-                  <p>{item.detail}</p>
+                  <span className="product-trust-label">{ui(item.label)}</span>
+                  <strong>{ui(item.value)}</strong>
+                  <p>{ui(item.detail)}</p>
                 </div>
               </div>
             ))}
@@ -323,15 +327,14 @@ export function ImmersiveHome() {
         >
           <div className="product-story-heading">
             <p className="product-section-kicker">
-              A little clarity changes everything.
+              {ui("A little clarity changes everything.")}
             </p>
             <h2 id="story-title">
-              More than a document.
-              <br />A world of possibility.
+              {ui("More than a document.")}
+              <br />{ui("A world of possibility.")}
             </h2>
             <p>
-              Your CV is a starting point. Get a clearer view of your skills and
-              the opportunities worth exploring.
+              {ui("Your CV is a starting point. Get a clearer view of your skills and the opportunities worth exploring.")}
             </p>
           </div>
           <div className="product-story-grid">
@@ -342,7 +345,7 @@ export function ImmersiveHome() {
               <div
                 className="product-step-control"
                 role="group"
-                aria-label="Explore the product preview"
+                aria-label={ui("Explore the product preview")}
               >
                 {previewSteps.map((step, index) => (
                   <button
@@ -353,7 +356,7 @@ export function ImmersiveHome() {
                     onClick={() => setPhase(index as ProductPhase)}
                   >
                     <span>{String(index + 1).padStart(2, "0")}</span>
-                    {step.label}
+                    {ui(step.label)}
                   </button>
                 ))}
               </div>
@@ -362,11 +365,10 @@ export function ImmersiveHome() {
                 role="status"
                 aria-live="polite"
               >
-                {previewSteps[phase].title}
+                {ui(previewSteps[phase].title)}
               </p>
               <p className="product-preview-note">
-                Illustrative preview. Analysis output depends on your document
-                and the configured provider.
+                {ui("Illustrative preview. Analysis output depends on your document and the configured provider.")}
               </p>
             </div>
             <div className="product-chapters">
@@ -379,23 +381,23 @@ export function ImmersiveHome() {
                   <span className="product-chapter-number">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <h3>{step.title}</h3>
-                  <p>{step.copy}</p>
+                  <h3>{ui(step.title)}</h3>
+                  <p>{ui(step.copy)}</p>
                   <div className="product-chapter-detail">
                     {index === 0 ? (
                       <>
                         <FileText size={17} aria-hidden="true" />
-                        PDF & DOCX. One private space.
+                        {ui("PDF & DOCX. One private space.")}
                       </>
                     ) : index === 1 ? (
                       <>
                         <Check size={17} aria-hidden="true" />
-                        Skills with evidence you can review.
+                        {ui("Skills with evidence you can review.")}
                       </>
                     ) : (
                       <>
                         <ArrowUpRight size={17} aria-hidden="true" />
-                        Published roles. Your choice.
+                        {ui("Published roles. Your choice.")}
                       </>
                     )}
                   </div>
@@ -412,32 +414,31 @@ export function ImmersiveHome() {
         >
           <div className="product-capabilities-heading">
             <p className="product-section-kicker">
-              Built for real hiring workflows.
+              {ui("Built for real hiring workflows.")}
             </p>
             <h2 id="capabilities-title">
-              From private CV upload to verified offer.
+              {ui("From private CV upload to verified offer.")}
             </h2>
             <p>
-              Every step is designed around auditability, human oversight, and
-              clear evidence — never guesswork.
+              {ui("Every step is designed around auditability, human oversight, and clear evidence — never guesswork.")}
             </p>
           </div>
           <div className="product-capabilities-grid">
             {platformCapabilities.map((cap, idx) => (
               <article key={cap.id} className="product-capability-card">
                 <div className="product-capability-head">
-                  <span className="product-capability-tag">{cap.tag}</span>
+                  <span className="product-capability-tag">{ui(cap.tag)}</span>
                   <span className="product-capability-index" aria-hidden="true">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                 </div>
-                <h3>{cap.title}</h3>
-                <p>{cap.description}</p>
+                <h3>{ui(cap.title)}</h3>
+                <p>{ui(cap.description)}</p>
                 <ul className="product-capability-list">
                   {cap.points.map((point) => (
                     <li key={point}>
                       <Check size={15} aria-hidden="true" />
-                      <span>{point}</span>
+                      <span>{ui(point)}</span>
                     </li>
                   ))}
                 </ul>
@@ -463,30 +464,28 @@ export function ImmersiveHome() {
               </div>
             </div>
             <p className="product-section-kicker">
-              AI-assisted. Human-decided.
+              {ui("AI-assisted. Human-decided.")}
             </p>
             <h2 id="principle-title">
-              A clearer perspective.
+              {ui("A clearer perspective.")}
               <br />
-              Still your decision.
+              {ui("Still your decision.")}
             </h2>
             <p>
-              See the evidence. Review the suggestions. Choose your direction.
-              CareerMatch helps you understand your options while keeping people
-              in control.
+              {ui("See the evidence. Review the suggestions. Choose your direction. CareerMatch helps you understand your options while keeping people in control.")}
             </p>
             <div className="product-principle-facts">
               <span>
                 <Check size={16} aria-hidden="true" />
-                Private CV access
+                {ui("Private CV access")}
               </span>
               <span>
                 <Check size={16} aria-hidden="true" />
-                Reviewable suggestions
+                {ui("Reviewable suggestions")}
               </span>
               <span>
                 <Check size={16} aria-hidden="true" />
-                Explicit external AI consent
+                {ui("Explicit external AI consent")}
               </span>
             </div>
           </div>
@@ -499,9 +498,9 @@ export function ImmersiveHome() {
         >
           <div className="product-platform-heading">
             <p className="product-section-kicker">
-              Different perspectives. Shared possibilities.
+              {ui("Different perspectives. Shared possibilities.")}
             </p>
-            <h2 id="platform-title">A place for your next move.</h2>
+            <h2 id="platform-title">{ui("A place for your next move.")}</h2>
           </div>
           <div className="product-role-grid">
             {roleWorkspaces.map((role) => (
@@ -528,12 +527,12 @@ export function ImmersiveHome() {
                     </span>
                   </div>
                 </div>
-                <h3>{role.title}</h3>
-                <p className="product-role-detail">{role.detail}</p>
-                <p>{role.copy}</p>
+                <h3>{ui(role.title)}</h3>
+                <p className="product-role-detail">{ui(role.detail)}</p>
+                <p>{ui(role.copy)}</p>
                 <div className="product-role-actions">
                   <a className="product-role-primary-link" href={role.href}>
-                    {role.action}
+                    {ui(role.action)}
                     <ArrowUpRight aria-hidden="true" size={17} />
                   </a>
                   {role.signupHref && role.signupLabel ? (
@@ -541,7 +540,7 @@ export function ImmersiveHome() {
                       className="product-role-secondary-link"
                       href={role.signupHref}
                     >
-                      {role.signupLabel}
+                      {ui(role.signupLabel)}
                     </a>
                   ) : null}
                 </div>
@@ -553,20 +552,19 @@ export function ImmersiveHome() {
         <section id="faq" className="product-faq" aria-labelledby="faq-title">
           <div className="product-faq-heading">
             <p className="product-section-kicker">
-              Clear answers before you begin.
+              {ui("Clear answers before you begin.")}
             </p>
-            <h2 id="faq-title">Frequently asked questions</h2>
+            <h2 id="faq-title">{ui("Frequently asked questions")}</h2>
             <p>
-              How CareerMatch AI protects private resumes, handles AI consent,
-              and keeps hiring transparent.
+              {ui("How CareerMatch AI protects private resumes, handles AI consent, and keeps hiring transparent.")}
             </p>
           </div>
           <div className="product-faq-list">
             {faqItems.map((item) => (
               <details key={item.question} className="product-faq-item">
-                <summary>{item.question}</summary>
+                <summary>{ui(item.question)}</summary>
                 <div className="product-faq-answer">
-                  <p>{item.answer}</p>
+                  <p>{ui(item.answer)}</p>
                 </div>
               </details>
             ))}
@@ -579,21 +577,21 @@ export function ImmersiveHome() {
               <div className="product-finale-ring" />
               <BrandLogo symbol className="product-finale-logo" />
             </div>
-            <h2>Make your next move.</h2>
-            <p>Start with what makes you, you.</p>
+            <h2>{ui("Make your next move.")}</h2>
+            <p>{ui("Start with what makes you, you.")}</p>
             <div className="product-finale-actions">
               <a
                 className="product-button product-button--primary"
                 href="/register"
               >
-                Create an account
+                {ui("Create an account")}
                 <ArrowRight aria-hidden="true" size={17} />
               </a>
               <a
                 className="product-button product-button--secondary"
                 href="/sign-in?workspace=employer"
               >
-                Post a role
+                {ui("Post a role")}
                 <ArrowUpRight aria-hidden="true" size={17} />
               </a>
             </div>
@@ -608,66 +606,65 @@ export function ImmersiveHome() {
               <BrandLogo compact />
             </a>
             <p className="product-footer-tagline">
-              Explainable career matching and verified hiring workflows —
-              designed to keep human judgment in control.
+              {ui("Explainable career matching and verified hiring workflows — designed to keep human judgment in control.")}
             </p>
             <div className="product-footer-badges">
-              <span>Owner-scoped CV access</span>
-              <span>Explicit AI consent</span>
+              <span>{ui("Owner-scoped CV access")}</span>
+              <span>{ui("Explicit AI consent")}</span>
             </div>
           </div>
           <div className="product-footer-columns">
             <div className="product-footer-col">
-              <h3>Product</h3>
+              <h3>{ui("Product")}</h3>
               <ul>
                 <li>
-                  <a href="#workflow">How it works</a>
+                  <a href="#workflow">{ui("How it works")}</a>
                 </li>
                 <li>
-                  <a href="#capabilities">Capabilities</a>
+                  <a href="#capabilities">{ui("Capabilities")}</a>
                 </li>
                 <li>
-                  <a href="#platform">Workspaces</a>
+                  <a href="#platform">{ui("Workspaces")}</a>
                 </li>
                 <li>
-                  <a href="/jobs">Explore jobs</a>
+                  <a href="/jobs">{ui("Explore jobs")}</a>
                 </li>
                 <li>
-                  <a href="#faq">FAQ</a>
+                  <a href="#faq">{ui("FAQ")}</a>
                 </li>
               </ul>
             </div>
             <div className="product-footer-col">
-              <h3>Get started</h3>
+              <h3>{ui("Get started")}</h3>
               <ul>
                 <li>
-                  <a href="/register?role=STUDENT">Student sign up</a>
+                  <a href="/register?role=STUDENT">{ui("Student sign up")}</a>
                 </li>
                 <li>
-                  <a href="/register?role=EMPLOYER">Employer sign up</a>
+                  <a href="/register?role=EMPLOYER">{ui("Employer sign up")}</a>
                 </li>
                 <li>
-                  <a href="/forgot-password">Account recovery</a>
+                  <a href="/forgot-password">{ui("Account recovery")}</a>
                 </li>
                 <li>
-                  <a href="/resend-verification">Resend verification</a>
+                  <a href="/resend-verification">{ui("Resend verification")}</a>
                 </li>
               </ul>
             </div>
             <div className="product-footer-col">
-              <h3>Trust &amp; Governance</h3>
+              <h3>{ui("Trust & Governance")}</h3>
               <ul>
                 <li>
                   <a href="#principle">
-                    Our approach to AI
+                    {ui("Our approach to AI")}
                     <ArrowUpRight aria-hidden="true" size={13} />
                   </a>
                 </li>
                 <li>
-                  <a href="#faq">Privacy &amp; CV controls</a>
+                  <a href="#faq">{ui("Privacy & CV controls")}</a>
                 </li>
                 <li>
-                  <a href="#platform">Company verification</a>
+                  <a href="#platform">{ui("Company verification")}</a>
                 </li>
               </ul>
             </div>
@@ -675,10 +672,9 @@ export function ImmersiveHome() {
         </div>
         <div className="product-footer-bottom">
           <p>
-            © {CURRENT_YEAR} CareerMatch AI · Human potential.
-            Thoughtfully connected.
+            © {CURRENT_YEAR} {ui("CareerMatch AI · Human potential. Thoughtfully connected.")}
           </p>
-          <span>AI-assisted · Always human-decided</span>
+          <span>{ui("AI-assisted · Always human-decided")}</span>
         </div>
       </footer>
     </div>

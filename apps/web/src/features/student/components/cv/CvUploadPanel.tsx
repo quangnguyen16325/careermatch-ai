@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { ArrowUpFromLine, FileUp, FolderOpen, LockKeyhole } from "lucide-react";
 import { Button } from "../../../../components/ui/Button";
@@ -28,6 +29,7 @@ export function CvUploadPanel({
   uploadError,
   onRetry,
 }: CvUploadPanelProps) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -68,7 +70,7 @@ export function CvUploadPanel({
           onDragLeave={(event) => { if (event.currentTarget === event.target) setDragging(false); }}
           onDrop={handleDrop}
           role="group"
-          aria-label="CV upload drop zone"
+          aria-label={ui("CV upload drop zone")}
           aria-busy={uploading}
         >
           <input
@@ -80,7 +82,7 @@ export function CvUploadPanel({
             disabled={uploading}
             onChange={pickFile}
           />
-          <label htmlFor="cv-file" className="cm-cv-visually-hidden">CV document</label>
+          <label htmlFor="cv-file" className="cm-cv-visually-hidden">{ui("CV document")}</label>
           {!file ? (
             <div className="cm-cv-dropzone__prompt">
               <span className="cm-cv-upload-illustration"><ArrowUpFromLine size={23} aria-hidden="true" /></span>
@@ -108,7 +110,7 @@ export function CvUploadPanel({
           )}
         </div>
 
-        {validationError && <p className="cm-cv-validation-error" role="alert">{validationError}</p>}
+        {validationError && <p className="cm-cv-validation-error" role="alert">{ui(validationError)}</p>}
 
         <div className="cm-cv-upload-footer">
           <div className="cm-cv-privacy-note">

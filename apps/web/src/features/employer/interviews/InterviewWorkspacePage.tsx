@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import {
   useCallback,
   useEffect,
@@ -34,6 +35,7 @@ const backendWorkspace = new BackendInterviewWorkspace();
 const workspacePromise = Promise.resolve({source:backendWorkspace,mutation:backendWorkspace,outcomeMutation:backendWorkspace});
 
 function InterviewWorkspacePage() {
+  const ui = useUiCopy();
   const submitGate = useRef(new SubmissionGate());
   const requestSequence = useRef(new InterviewRequestSequence());
   const mounted = useRef(false);
@@ -165,11 +167,11 @@ function InterviewWorkspacePage() {
         eyebrow="Interview management"
         eyebrowIcon={<CalendarCheck size={13} weight="duotone" aria-hidden="true" />}
         tone="teal"
-        title="Interview scheduling"
-        description="Schedule interviews, inspect candidate responses and record a human hiring decision."
+        title={ui("Interview scheduling")}
+        description={ui("Schedule interviews, inspect candidate responses and record a human hiring decision.")}
       />
       {state.status === "loading" ? (
-        <Card role="status">Loading interview invitations…</Card>
+        <Card role="status">{ui("Loading interview invitations…")}</Card>
       ) : null}
       {state.status === "unavailable" ? (
         <Card role="status">{state.message}</Card>
@@ -192,12 +194,12 @@ function InterviewWorkspacePage() {
             variant="secondary"
             icon={<ArrowsClockwise aria-hidden="true" size={16} weight="bold" />}
           >
-            Retry
+            {ui("Retry")}
           </Button>
         </Card>
       ) : null}
       {state.status === "empty" ? (
-        <Card>No interview invitations are available.</Card>
+        <Card>{ui("No interview invitations are available.")}</Card>
       ) : null}
       {state.status === "success" ? (
         <>
@@ -206,7 +208,7 @@ function InterviewWorkspacePage() {
             className="space-y-3"
           >
             <h2 className="text-lg font-semibold" id="interview-list-heading">
-              Interview invitations
+              {ui("Interview invitations")}
             </h2>
             {state.data.map((item) => (
               <div className="space-y-3" key={item.id}>
@@ -228,6 +230,7 @@ function InterviewWorkspacePage() {
 }
 
 function InterviewInvitationCard({ item }: { item: InterviewInvitation }) {
+  const ui = useUiCopy();
   const response = getCandidateResponseView(item.response);
   return (
     <Card className="space-y-3">
@@ -250,12 +253,12 @@ function InterviewInvitationCard({ item }: { item: InterviewInvitation }) {
       </div>
       <p className="flex items-center gap-2 text-sm text-slate-700">
         <CalendarCheck aria-hidden="true" size={17} weight="duotone" className="text-teal-600" />
-        {formatInterviewSchedule(item.scheduledAt)} · {item.durationMin} minutes
+        {formatInterviewSchedule(item.scheduledAt)} · {item.durationMin} {ui("minutes")}
       </p>
       <div className="border-t border-slate-100 pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-slate-700">
-            Candidate response
+            {ui("Candidate response")}
           </span>
           <StatusBadge
             tone={
@@ -268,24 +271,24 @@ function InterviewInvitationCard({ item }: { item: InterviewInvitation }) {
                   : "neutral"
             }
           >
-            {response.label}
+            {ui(response.label)}
           </StatusBadge>
         </div>
         {response.respondedAt ? (
           <p className="mt-1 text-xs text-slate-600">
-            Response time: {response.respondedAt}
+            {ui("Response time:")} {response.respondedAt}
           </p>
         ) : null}
         {response.declineReason ? (
           <p className="mt-1 text-sm text-slate-600">
-            Reason supplied: {response.declineReason}
+            {ui("Reason supplied:")} {response.declineReason}
           </p>
         ) : null}
       </div>
       <p className="text-xs text-slate-500">
         {item.source === "backend"
-          ? "Backend record"
-          : "Development preview fixture"}
+          ? ui("Backend record")
+          : ui("Development preview fixture")}
       </p>
     </Card>
   );
@@ -301,6 +304,7 @@ function HiringOutcomePanel({
     outcome: HumanHiringOutcome,
   ) => Promise<PreviewMutationResult<HumanHiringOutcome>>;
 }) {
+  const ui = useUiCopy();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [label, setLabel] = useState(item.outcome?.label ?? "");
@@ -355,39 +359,39 @@ function HiringOutcomePanel({
   return (
     <Card className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-semibold">Human-entered hiring outcome</h3>
+        <h3 className="font-semibold">{ui("Human-entered hiring outcome")}</h3>
         {!item.outcome && ["SHORTLISTED","INTERVIEW"].includes(item.applicationStatus || "") && !editing ? (
           <Button onClick={() => setEditing(true)} variant="secondary">
-            {item.outcome ? "Edit outcome" : "Record hiring outcome"}
+            {item.outcome ? ui("Edit outcome") : ui("Record hiring outcome")}
           </Button>
         ) : null}
       </div>
       {item.outcome ? (
         <div className="space-y-1 text-sm text-slate-700">
           <p>
-            <strong>Outcome:</strong> {item.outcome.label}
+            <strong>{ui("Outcome:")}</strong> {item.outcome.label}
           </p>
           {item.outcome.notes ? (
             <p>
-              <strong>Notes:</strong> {item.outcome.notes}
+              <strong>{ui("Notes:")}</strong> {item.outcome.notes}
             </p>
           ) : null}
           <p className="text-xs text-slate-500">
-            {item.outcome.recordedBy ?? "Recorder not provided"} ·{" "}
+            {item.outcome.recordedBy ?? ui("Recorder not provided")} ·{" "}
             {item.outcome.recordedAt
               ? new Date(item.outcome.recordedAt).toLocaleString()
-              : "Time not provided"}
+              : ui("Time not provided")}
           </p>
         </div>
       ) : (
         <p className="text-sm text-slate-600">
-          No hiring outcome was supplied.
+          {ui("No hiring outcome was supplied.")}
         </p>
       )}
       {editing ? (
         <div className="grid gap-3">
           <label className="space-y-1 text-sm font-medium">
-            Outcome (entered by Employer)
+            {ui("Outcome (entered by Employer)")}
             <select
               aria-describedby={
                 errors.label ? `outcome-error-${item.id}` : undefined
@@ -399,18 +403,18 @@ function HiringOutcomePanel({
                 setErrors((current) => ({ ...current, label: undefined }));
               }}
               value={label}
-            ><option value="">Choose a decision</option><option value="ACCEPTED">Accept candidate</option><option value="REJECTED">Reject candidate</option></select>
+            ><option value="">{ui("Choose a decision")}</option><option value="ACCEPTED">{ui("Accept candidate")}</option><option value="REJECTED">{ui("Reject candidate")}</option></select>
             {errors.label ? (
               <span
                 className="block text-sm text-rose-700"
                 id={`outcome-error-${item.id}`}
               >
-                {errors.label}
+                {ui(errors.label)}
               </span>
             ) : null}
           </label>
           <label className="space-y-1 text-sm font-medium">
-            Notes (optional)
+            {ui("Notes (optional)")}
             <textarea
               maxLength={2000}
               className="min-h-20 w-full rounded-xl border border-slate-300 px-3 py-2 focus-visible:outline-2 focus-visible:outline-emerald-700"
@@ -420,21 +424,21 @@ function HiringOutcomePanel({
           </label>
           <div className="flex flex-wrap gap-2">
             <Button disabled={saving} onClick={() => setConfirming(true)}>
-              Review hiring decision
+              {ui("Review hiring decision")}
             </Button>
             <Button
               disabled={saving}
               onClick={() => setEditing(false)}
               variant="secondary"
             >
-              Cancel
+              {ui("Cancel")}
             </Button>
           </div>
         </div>
       ) : null}
       {error ? (
         <p aria-live="polite" className="text-sm text-slate-700" role="status">
-          {error}
+          {ui(error)}
         </p>
       ) : null}
       {confirming ? (
@@ -450,10 +454,10 @@ function HiringOutcomePanel({
               className="text-lg font-semibold"
               id={`outcome-confirm-title-${item.id}`}
             >
-              Confirm hiring outcome
+              {ui("Confirm hiring outcome")}
             </h2>
             <p className="mt-2 text-sm text-slate-600">
-              This saves a final human hiring decision and notifies the candidate. Review the candidate and notes before confirming.
+              {ui("This saves a final human hiring decision and notifies the candidate. Review the candidate and notes before confirming.")}
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button
@@ -461,10 +465,10 @@ function HiringOutcomePanel({
                 onClick={() => setConfirming(false)}
                 variant="secondary"
               >
-                Cancel
+                {ui("Cancel")}
               </Button>
               <Button disabled={saving} onClick={() => void save()}>
-                {saving ? "Saving…" : "Confirm"}
+                {saving ? ui("Saving…") : ui("Confirm")}
               </Button>
             </div>
           </div>
@@ -485,6 +489,7 @@ function InterviewInvitationForm({
   onSubmit: (input: CreateInterviewInvitationInput) => Promise<boolean>;
   saving: boolean;
 }) {
+  const ui = useUiCopy();
   const [applicationId, setApplicationId] = useState(initialApplicationId);
   const [scheduledAt, setScheduledAt] = useState("");
   const [durationMin, setDurationMin] = useState("30");
@@ -526,17 +531,17 @@ function InterviewInvitationForm({
   return (
     <Card>
       <h2 className="text-lg font-semibold">
-        Create interview invitation
+        {ui("Create interview invitation")}
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        Schedule is interpreted in your browser time zone and must start at least one hour from now. Invitations are saved and candidates are notified in the application.
+        {ui("Schedule is interpreted in your browser time zone and must start at least one hour from now. Invitations are saved and candidates are notified in the application.")}
       </p>
       <form
         className="mt-5 grid gap-4 sm:grid-cols-2"
         onSubmit={(event) => void handleSubmit(event)}
       >
         <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
-          Application
+          {ui("Application")}
           <select
             aria-describedby={
               errors.applicationId ? "invitation-application-error" : undefined
@@ -552,7 +557,7 @@ function InterviewInvitationForm({
             }}
             value={applicationId}
           >
-            <option value="">Select an application</option>
+            <option value="">{ui("Select an application")}</option>
             {applications.map((item) => (
               <option key={item.applicationId} value={item.applicationId}>
                 {item.candidateName} · {item.jobTitle}
@@ -564,12 +569,12 @@ function InterviewInvitationForm({
               className="text-sm text-rose-700"
               id="invitation-application-error"
             >
-              {errors.applicationId}
+              {ui(errors.applicationId)}
             </p>
           ) : null}
         </label>
         <label className="space-y-1.5 text-sm font-medium">
-          Date and time (local)
+          {ui("Date and time (local)")}
           <input
             aria-describedby={
               errors.scheduledAt ? "invitation-scheduled-error" : undefined
@@ -588,12 +593,12 @@ function InterviewInvitationForm({
               className="text-sm text-rose-700"
               id="invitation-scheduled-error"
             >
-              {errors.scheduledAt}
+              {ui(errors.scheduledAt)}
             </p>
           ) : null}
         </label>
         <label className="space-y-1.5 text-sm font-medium">
-          Duration (minutes)
+          {ui("Duration (minutes)")}
           <input
             aria-describedby={
               errors.durationMin ? "invitation-duration-error" : undefined
@@ -611,12 +616,12 @@ function InterviewInvitationForm({
           />
           {errors.durationMin ? (
             <p className="text-sm text-rose-700" id="invitation-duration-error">
-              {errors.durationMin}
+              {ui(errors.durationMin)}
             </p>
           ) : null}
         </label>
         <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
-          Meeting URL (optional)
+          {ui("Meeting URL (optional)")}
           <input
             aria-describedby={
               errors.meetingUrl ? "invitation-meeting-url-error" : undefined
@@ -635,12 +640,12 @@ function InterviewInvitationForm({
               className="text-sm text-rose-700"
               id="invitation-meeting-url-error"
             >
-              {errors.meetingUrl}
+              {ui(errors.meetingUrl)}
             </p>
           ) : null}
         </label>
         <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
-          Location (optional)
+          {ui("Location (optional)")}
           <input
             className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
             onChange={(event) => setLocation(event.target.value)}
@@ -648,7 +653,7 @@ function InterviewInvitationForm({
           />
         </label>
         <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
-          Instructions (optional)
+          {ui("Instructions (optional)")}
           <textarea
             className="min-h-24 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
             onChange={(event) => setNotes(event.target.value)}
@@ -657,7 +662,7 @@ function InterviewInvitationForm({
         </label>
         <div className="sm:col-span-2">
           <Button disabled={saving || applications.length === 0} type="submit">
-            {saving ? "Saving…" : "Send invitation"}
+            {saving ? ui("Saving…") : ui("Send invitation")}
           </Button>
         </div>
       </form>

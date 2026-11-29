@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, BookmarkSimple, MapPin } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/Button";
@@ -14,6 +15,7 @@ import { companyProfileUrl } from "../companies/publicCompanyApi";
 import { StudentJobApplicationAction } from "../student/applications/StudentJobApplicationAction";
 
 export function SavedJobsPage() {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<SavedJobsResult | null>(null);
@@ -111,7 +113,7 @@ export function SavedJobsPage() {
       {error && (
         <Card>
           <p role="alert" className="font-medium text-rose-700">
-            {error}
+            {ui(error)}
           </p>
           <Button className="mt-4" variant="secondary" onClick={retry}>
             {tx("Try again", "Thử lại")}

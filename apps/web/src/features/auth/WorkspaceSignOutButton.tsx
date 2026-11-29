@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useState } from "react";
 import { CircleNotch, SignOut } from "@phosphor-icons/react";
 import { useI18n } from "../../shared/i18n";
@@ -7,6 +8,7 @@ import type { SignInWorkspace } from "./signInFlow";
 type WorkspaceSignOutButtonProps = { workspace: SignInWorkspace };
 
 function WorkspaceSignOutButton({ workspace }: WorkspaceSignOutButtonProps) {
+  const ui = useUiCopy();
   const { t } = useI18n();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -39,7 +41,7 @@ function WorkspaceSignOutButton({ workspace }: WorkspaceSignOutButtonProps) {
       ) : (
         <SignOut aria-hidden="true" size={16} weight="duotone" />
       )}
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden sm:inline">{ui(label)}</span>
     </button>
   );
 }

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -11,6 +12,7 @@ type RecoveryMode = "forgot-password" | "resend-verification";
 type AccountRecoveryPageProps = { mode: RecoveryMode };
 
 function AccountRecoveryPage({ mode }: AccountRecoveryPageProps) {
+  const ui = useUiCopy();
   const [email, setEmail] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
   const [formError, setFormError] = useState("");
@@ -61,15 +63,15 @@ function AccountRecoveryPage({ mode }: AccountRecoveryPageProps) {
         className="inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-[#5c6672] hover:text-[#007c5a]"
         href="/sign-in"
       >
-        <ArrowLeft aria-hidden="true" size={16} /> Back to sign in
+        <ArrowLeft aria-hidden="true" size={16} /> {ui("Back to sign in")}
       </a>
       <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#17212c] sm:text-3xl">
-        {title}
+        {ui(title)}
       </h1>
       <p className="mt-2 text-sm leading-6 text-[#5c6672]">
         {isForgotPassword
-          ? "Enter your account email. If it is eligible, we will send a single-use password reset link."
-          : "Enter your account email. If it is eligible, we will send a verification link."}
+          ? ui("Enter your account email. If it is eligible, we will send a single-use password reset link.")
+          : ui("Enter your account email. If it is eligible, we will send a verification link.")}
       </p>
 
       <form
@@ -82,7 +84,7 @@ function AccountRecoveryPage({ mode }: AccountRecoveryPageProps) {
             className="mb-2 block text-sm font-semibold text-slate-800"
             htmlFor="recovery-email"
           >
-            Email address
+            {ui("Email address")}
           </label>
           <input
             autoComplete="email"
@@ -110,7 +112,7 @@ function AccountRecoveryPage({ mode }: AccountRecoveryPageProps) {
               className="mt-2 text-sm font-medium text-rose-700"
               id="recovery-email-error"
             >
-              {fieldErrors.email}
+              {ui(fieldErrors.email)}
             </p>
           ) : null}
         </div>
@@ -121,7 +123,7 @@ function AccountRecoveryPage({ mode }: AccountRecoveryPageProps) {
             className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800"
             role="alert"
           >
-            {formError}
+            {ui(formError)}
           </div>
         ) : null}
         {acknowledgement ? (
@@ -130,8 +132,7 @@ function AccountRecoveryPage({ mode }: AccountRecoveryPageProps) {
             className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950"
             role="status"
           >
-            {acknowledgement} This confirms acceptance of the request, not email
-            delivery.
+            {ui(acknowledgement)} {ui("This confirms acceptance of the request, not email delivery.")}
           </div>
         ) : null}
 
@@ -149,29 +150,29 @@ function AccountRecoveryPage({ mode }: AccountRecoveryPageProps) {
             />
           ) : null}
           {isSubmitting
-            ? "Sending request..."
+            ? ui("Sending request...")
             : isForgotPassword
-              ? "Send reset link"
-              : "Send verification link"}
+              ? ui("Send reset link")
+              : ui("Send verification link")}
         </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-[#5c6672]">
         {isForgotPassword
-          ? "Need to verify your account? "
-          : "Forgot your password? "}
+          ? ui("Need to verify your account? ")
+          : ui("Forgot your password? ")}
         <a
           className="font-semibold text-[#006b4e] underline-offset-4 hover:underline"
           href={
             isForgotPassword ? "/resend-verification" : "/forgot-password"
           }
         >
-          {isForgotPassword ? "Resend verification" : "Reset password"}
+          {isForgotPassword ? ui("Resend verification") : ui("Reset password")}
         </a>
       </p>
       {isSubmitting && (
         <p className="sr-only" role="status">
-          Request in progress
+          {ui("Request in progress")}
         </p>
       )}
     </AuthSpatialShell>

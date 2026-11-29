@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { RecruitmentApiError } from "../recruitmentApi";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, RotateCw } from "lucide-react";
@@ -24,6 +25,7 @@ const shortlistMutationPromise = Promise.resolve(new BackendShortlistMutation())
 const workflowMutationPromise = Promise.resolve(new BackendCandidateWorkflowMutation());
 
 function CandidateDetailPreviewPage() {
+  const ui = useUiCopy();
   const requestSequence = useRef(new RequestSequence());
   const [state, setState] = useState<CandidateDetailState>({
     status: "loading",
@@ -63,11 +65,11 @@ function CandidateDetailPreviewPage() {
     <WorkspaceLayout className="space-y-6" header={<EmployerWorkspaceHeader />}>
       <PageHeader
         eyebrow="Employer workspace / Hiring"
-        title="Candidate details"
-        description="Review application history, profile and supplied match evidence. Hiring decisions remain human-controlled."
+        title={ui("Candidate details")}
+        description={ui("Review application history, profile and supplied match evidence. Hiring decisions remain human-controlled.")}
       />
       {state.status === "loading" ? (
-        <Card role="status">Loading candidate detail...</Card>
+        <Card role="status">{ui("Loading candidate detail...")}</Card>
       ) : null}
       {state.status === "error" ? (
         <Card role="alert" className="space-y-3">
@@ -85,7 +87,7 @@ function CandidateDetailPreviewPage() {
             variant="secondary"
             icon={<RotateCw size={16} />}
           >
-            Retry
+            {ui("Retry")}
           </Button>
         </Card>
       ) : null}
@@ -93,25 +95,25 @@ function CandidateDetailPreviewPage() {
         <Card role="alert">{state.message}</Card>
       ) : null}
       {state.status === "empty" ? (
-        <Card>No candidate detail is available for this application.</Card>
+        <Card>{ui("No candidate detail is available for this application.")}</Card>
       ) : null}
       {state.status === "success" ? (
         <>
           <Card>
             <p className="text-sm text-slate-700">
-              Candidate details are loaded from the authorized Applications API. CV downloads remain unavailable until an application-specific consent and attachment contract exists.
+              {ui("Candidate details are loaded from the authorized Applications API. CV downloads remain unavailable until an application-specific consent and attachment contract exists.")}
             </p>
-            <a className="mr-4 text-sm font-semibold text-emerald-800 underline" href={getApplicantListHref(state.data.jobId, new URLSearchParams(window.location.search).get("returnTo"))}>Back to applicants</a>
+            <a className="mr-4 text-sm font-semibold text-emerald-800 underline" href={getApplicantListHref(state.data.jobId, new URLSearchParams(window.location.search).get("returnTo"))}>{ui("Back to applicants")}</a>
             {["SHORTLISTED", "INTERVIEW"].includes(state.data.applicationStatus ?? "") ? (
               <a
                 className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                 href={getInterviewWorkspaceHref(state.data.applicationId)}
               >
-                Open interview workspace
+                {ui("Open interview workspace")}
               </a>
             ) : null}
             <Button className="mt-3" onClick={() => setIsOpen(true)}>
-              Open candidate details
+              {ui("Open candidate details")}
             </Button>
           </Card>
           {isOpen ? (
