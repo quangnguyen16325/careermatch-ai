@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BriefcaseBusiness } from "lucide-react";
+import { Briefcase, PlusCircle } from "@phosphor-icons/react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { CompanyProfileSection } from "../components/CompanyProfileSection";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
@@ -210,15 +210,32 @@ function EmployerCompanyJobsPage() {
     >
       <div className="grid gap-10 sm:gap-12">
         <CompanyProfileSection {...sectionProps} />
-        <div className="border-t border-slate-200 pt-8 sm:pt-10">
-          <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-slate-500">
-            <BriefcaseBusiness size={16} />
-            Job postings
+        <div className="border-t border-slate-200/80 pt-8 sm:pt-10">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="cm-icon-badge cm-icon-badge--sky size-10" aria-hidden="true">
+                <Briefcase size={20} weight="duotone" />
+              </span>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-700">
+                  Recruitment pipeline
+                </p>
+                <h2 className="text-xl font-extrabold tracking-tight text-slate-950">
+                  Job postings
+                </h2>
+              </div>
+            </div>
+            <Button
+              disabled={editorLoading}
+              icon={<PlusCircle size={18} weight="duotone" aria-hidden="true" />}
+              onClick={() => { ++editorVersion.current; setEditing("new"); setEditorError(""); }}
+            >
+              Create job
+            </Button>
           </div>
           <div className="mb-5 space-y-4">
-            <Button disabled={editorLoading} onClick={() => { ++editorVersion.current; setEditing("new"); setEditorError(""); }}>Create job</Button>
-            {editorLoading ? <p role="status">Loading job editor…</p> : null}
-            {editorError ? <p role="alert">{editorError}</p> : null}
+            {editorLoading ? <p role="status" className="text-sm font-medium text-slate-600">Loading job editor…</p> : null}
+            {editorError ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-800">{editorError}</p> : null}
             {editing ? <JobEditorForm key={editing === "new" ? "new" : editing.id}
               job={editing === "new" ? undefined : editing}
               initialSkills={editing === "new" ? [] : editing.requiredSkills}

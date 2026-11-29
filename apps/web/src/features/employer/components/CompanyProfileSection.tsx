@@ -379,12 +379,10 @@ function CompanyProfileSection({
               </Card>
 
               <Card>
-                <div className="flex items-center gap-2">
-                  <Gift
-                    aria-hidden="true"
-                    size={18}
-                    className="text-emerald-700"
-                  />
+                <div className="flex items-center gap-2.5">
+                  <span className="cm-icon-badge cm-icon-badge--amber size-8 rounded-xl" aria-hidden="true">
+                    <Gift size={17} />
+                  </span>
                   <h4 className="text-base font-bold text-slate-950">
                     Perks & benefits
                   </h4>
@@ -415,12 +413,10 @@ function CompanyProfileSection({
               </Card>
 
               <Card>
-                <div className="flex items-center gap-2">
-                  <Code2
-                    aria-hidden="true"
-                    size={18}
-                    className="text-emerald-700"
-                  />
+                <div className="flex items-center gap-2.5">
+                  <span className="cm-icon-badge cm-icon-badge--violet size-8 rounded-xl" aria-hidden="true">
+                    <Code2 size={17} />
+                  </span>
                   <h4 className="text-base font-bold text-slate-950">
                     Tech stack & tools
                   </h4>
@@ -431,7 +427,7 @@ function CompanyProfileSection({
                     {initialProfile.techStack.map((tech) => (
                       <li
                         key={tech}
-                        className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-800"
+                        className="rounded-full border border-indigo-200/80 bg-indigo-50/70 px-3 py-1 text-xs font-bold text-indigo-900"
                       >
                         {tech}
                       </li>

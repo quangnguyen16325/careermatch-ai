@@ -165,20 +165,34 @@ function CandidateDetailDialog({
       onClose={onClose}
       role="dialog"
     >
-      <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white p-5 sm:p-7">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-            Candidate profile
-          </p>
-          <h2
-            className="mt-1 break-words text-xl font-semibold text-slate-950"
-            id="candidate-detail-heading"
+      <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-indigo-100 bg-gradient-to-r from-emerald-50/85 via-white to-indigo-50/85 p-5 sm:p-7">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span
+            aria-hidden="true"
+            className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-indigo-600 text-base font-extrabold text-white shadow-sm"
           >
-            {candidate.profile.displayName}
-          </h2>
-          <p className="mt-1 break-all text-sm text-slate-600">
-            {candidate.profile.email}
-          </p>
+            {candidate.profile.displayName
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")
+              .toUpperCase() || "C"}
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700">
+              Candidate profile
+            </p>
+            <h2
+              className="mt-0.5 break-words text-xl font-extrabold text-slate-950"
+              id="candidate-detail-heading"
+            >
+              {candidate.profile.displayName}
+            </h2>
+            <p className="mt-0.5 break-all text-sm text-slate-600">
+              {candidate.profile.email}
+            </p>
+          </div>
         </div>
         <Button
           aria-label="Close candidate details"

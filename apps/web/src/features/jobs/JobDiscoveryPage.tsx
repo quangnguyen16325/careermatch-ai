@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowUpRight, Briefcase, Building2, MapPin, Search, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Briefcase,
+  Buildings,
+  Compass,
+  MagnifyingGlass,
+  MapPin,
+  Users,
+} from "@phosphor-icons/react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import {
@@ -204,13 +213,14 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
   return (
     <div className="space-y-7">
       <div className="max-w-3xl">
-        <p className="text-sm font-semibold text-[#007c5a]">
+        <p className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-sky-800">
+          <Compass size={13} weight="duotone" aria-hidden="true" />
           Verified opportunities
         </p>
-        <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#17212c] sm:text-4xl">
+        <h2 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
           {jobId ? "Job details" : "Find your next opportunity"}
         </h2>
-        <p className="mt-3 max-w-2xl leading-7 text-[#5c6672]">
+        <p className="mt-2.5 max-w-2xl leading-7 text-slate-600">
           Explore published jobs from verified employers. Compare the
           requirements with your experience and career goals.
         </p>
@@ -285,7 +295,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
               <p className="mt-1 text-xs text-slate-500">Choose one or more skills.</p>
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <Button className="flex-1" size="lg" type="submit" disabled={busy} icon={<Search aria-hidden="true" size={18} />}>Search jobs</Button>
+              <Button className="flex-1" size="lg" type="submit" disabled={busy} icon={<MagnifyingGlass aria-hidden="true" size={18} weight="bold" />}>Search jobs</Button>
               {appliedFilters.length > 0 && <Button className="flex-1" variant="secondary" size="lg" type="button" disabled={busy} onClick={() => applyFilters(EMPTY_JOB_SEARCH_FILTERS)}>Clear all filters</Button>}
             </div>
           </form>
@@ -421,7 +431,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                   <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
                     {detail.company.industry && (
                       <span className="inline-flex items-center gap-1">
-                        <Building2 aria-hidden="true" size={13} className="text-emerald-700" />
+                        <Buildings aria-hidden="true" size={14} weight="duotone" className="text-emerald-600" />
                         {detail.company.industry}
                       </span>
                     )}
@@ -485,7 +495,8 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                 <Card
                   key={job.id}
                   as="article"
-                  className="flex min-w-0 flex-col transition hover:-translate-y-1 hover:border-[#95cbb8]"
+                  interactive
+                  className="flex min-w-0 flex-col"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
@@ -501,21 +512,27 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                             e.preventDefault();
                             openCompany(job.company.id!);
                           }}
-                          className="truncate text-xs font-semibold text-[#007c5a] hover:underline"
+                          className="truncate text-xs font-bold text-emerald-700 hover:underline"
                         >
                           {job.company.name}
                         </a>
                       ) : (
-                        <p className="truncate text-xs font-semibold text-[#007c5a]">
+                        <p className="truncate text-xs font-bold text-emerald-700">
                           {job.company.name}
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                      job.workMode === "REMOTE"
+                        ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                        : job.workMode === "HYBRID"
+                          ? "border-teal-200 bg-teal-50 text-teal-800"
+                          : "border-sky-200 bg-sky-50 text-sky-800"
+                    }`}>
                       {job.workMode}
                     </span>
                   </div>
-                  {job.category?.name && <span className="mt-3 self-start rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{job.category.name}</span>}
+                  {job.category?.name && <span className="mt-3 self-start rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{job.category.name}</span>}
                   <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#17212c]">
                     <a className="transition hover:text-[#007c5a]" href={listHref(job)}>
                       {job.title}

@@ -1,14 +1,15 @@
 import { useId, useRef, type MouseEvent, type ReactNode } from "react";
 import {
   ArrowRight,
-  Bookmark,
-  BriefcaseBusiness,
+  BookmarkSimple,
+  Briefcase,
+  Compass,
   FileText,
-  Menu,
-  Search,
-  Sparkles,
-  UserRound,
-} from "lucide-react";
+  GraduationCap,
+  List,
+  Sparkle,
+  UserCircle,
+} from "@phosphor-icons/react";
 import { BrandLogo } from "../../../components/brand/BrandLogo";
 import { WorkspaceSignOutButton } from "../../auth/WorkspaceSignOutButton";
 import { HeaderNotificationBell } from "../notifications/HeaderNotificationBell";
@@ -19,17 +20,17 @@ const navGroups = [
   {
     title: "Career & AI",
     items: [
-      { id: "profile", label: "My profile", Icon: UserRound },
-      { id: "cvs", label: "My CVs & AI", Icon: FileText },
+      { id: "profile", label: "My profile", Icon: UserCircle, tone: "emerald" },
+      { id: "cvs", label: "My CVs & AI", Icon: FileText, tone: "violet" },
     ],
   },
   {
     title: "Job Search",
     items: [
-      { id: "recommendations", label: "AI Matches", Icon: Sparkles },
-      { id: "jobs", label: "Find jobs", Icon: Search },
-      { id: "saved-jobs", label: "Saved jobs", Icon: Bookmark },
-      { id: "applications", label: "My applications", Icon: BriefcaseBusiness },
+      { id: "recommendations", label: "AI Matches", Icon: Sparkle, tone: "violet" },
+      { id: "jobs", label: "Find jobs", Icon: Compass, tone: "sky" },
+      { id: "saved-jobs", label: "Saved jobs", Icon: BookmarkSimple, tone: "amber" },
+      { id: "applications", label: "My applications", Icon: Briefcase, tone: "teal" },
     ],
   },
 ] as const;
@@ -81,17 +82,23 @@ export function StudentWorkspaceShell({
         <div key={group.title} className="cm-nav-group">
           <p className="cm-nav-group__label">{group.title}</p>
           <ul className="cm-nav-list">
-            {group.items.map(({ id, label, Icon }) => {
+            {group.items.map(({ id, label, Icon, tone }) => {
               const href = `/student?section=${id}`;
               return (
                 <li key={id}>
                   <a
                     href={href}
                     aria-current={section === id ? "page" : undefined}
+                    data-tone={tone}
                     className="cm-nav-link"
                     onClick={(event) => handleNavClick(event, href)}
                   >
-                    <Icon size={17} aria-hidden="true" />
+                    <span
+                      className={`cm-nav-link__icon cm-icon-badge cm-icon-badge--${tone}`}
+                      aria-hidden="true"
+                    >
+                      <Icon size={17} weight="duotone" />
+                    </span>
                     <span>{label}</span>
                   </a>
                 </li>
@@ -104,7 +111,7 @@ export function StudentWorkspaceShell({
   );
 
   return (
-    <div className="cm-studio-bg cm-student-shell text-[#17212c]">
+    <div className="cm-studio-bg cm-student-shell text-slate-900">
       <a
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg"
         href="#student-content"
@@ -122,7 +129,7 @@ export function StudentWorkspaceShell({
               aria-controls={mobileNavId}
               {...({ popovertarget: mobileNavId, popovertargetaction: "toggle" } as Record<string, string>)}
             >
-              <Menu size={19} aria-hidden="true" />
+              <List size={20} weight="bold" aria-hidden="true" />
             </button>
 
             <div
@@ -140,8 +147,9 @@ export function StudentWorkspaceShell({
             >
               <BrandLogo compact />
             </a>
-            <span className="hidden rounded-full border border-[#d6e4de] bg-[#eef7f3] px-2.5 py-0.5 text-xs font-semibold text-[#006b4e] sm:inline-flex">
-              Student
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/90 bg-gradient-to-r from-emerald-50 via-teal-50 to-indigo-50 px-3 py-1 text-xs font-bold text-emerald-800 shadow-2xs sm:inline-flex">
+              <GraduationCap size={14} weight="duotone" className="text-emerald-600" aria-hidden="true" />
+              Student Studio
             </span>
           </div>
 
@@ -163,12 +171,13 @@ export function StudentWorkspaceShell({
 
           <div className="cm-sidebar-tip">
             <p className="cm-sidebar-tip__title">
-              <Sparkles size={14} aria-hidden="true" /> AI Assistant
+              <Sparkle size={16} weight="duotone" aria-hidden="true" />
+              <span>AI Career Coach</span>
             </p>
             <p className="cm-sidebar-tip__copy">
               {section === "cvs"
-                ? "Confirm extracted CV skills to unlock sharper job rankings."
-                : "Analyze your CV to extract skills and get AI job coaching."}
+                ? "Confirm extracted CV skills to unlock sharper hybrid job rankings."
+                : "Analyze your CV to extract skills and unlock personalized AI job coaching."}
             </p>
             <a
               href={section === "cvs" ? "/student?section=recommendations" : "/student?section=cvs"}
@@ -182,13 +191,13 @@ export function StudentWorkspaceShell({
                 )
               }
             >
-              {section === "cvs" ? "Explore AI matches" : "Analyze your CV"}
-              <ArrowRight size={13} aria-hidden="true" />
+              <span>{section === "cvs" ? "Explore AI matches" : "Analyze your CV"}</span>
+              <ArrowRight size={14} weight="bold" aria-hidden="true" />
             </a>
           </div>
         </aside>
 
-        <main id="student-content" className="min-w-0">
+        <main id="student-content" className="cm-animate-in min-w-0">
           {children}
         </main>
       </div>

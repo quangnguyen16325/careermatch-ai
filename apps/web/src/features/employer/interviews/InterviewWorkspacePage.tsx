@@ -5,7 +5,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { AlertTriangle, CalendarClock, RotateCw } from "lucide-react";
+import { ArrowsClockwise, CalendarCheck, Warning } from "@phosphor-icons/react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -162,7 +162,9 @@ function InterviewWorkspacePage() {
   return (
     <WorkspaceLayout className="space-y-6" header={<EmployerWorkspaceHeader />}>
       <PageHeader
-        eyebrow="Employer workspace / Hiring"
+        eyebrow="Interview management"
+        eyebrowIcon={<CalendarCheck size={13} weight="duotone" aria-hidden="true" />}
+        tone="teal"
         title="Interview scheduling"
         description="Schedule interviews, inspect candidate responses and record a human hiring decision."
       />
@@ -175,7 +177,7 @@ function InterviewWorkspacePage() {
       {state.status === "error" ? (
         <Card className="space-y-3" role="alert">
           <p className="flex items-center gap-2 text-sm text-rose-800">
-            <AlertTriangle aria-hidden="true" size={17} />
+            <Warning aria-hidden="true" size={18} weight="duotone" />
             {state.message}
           </p>
           <Button
@@ -188,7 +190,7 @@ function InterviewWorkspacePage() {
               });
             }}
             variant="secondary"
-            icon={<RotateCw aria-hidden="true" size={16} />}
+            icon={<ArrowsClockwise aria-hidden="true" size={16} weight="bold" />}
           >
             Retry
           </Button>
@@ -247,7 +249,7 @@ function InterviewInvitationCard({ item }: { item: InterviewInvitation }) {
         </StatusBadge>
       </div>
       <p className="flex items-center gap-2 text-sm text-slate-700">
-        <CalendarClock aria-hidden="true" size={16} />
+        <CalendarCheck aria-hidden="true" size={17} weight="duotone" className="text-teal-600" />
         {formatInterviewSchedule(item.scheduledAt)} · {item.durationMin} minutes
       </p>
       <div className="border-t border-slate-100 pt-3">

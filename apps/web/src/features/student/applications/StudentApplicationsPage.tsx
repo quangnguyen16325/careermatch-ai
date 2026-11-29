@@ -1,20 +1,20 @@
 import { useState } from "react";
 import {
-  AlertCircle,
   ArrowUpRight,
-  BriefcaseBusiness,
-  Building2,
-  CalendarDays,
-  CheckCircle2,
-  ChevronDown,
-  CircleDot,
-  Clock3,
-  Inbox,
+  Briefcase,
+  Buildings,
+  CalendarDots,
+  CheckCircle,
+  CaretDown,
+  Clock,
+  Tray,
   MapPin,
-  RefreshCw,
-  Video,
+  ArrowsClockwise,
+  VideoCamera,
+  WarningCircle,
   X,
-} from "lucide-react";
+  Record,
+} from "@phosphor-icons/react";
 import { Card } from "../../../components/ui/Card";
 import { Button } from "../../../components/ui/Button";
 import { Modal } from "../../../components/ui/Modal";
@@ -134,52 +134,56 @@ function ApplicationOverview({
     {
       label: "Total applications",
       value: applications.length,
-      icon: BriefcaseBusiness,
-      iconClass: "bg-emerald-50 text-[#007c5a]",
+      icon: Briefcase,
+      cardClass: "border-indigo-200/80 bg-gradient-to-br from-white via-white to-indigo-50/80",
+      badgeClass: "cm-icon-badge--violet",
     },
     {
       label: "In progress",
       value: pending,
-      icon: Clock3,
-      iconClass: "bg-sky-50 text-sky-700",
+      icon: Clock,
+      cardClass: "border-sky-200/80 bg-gradient-to-br from-white via-white to-sky-50/80",
+      badgeClass: "cm-icon-badge--sky",
     },
     {
       label: "Interview invitations",
       value: interviews,
-      icon: CalendarDays,
-      iconClass: "bg-amber-50 text-amber-700",
+      icon: CalendarDots,
+      cardClass: "border-amber-200/80 bg-gradient-to-br from-white via-white to-amber-50/80",
+      badgeClass: "cm-icon-badge--amber",
     },
     {
       label: "Completed",
       value: completed,
-      icon: CheckCircle2,
-      iconClass: "bg-violet-50 text-violet-700",
+      icon: CheckCircle,
+      cardClass: "border-emerald-200/80 bg-gradient-to-br from-white via-white to-emerald-50/80",
+      badgeClass: "cm-icon-badge--emerald",
     },
   ];
 
   return (
     <section
       aria-label="Application overview"
-      className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-3.5 lg:grid-cols-4"
     >
       {metrics.map((metric) => {
         const Icon = metric.icon;
         return (
-          <Card key={metric.label} padding="sm" className="min-w-0">
+          <Card key={metric.label} padding="sm" className={`min-w-0 ${metric.cardClass}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#5c6672] sm:text-sm">
+                <p className="text-xs font-bold text-slate-600 sm:text-sm">
                   {metric.label}
                 </p>
-                <p className="mt-2 text-2xl font-bold tracking-tight text-[#17212c]">
+                <p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">
                   {metric.value}
                 </p>
               </div>
               <span
                 aria-hidden="true"
-                className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${metric.iconClass}`}
+                className={`cm-icon-badge size-10 ${metric.badgeClass}`}
               >
-                <Icon size={18} strokeWidth={2} />
+                <Icon size={20} weight="duotone" />
               </span>
             </div>
           </Card>
@@ -231,11 +235,11 @@ function ApplicationTimeline({
               }
             >
               {isCompleted ? (
-                <CheckCircle2 size={14} strokeWidth={2.5} />
+                <CheckCircle size={15} weight="duotone" />
               ) : isCurrent ? (
-                <CircleDot size={14} strokeWidth={2.5} />
+                <Record size={14} weight="fill" />
               ) : (
-                <CircleDot size={12} />
+                <Record size={12} weight="duotone" />
               )}
             </span>
             <div className="min-w-0 pt-0.5">
@@ -334,8 +338,8 @@ function InterviewInvitation({
           <h4 className="mt-2 text-base font-bold text-[#17212c]">
             {application.job.title}
           </h4>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-[#5c6672]">
-            <Building2 size={14} aria-hidden="true" />
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
+            <Buildings size={15} weight="duotone" className="text-emerald-600" aria-hidden="true" />
             {application.job.company.name}
           </p>
         </div>
@@ -344,51 +348,55 @@ function InterviewInvitation({
         </StatusBadge>
       </div>
 
-      <div className="mt-4 grid gap-2 text-sm text-[#5c6672] sm:grid-cols-2">
+      <div className="mt-4 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
         <p className="flex items-start gap-2">
-          <CalendarDays
-            className="mt-0.5 shrink-0 text-sky-700"
-            size={16}
+          <CalendarDots
+            className="mt-0.5 shrink-0 text-sky-600"
+            size={17}
+            weight="duotone"
             aria-hidden="true"
           />
           <span>
-            <strong className="block font-semibold text-[#17212c]">Date and time</strong>
+            <strong className="block font-semibold text-slate-900">Date and time</strong>
             {formatDateTime(interview.scheduledAt)}
           </span>
         </p>
         <p className="flex items-start gap-2">
-          <Clock3
-            className="mt-0.5 shrink-0 text-sky-700"
-            size={16}
+          <Clock
+            className="mt-0.5 shrink-0 text-indigo-600"
+            size={17}
+            weight="duotone"
             aria-hidden="true"
           />
           <span>
-            <strong className="block font-semibold text-[#17212c]">Duration</strong>
+            <strong className="block font-semibold text-slate-900">Duration</strong>
             {interview.durationMin} minutes
           </span>
         </p>
         {interview.location && (
           <p className="flex items-start gap-2">
             <MapPin
-              className="mt-0.5 shrink-0 text-sky-700"
-              size={16}
+              className="mt-0.5 shrink-0 text-emerald-600"
+              size={17}
+              weight="duotone"
               aria-hidden="true"
             />
             <span>
-              <strong className="block font-semibold text-[#17212c]">Location</strong>
+              <strong className="block font-semibold text-slate-900">Location</strong>
               {interview.location}
             </span>
           </p>
         )}
         {meetingUrl && (
           <p className="flex items-start gap-2">
-            <Video
-              className="mt-0.5 shrink-0 text-sky-700"
-              size={16}
+            <VideoCamera
+              className="mt-0.5 shrink-0 text-teal-600"
+              size={17}
+              weight="duotone"
               aria-hidden="true"
             />
             <span>
-              <strong className="block font-semibold text-[#17212c]">Meeting</strong>
+              <strong className="block font-semibold text-slate-900">Meeting</strong>
               <a
                 className="break-all font-semibold text-sky-800 underline underline-offset-2"
                 href={meetingUrl}
@@ -547,15 +555,15 @@ function ApplicationCard({
           <div className="flex min-w-0 items-start gap-3">
             <span
               aria-hidden="true"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-[#007c5a]"
+              className="cm-icon-badge cm-icon-badge--teal size-11"
             >
-              <Building2 size={21} strokeWidth={2} />
+              <Buildings size={22} weight="duotone" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold uppercase tracking-[0.12em] text-[#007c5a]">
+              <p className="truncate text-xs font-bold uppercase tracking-[0.12em] text-teal-700">
                 {application.job.company.name}
               </p>
-              <h3 className="mt-1 text-xl font-bold leading-tight tracking-tight text-[#17212c]">
+              <h3 className="mt-1 text-xl font-bold leading-tight tracking-tight text-slate-950">
                 {application.job.title}
               </h3>
             </div>
@@ -565,13 +573,13 @@ function ApplicationCard({
           </StatusBadge>
         </div>
 
-        <div className="grid gap-2 border-y border-slate-100 py-3 text-sm text-[#5c6672] sm:grid-cols-2">
+        <div className="grid gap-2 border-y border-slate-100 py-3 text-sm text-slate-600 sm:grid-cols-2">
           <p className="flex items-center gap-2">
-            <CalendarDays size={15} className="text-slate-400" aria-hidden="true" />
+            <CalendarDots size={16} weight="duotone" className="text-sky-600" aria-hidden="true" />
             Applied {formatDate(application.submittedAt)}
           </p>
           <p className="flex items-center gap-2 sm:justify-end">
-            <RefreshCw size={15} className="text-slate-400" aria-hidden="true" />
+            <ArrowsClockwise size={16} weight="duotone" className="text-indigo-600" aria-hidden="true" />
             Updated {formatDate(lastUpdated(application))}
           </p>
         </div>
@@ -590,21 +598,22 @@ function ApplicationCard({
             aria-expanded={expanded}
             aria-controls={`application-history-${application.id}`}
             onClick={onToggle}
-            className="flex min-h-11 w-full items-center justify-between rounded-xl px-1 text-left text-sm font-bold text-[#17212c] outline-none hover:text-[#007c5a] focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="flex min-h-11 w-full items-center justify-between rounded-xl px-1 text-left text-sm font-bold text-slate-900 outline-none hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <span className="flex items-center gap-2">
-              <Clock3 size={17} className="text-slate-400" aria-hidden="true" />
+              <Clock size={17} weight="duotone" className="text-indigo-500" aria-hidden="true" />
               Status history
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">
                 {history.length}
               </span>
             </span>
-            <ChevronDown
+            <CaretDown
               size={18}
+              weight="bold"
               aria-hidden="true"
               className={
                 expanded
-                  ? "rotate-180 text-[#007c5a] transition-transform"
+                  ? "rotate-180 text-emerald-700 transition-transform"
                   : "text-slate-400 transition-transform"
               }
             />
@@ -668,13 +677,14 @@ export function StudentApplicationsPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-bold text-[#007c5a]">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">
+            <Briefcase size={13} weight="duotone" aria-hidden="true" />
             Application tracking
           </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#17212c]">
+          <h2 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-950">
             My applications
           </h2>
-          <p className="mt-3 max-w-2xl leading-7 text-[#5c6672]">
+          <p className="mt-2.5 max-w-2xl leading-7 text-slate-600">
             Follow every update, review employer decisions, and respond to
             interview invitations in one place.
           </p>
@@ -684,7 +694,7 @@ export function StudentApplicationsPage() {
             size="sm"
             variant="secondary"
             onClick={() => void refreshApplications()}
-            icon={<RefreshCw size={15} aria-hidden="true" />}
+            icon={<ArrowsClockwise size={15} weight="bold" aria-hidden="true" />}
           >
             Refresh
           </Button>
@@ -693,11 +703,12 @@ export function StudentApplicationsPage() {
 
       {loadState === "loading" && (
         <Card padding="lg">
-          <div role="status" className="flex items-center gap-3 text-[#5c6672]">
-            <RefreshCw
+          <div role="status" className="flex items-center gap-3 text-slate-600">
+            <ArrowsClockwise
               size={18}
+              weight="bold"
               aria-hidden="true"
-              className="animate-spin"
+              className="animate-spin text-teal-600"
             />
             <span className="font-semibold">Loading your applications…</span>
           </div>
@@ -708,8 +719,9 @@ export function StudentApplicationsPage() {
         <Card padding="lg" className="border border-rose-200 bg-rose-50">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
-              <AlertCircle
-                size={20}
+              <WarningCircle
+                size={22}
+                weight="duotone"
                 aria-hidden="true"
                 className="mt-0.5 shrink-0 text-rose-700"
               />
@@ -726,7 +738,7 @@ export function StudentApplicationsPage() {
               size="sm"
               variant="secondary"
               onClick={() => void refreshApplications()}
-              icon={<RefreshCw size={15} aria-hidden="true" />}
+              icon={<ArrowsClockwise size={15} weight="bold" aria-hidden="true" />}
             >
               Try again
             </Button>
@@ -742,9 +754,9 @@ export function StudentApplicationsPage() {
             <Card padding="lg" className="text-center">
               <span
                 aria-hidden="true"
-                className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-[#007c5a]"
+                className="cm-icon-badge cm-icon-badge--teal mx-auto size-14"
               >
-                <Inbox size={26} />
+                <Tray size={28} weight="duotone" />
               </span>
               <h3 className="mt-4 text-xl font-bold text-[#17212c]">
                 No applications yet

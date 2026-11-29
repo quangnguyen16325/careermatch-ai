@@ -45,7 +45,8 @@ function CandidateManagementDashboard({ candidates, error, loading = false, onSe
     <div className="space-y-7 sm:space-y-8">
       <PageHeader
         description="Review applications, keep hiring decisions moving, and share clear feedback with your team."
-        eyebrow="Employer workspace / Hiring"
+        eyebrow="Hiring pipeline"
+        tone="violet"
         title="Candidates"
       />
       <section aria-label="Hiring overview" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -139,7 +140,7 @@ function MetricCard({ icon, label, value, tone }: { icon: React.ReactNode; label
 
 function CandidateRow({ candidate, onSelect }: { candidate: CandidateApplication; onSelect: () => void }) {
   return (
-    <Card as="article" padding="md" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <Card as="article" interactive padding="md" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
         <Avatar name={candidate.name} />
         <div className="min-w-0 flex-1">

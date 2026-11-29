@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { BriefcaseBusiness, CalendarDays, MapPin, Search } from "lucide-react";
+import {
+  Briefcase,
+  CalendarDots,
+  MagnifyingGlass,
+  MapPin,
+} from "@phosphor-icons/react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Modal } from "../../../components/ui/Modal";
@@ -201,7 +206,9 @@ function JobManagementSection({
     <section aria-labelledby="job-management-heading" className="space-y-5">
       <PageHeader
         description="Review your job postings and their current approval status."
-        eyebrow="Hiring"
+        eyebrow="Job management"
+        eyebrowIcon={<Briefcase size={13} weight="duotone" aria-hidden="true" />}
+        tone="sky"
         title="Job management"
       />
       <h2 className="sr-only" id="job-management-heading">
@@ -213,8 +220,10 @@ function JobManagementSection({
       <Card as="div" padding="sm" className="flex flex-col gap-3 sm:flex-row">
         <label className="relative block min-w-0 flex-1">
           <span className="sr-only">Search job titles</span>
-          <Search
-            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+          <MagnifyingGlass
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            size={17}
+            weight="duotone"
             aria-hidden="true"
           />
           <input
@@ -290,7 +299,7 @@ function JobManagementSection({
                 </div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
-                    <CalendarDays size={14} aria-hidden="true" />
+                    <CalendarDots size={15} weight="duotone" className="text-sky-600" aria-hidden="true" />
                     Updated {formatDate(job.updatedAt)}
                   </span>
                   <span>{job._count.applications} applications</span>
@@ -365,7 +374,8 @@ function JobManagementSection({
       ) : null}
       {!loading && !error && page && jobs.length === 0 ? (
         <Card className="py-12 text-center">
-          <BriefcaseBusiness
+          <Briefcase
+            weight="duotone"
             className="mx-auto size-10 text-slate-400"
             aria-hidden="true"
           />

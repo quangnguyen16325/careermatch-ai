@@ -2,32 +2,32 @@ import { useId, useRef } from "react";
 import {
   ArrowRight,
   Bell,
-  BriefcaseBusiness,
-  Building2,
-  CalendarDays,
+  Briefcase,
+  Buildings,
+  CalendarDots,
   Check,
-  FileCheck2,
-  RefreshCw,
-  Sparkles,
-} from "lucide-react";
+  FileText,
+  ArrowsClockwise,
+  Sparkle,
+} from "@phosphor-icons/react";
 import type { StudentNotification } from "./notificationsApi";
 import type { StudentNotificationsController } from "./useStudentNotifications";
 
 function iconForType(type: string) {
   switch (type) {
     case "CV_ANALYSIS_COMPLETED":
-      return FileCheck2;
+      return FileText;
     case "JOB_RECOMMENDATION":
-      return Sparkles;
+      return Sparkle;
     case "INTERVIEW_INVITATION":
     case "INTERVIEW_CONFIRMED":
     case "INTERVIEW_DECLINED":
-      return CalendarDays;
+      return CalendarDots;
     case "COMPANY_VERIFIED":
     case "COMPANY_VERIFICATION_REQUIRED":
-      return Building2;
+      return Buildings;
     default:
-      return BriefcaseBusiness;
+      return Briefcase;
   }
 }
 
@@ -127,7 +127,7 @@ export function HeaderNotificationBell({
         aria-current={isNotificationsPage ? "page" : undefined}
         {...({ popovertarget: popoverId, popovertargetaction: "toggle" } as Record<string, string>)}
       >
-        <Bell size={19} aria-hidden="true" />
+        <Bell size={20} weight="duotone" aria-hidden="true" />
         {unreadCount > 0 && (
           <span aria-hidden="true" className="cm-student-bell-badge">
             {unreadCount > 99 ? "99+" : unreadCount}
@@ -150,7 +150,7 @@ export function HeaderNotificationBell({
             />
             Notifications
             {unreadCount > 0 && (
-              <span className="rounded-full bg-[#e9f6ef] px-2 py-0.5 text-xs font-semibold text-[#06573f]">
+              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-800">
                 {unreadCount} new
               </span>
             )}
@@ -163,7 +163,7 @@ export function HeaderNotificationBell({
                 disabled={markAllPending}
                 onClick={() => void markAllAsRead()}
               >
-                <Check size={14} aria-hidden="true" />
+                <Check size={14} weight="bold" aria-hidden="true" />
                 {markAllPending ? "Marking…" : "Mark all"}
               </button>
             )}
@@ -174,7 +174,7 @@ export function HeaderNotificationBell({
               aria-label="Refresh notifications"
               onClick={() => void refresh()}
             >
-              <RefreshCw size={14} aria-hidden="true" />
+              <ArrowsClockwise size={15} weight="bold" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -196,7 +196,7 @@ export function HeaderNotificationBell({
                   className={`cm-notif-popover__item${unread ? " cm-notif-popover__item--unread" : ""}`}
                 >
                   <span className="cm-notif-popover__item-icon" aria-hidden="true">
-                    <Icon size={15} />
+                    <Icon size={17} weight="duotone" />
                   </span>
                   <div className="cm-notif-popover__item-body">
                     <p className="cm-notif-popover__item-title">{item.title}</p>

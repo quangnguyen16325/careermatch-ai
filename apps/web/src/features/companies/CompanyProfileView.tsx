@@ -218,65 +218,57 @@ export function CompanyProfileView({
 
           {/* At-a-glance facts strip */}
           <dl className="mt-6 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex items-start gap-2.5 rounded-xl bg-slate-50/80 px-3.5 py-2.5">
-              <Building2
-                aria-hidden="true"
-                size={16}
-                className="mt-0.5 shrink-0 text-emerald-700"
-              />
+            <div className="flex items-start gap-3 rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70 px-3.5 py-3">
+              <span className="cm-icon-badge cm-icon-badge--violet size-9 rounded-xl" aria-hidden="true">
+                <Building2 size={17} />
+              </span>
               <div className="min-w-0">
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <dt className="text-[11px] font-bold uppercase tracking-wide text-indigo-700/80">
                   Industry
                 </dt>
-                <dd className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+                <dd className="mt-0.5 truncate text-sm font-bold text-slate-900">
                   {company.industry || "General"}
                 </dd>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-xl bg-slate-50/80 px-3.5 py-2.5">
-              <Users
-                aria-hidden="true"
-                size={16}
-                className="mt-0.5 shrink-0 text-emerald-700"
-              />
+            <div className="flex items-start gap-3 rounded-2xl border border-sky-100 bg-gradient-to-br from-white to-sky-50/70 px-3.5 py-3">
+              <span className="cm-icon-badge cm-icon-badge--sky size-9 rounded-xl" aria-hidden="true">
+                <Users size={17} />
+              </span>
               <div className="min-w-0">
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <dt className="text-[11px] font-bold uppercase tracking-wide text-sky-700/80">
                   Company size
                 </dt>
-                <dd className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+                <dd className="mt-0.5 truncate text-sm font-bold text-slate-900">
                   {formatCompanySize(company.companySize) || "Not specified"}
                 </dd>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-xl bg-slate-50/80 px-3.5 py-2.5">
-              <Calendar
-                aria-hidden="true"
-                size={16}
-                className="mt-0.5 shrink-0 text-emerald-700"
-              />
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-100 bg-gradient-to-br from-white to-amber-50/70 px-3.5 py-3">
+              <span className="cm-icon-badge cm-icon-badge--amber size-9 rounded-xl" aria-hidden="true">
+                <Calendar size={17} />
+              </span>
               <div className="min-w-0">
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <dt className="text-[11px] font-bold uppercase tracking-wide text-amber-800/80">
                   Founded
                 </dt>
-                <dd className="mt-0.5 text-sm font-semibold text-slate-900">
+                <dd className="mt-0.5 text-sm font-bold text-slate-900">
                   {company.foundedYear ? String(company.foundedYear) : "—"}
                 </dd>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-xl bg-slate-50/80 px-3.5 py-2.5">
-              <MapPin
-                aria-hidden="true"
-                size={16}
-                className="mt-0.5 shrink-0 text-emerald-700"
-              />
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/70 px-3.5 py-3">
+              <span className="cm-icon-badge cm-icon-badge--emerald size-9 rounded-xl" aria-hidden="true">
+                <MapPin size={17} />
+              </span>
               <div className="min-w-0">
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <dt className="text-[11px] font-bold uppercase tracking-wide text-emerald-800/80">
                   Location
                 </dt>
-                <dd className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+                <dd className="mt-0.5 truncate text-sm font-bold text-slate-900">
                   {company.location || "Not specified"}
                 </dd>
               </div>
