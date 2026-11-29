@@ -197,7 +197,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
     "Unsaved conflict edit",
   );
   await page.unroute("**/api/v1/students/me/profile");
-  await page.getByRole("link", { name: "My CVs", exact: true }).click();
+  await page.getByRole("link", { name: "My CVs & AI", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "No CVs yet." }),
   ).toBeVisible();
@@ -235,7 +235,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   expect((await downloadWait).suggestedFilename()).toBe(
     "synthetic-journey.pdf",
   );
-  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await expect(page.getByRole("checkbox").first()).not.toBeChecked();
   await page.getByRole("button", { name: "Analyze CV", exact: true }).click();
   await expect(page).toHaveURL(/analysisId=/);
   if (process.env.E2E_ANALYSIS_WORKER_ENABLED === "1") {

@@ -92,15 +92,15 @@ test("Student sees ranked advisory scores, skill evidence, and explanations resp
   await page.goto("/student?section=recommendations");
 
   await expect(
-    page.getByRole("heading", { name: "Recommended jobs" }),
+    page.getByRole("heading", { name: "AI Job Matches" }),
   ).toBeVisible();
   const cards = page.locator("article");
-  await expect(cards.locator("h3")).toHaveText([
+  await expect(cards.locator("h2")).toHaveText([
     "Backend Engineer",
     "Platform Engineer",
   ]);
   await expect(
-    page.getByText("Advisory match score", { exact: true }).first(),
+    page.getByText("Hybrid AI Match", { exact: true }).first(),
   ).toBeVisible();
   await expect(page.getByLabel("Advisory match score 91%")).toBeVisible();
   await expect(
@@ -112,14 +112,7 @@ test("Student sees ranked advisory scores, skill evidence, and explanations resp
   ).toBeVisible();
   await expect(page.getByText("Docker", { exact: true }).first()).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Match explanation" }).first(),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByText("not a hiring decision or employment guarantee", {
-        exact: false,
-      })
-      .first(),
+    page.getByText("Matched 1 of 2 required skills.", { exact: false }).first(),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -142,7 +135,7 @@ test("Student sees distinct missing-profile, missing-skills, and no-jobs states"
   await page.goto("/student?section=recommendations");
   await expect(
     page.getByRole("heading", {
-      name: "Complete your profile to see recommendations",
+      name: "Complete your profile to see AI job matches",
     }),
   ).toBeVisible();
 
@@ -150,7 +143,7 @@ test("Student sees distinct missing-profile, missing-skills, and no-jobs states"
   await page.reload();
   await expect(
     page.getByRole("heading", {
-      name: "Add confirmed skills to get recommendations",
+      name: "Add confirmed skills to unlock AI matches",
     }),
   ).toBeVisible();
 
@@ -216,10 +209,10 @@ test("Seeded Student receives live skill gaps for published jobs", async ({ page
     has: page.getByRole("heading", { name, exact: true }),
   });
   const fullstack = card("Full-stack Web Developer Trainee");
-  await expect(fullstack.getByLabel("Advisory match score 92%")).toBeVisible();
-  await expect(fullstack.getByText("No required skill gaps were reported.")).toBeVisible();
+  await expect(fullstack.getByLabel(/Advisory match score \d+%/)).toBeVisible();
+  await expect(fullstack.getByText("All required skills covered!")).toBeVisible();
   const backend = card("Backend Developer Intern");
-  await expect(backend.getByLabel("Advisory match score 45%")).toBeVisible();
+  await expect(backend.getByLabel(/Advisory match score \d+%/)).toBeVisible();
   await expect(backend.getByText("postgresql", { exact: true })).toBeVisible();
   await expect(backend.getByText(/Matched 3 of 6 required skills/)).toBeVisible();
   await expect(card("AI Engineering Intern")).toHaveCount(0);

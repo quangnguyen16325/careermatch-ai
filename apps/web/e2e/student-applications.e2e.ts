@@ -21,6 +21,7 @@ test("Student applies to a real published job and confirms withdrawal after relo
   await page.goto(`/student?section=jobs&jobId=${selected.id}`);
   const group = page.getByRole("group", { name: `${selected.title} application`, exact: true });
   await group.getByRole("button", { name: `Apply for ${selected.title}`, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Submit application", exact: true }).click();
   await expect(group.getByText("Submitted", { exact: true })).toBeVisible();
   await page.reload();
   await expect(group.getByText("Submitted", { exact: true })).toBeVisible();
@@ -63,7 +64,9 @@ test("a delayed reconciliation snapshot cannot erase another successful applicat
   const a = page.getByRole("group", { name: "race-a application", exact: true });
   const b = page.getByRole("group", { name: "race-b application", exact: true });
   await a.getByRole("button", { name: "Apply for race-a", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Submit application", exact: true }).click();
   await b.getByRole("button", { name: "Apply for race-b", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Submit application", exact: true }).click();
   releaseA(); await refreshEntered;
   releaseB();
   await expect(b.getByText("Submitted", { exact: true })).toBeVisible();

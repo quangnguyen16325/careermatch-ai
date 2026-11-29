@@ -135,6 +135,9 @@ export function ImmersiveHome() {
                   <ArrowRight aria-hidden="true" size={14} />
                 </a>
               </li>
+              <li className="product-nav-mobile-only pt-2">
+                <PreferencesControls compact />
+              </li>
             </ul>
           </nav>
           <div className="product-header-actions">

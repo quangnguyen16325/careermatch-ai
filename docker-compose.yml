@@ -50,9 +50,7 @@ services:
 
   migrate:
     image: ${COMPOSE_PROJECT_NAME:-careermatch-ai}-api
-    build:
-      context: .
-      target: api
+    pull_policy: never
     restart: "no"
     environment:
       DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-careermatch}:${POSTGRES_PASSWORD:-careermatch_local}@postgres:5432/${POSTGRES_DB:-careermatch}?schema=public}
@@ -62,6 +60,7 @@ services:
     command: ["pnpm", "exec", "prisma", "migrate", "deploy"]
 
   ai:
+    image: ${COMPOSE_PROJECT_NAME:-careermatch-ai}-ai
     build:
       context: .
       dockerfile: services/ai/Dockerfile
@@ -86,10 +85,10 @@ services:
           "-c",
           "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)",
         ]
-      interval: 5s
+      interval: 2s
       timeout: 5s
-      retries: 20
-      start_period: 10s
+      retries: 30
+      start_period: 3s
 
   api:
     image: ${COMPOSE_PROJECT_NAME:-careermatch-ai}-api
@@ -148,12 +147,13 @@ services:
           "-e",
           "const r = await fetch('http://127.0.0.1:3000/api/v1/health'); if (!r.ok) process.exit(1)",
         ]
-      interval: 5s
+      interval: 2s
       timeout: 5s
-      retries: 20
-      start_period: 10s
+      retries: 30
+      start_period: 3s
 
   web:
+    image: ${COMPOSE_PROJECT_NAME:-careermatch-ai}-web
     build:
       context: .
       target: web
@@ -168,9 +168,9 @@ services:
     healthcheck:
       test:
         ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/"]
-      interval: 5s
+      interval: 2s
       timeout: 5s
-      retries: 10
+      retries: 15
 
 volumes:
   postgres_data:

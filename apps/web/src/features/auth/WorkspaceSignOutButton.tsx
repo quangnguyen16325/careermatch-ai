@@ -19,9 +19,12 @@ function WorkspaceSignOutButton({ workspace }: WorkspaceSignOutButtonProps) {
     window.location.replace(`/sign-in?${query.toString()}`);
   }
 
+  const label = isSigningOut ? t("common.signingOut") : t("common.signOut");
+
   return (
     <button
-      className="cm-btn cm-btn-secondary min-h-9.5 rounded-full px-3.5 py-1.5 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+      aria-label={label}
+      className="cm-btn cm-btn-secondary min-h-9.5 rounded-full px-2.5 py-1.5 text-[0.8125rem] sm:px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
       disabled={isSigningOut}
       onClick={() => void signOut()}
       type="button"
@@ -36,7 +39,7 @@ function WorkspaceSignOutButton({ workspace }: WorkspaceSignOutButtonProps) {
       ) : (
         <SignOut aria-hidden="true" size={16} weight="duotone" />
       )}
-      <span>{isSigningOut ? t("common.signingOut") : t("common.signOut")}</span>
+      <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }
