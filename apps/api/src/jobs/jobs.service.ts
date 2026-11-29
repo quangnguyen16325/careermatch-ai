@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
+import { buildCompanyMediaUrl } from '../companies/companies.service.js';
 import {
   JobStatus,
   NotificationType,
@@ -965,8 +966,12 @@ export class JobsService {
             select: {
               id: true,
               name: true,
+              tagline: true,
+              industry: true,
+              companySize: true,
               location: true,
               website: true,
+              logoStorageKey: true,
               verificationStatus: true,
             },
           },
@@ -978,8 +983,24 @@ export class JobsService {
       }),
     ]);
 
+    const formatted = data.map((job) => {
+      if (!job.company || !('logoStorageKey' in job.company)) return job;
+      const { logoStorageKey, ...companyRest } = job.company;
+      return {
+        ...job,
+        company: {
+          ...companyRest,
+          logoUrl: buildCompanyMediaUrl(
+            companyRest.id,
+            'logo',
+            logoStorageKey,
+          ),
+        },
+      };
+    });
+
     return {
-      data,
+      data: formatted,
       meta: {
         total,
         page,
@@ -1000,9 +1021,14 @@ export class JobsService {
           select: {
             id: true,
             name: true,
+            tagline: true,
             description: true,
+            industry: true,
+            companySize: true,
+            foundedYear: true,
             location: true,
             website: true,
+            logoStorageKey: true,
             verificationStatus: true,
           },
         },
@@ -1018,6 +1044,21 @@ export class JobsService {
         code: 'JOB_NOT_FOUND',
         message: 'Job not found or is not currently published',
       });
+    }
+
+    if (job.company && 'logoStorageKey' in job.company) {
+      const { logoStorageKey, ...companyRest } = job.company;
+      return {
+        ...job,
+        company: {
+          ...companyRest,
+          logoUrl: buildCompanyMediaUrl(
+            companyRest.id,
+            'logo',
+            logoStorageKey,
+          ),
+        },
+      };
     }
 
     return job;
@@ -1149,8 +1190,11 @@ export class JobsService {
                 select: {
                   id: true,
                   name: true,
+                  industry: true,
                   location: true,
                   website: true,
+                  logoStorageKey: true,
+                  verificationStatus: true,
                 },
               },
               category: true,
@@ -1163,10 +1207,28 @@ export class JobsService {
       }),
     ]);
 
-    const data = savedRecords.map((item) => ({
-      savedAt: item.createdAt,
-      ...item.job,
-    }));
+    const data = savedRecords.map((item) => {
+      const job = item.job;
+      if (job.company && 'logoStorageKey' in job.company) {
+        const { logoStorageKey, ...companyRest } = job.company;
+        return {
+          savedAt: item.createdAt,
+          ...job,
+          company: {
+            ...companyRest,
+            logoUrl: buildCompanyMediaUrl(
+              companyRest.id,
+              'logo',
+              logoStorageKey,
+            ),
+          },
+        };
+      }
+      return {
+        savedAt: item.createdAt,
+        ...job,
+      };
+    });
 
     return {
       data,

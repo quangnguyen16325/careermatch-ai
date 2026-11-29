@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { JobStatus } from '../generated/prisma/enums.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
+import { buildCompanyMediaUrl } from '../companies/companies.service.js';
 import {
   AnalysisFailure,
   CvAnalysisClient,
@@ -104,7 +105,16 @@ export class JobRecommendationsService {
       take: 101,
       orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
       include: {
-        company: { select: { name: true, location: true } },
+        company: {
+          select: {
+            id: true,
+            name: true,
+            location: true,
+            industry: true,
+            logoStorageKey: true,
+            verificationStatus: true,
+          },
+        },
         category: { select: { id: true, name: true } },
         skills: {
           include: { skill: { select: { id: true, name: true } } },
@@ -214,7 +224,21 @@ export class JobRecommendationsService {
         location: job.location,
         workMode: job.workMode,
         publishedAt: job.publishedAt?.toISOString() ?? null,
-        company: job.company,
+        company:
+          'logoStorageKey' in job.company
+            ? {
+                id: job.company.id,
+                name: job.company.name,
+                location: job.company.location,
+                industry: job.company.industry,
+                verificationStatus: job.company.verificationStatus,
+                logoUrl: buildCompanyMediaUrl(
+                  job.company.id,
+                  'logo',
+                  job.company.logoStorageKey,
+                ),
+              }
+            : job.company,
         category: job.category,
         skills: job.skills.map(({ skill, required }) => ({
           skill,

@@ -6,12 +6,79 @@ const companyVerificationStatuses = [
 
 type CompanyVerificationStatus = (typeof companyVerificationStatuses)[number];
 
+type CompanySocialLinks = {
+  linkedin?: string;
+  github?: string;
+  facebook?: string;
+};
+
+const COMPANY_SIZE_OPTIONS = [
+  { value: "1-10", label: "1–10 employees (Startup)" },
+  { value: "11-50", label: "11–50 employees (Small)" },
+  { value: "51-200", label: "51–200 employees (Growing)" },
+  { value: "201-500", label: "201–500 employees (Mid-size)" },
+  { value: "501-1000", label: "501–1,000 employees (Large)" },
+  { value: "1000+", label: "1,000+ employees (Enterprise)" },
+] as const;
+
+const INDUSTRY_SUGGESTIONS = [
+  "Information Technology & Software",
+  "Artificial Intelligence & Data",
+  "Fintech & Banking",
+  "E-commerce & Retail",
+  "EdTech & Education",
+  "Healthcare & Biotech",
+  "Gaming & Digital Media",
+  "Telecommunications",
+  "Consulting & Enterprise Services",
+  "Logistics & Supply Chain",
+] as const;
+
+const BENEFIT_SUGGESTIONS = [
+  "13th-month salary & performance bonus",
+  "Hybrid / flexible working hours",
+  "MacBook / modern workstation provided",
+  "Premium health insurance & annual checkup",
+  "Mentorship program for interns & freshers",
+  "Learning & certification budget",
+  "Team building & annual company trip",
+  "Free snacks, coffee & lunch allowance",
+] as const;
+
+const TECH_STACK_SUGGESTIONS = [
+  "TypeScript",
+  "React",
+  "Node.js",
+  "NestJS",
+  "Python",
+  "FastAPI",
+  "Java",
+  "Spring Boot",
+  "Go",
+  "PostgreSQL",
+  "Docker",
+  "Kubernetes",
+  "AWS",
+] as const;
+
 type CompanyApiProfile = {
   id: string;
   name: string;
+  tagline?: string | null;
   description: string | null;
   website: string | null;
   location: string | null;
+  address?: string | null;
+  industry?: string | null;
+  companySize?: string | null;
+  foundedYear?: number | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  benefits?: string[];
+  techStack?: string[];
+  socialLinks?: CompanySocialLinks;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
   taxCode: string | null;
   verificationStatus: CompanyVerificationStatus;
   verifiedAt: string | null;
@@ -21,17 +88,37 @@ type CompanyApiProfile = {
 
 type CreateCompanyRequest = {
   name: string;
+  tagline?: string;
   description?: string;
   website?: string;
   location?: string;
+  address?: string;
+  industry?: string;
+  companySize?: string;
+  foundedYear?: number;
+  contactEmail?: string;
+  contactPhone?: string;
+  benefits?: string[];
+  techStack?: string[];
+  socialLinks?: CompanySocialLinks;
   taxCode?: string;
 };
 
 type UpdateCompanyRequest = {
   name?: string;
+  tagline?: string | null;
   description?: string | null;
   website?: string | null;
   location?: string | null;
+  address?: string | null;
+  industry?: string | null;
+  companySize?: string | null;
+  foundedYear?: number | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  benefits?: string[] | null;
+  techStack?: string[] | null;
+  socialLinks?: CompanySocialLinks | null;
   taxCode?: string | null;
 };
 
@@ -41,6 +128,18 @@ type CompanyProfileFormValues = {
   website: string;
   location: string;
   taxCode: string;
+  tagline?: string;
+  address?: string;
+  industry?: string;
+  companySize?: string;
+  foundedYear?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  benefits?: string[];
+  techStack?: string[];
+  linkedin?: string;
+  github?: string;
+  facebook?: string;
 };
 
 type CompanyProfileField = keyof CompanyProfileFormValues;
@@ -112,14 +211,29 @@ function getCompanyVerificationDescription(
   }
 }
 
+function sameStringArray(a?: string[], b?: string[]): boolean {
+  const left = a ?? [];
+  const right = b ?? [];
+  if (left.length !== right.length) return false;
+  return left.every((item, idx) => item === right[idx]);
+}
+
 function hasCompanyProfileChanges(
   current: CompanyProfileFormValues,
   initial: CompanyProfileFormValues,
 ): boolean {
-  return Object.keys(current).some((key) => {
-    const field = key as keyof CompanyProfileFormValues;
-    return current[field] !== initial[field];
-  });
+  const keys = new Set<keyof CompanyProfileFormValues>([
+    ...(Object.keys(current) as (keyof CompanyProfileFormValues)[]),
+    ...(Object.keys(initial) as (keyof CompanyProfileFormValues)[]),
+  ]);
+  for (const field of keys) {
+    if (field === "benefits" || field === "techStack") {
+      if (!sameStringArray(current[field], initial[field])) return true;
+      continue;
+    }
+    if ((current[field] ?? "") !== (initial[field] ?? "")) return true;
+  }
+  return false;
 }
 
 function createCompanySaveGuard() {
@@ -136,6 +250,19 @@ function createCompanySaveGuard() {
   };
 }
 
+function cleanSocialPayload(
+  values: CompanyProfileFormValues,
+): CompanySocialLinks {
+  const links: CompanySocialLinks = {};
+  const linkedin = values.linkedin?.trim() ?? "";
+  const github = values.github?.trim() ?? "";
+  const facebook = values.facebook?.trim() ?? "";
+  if (linkedin) links.linkedin = linkedin;
+  if (github) links.github = github;
+  if (facebook) links.facebook = facebook;
+  return links;
+}
+
 function toCompanyProfileRequest(
   mode: "create" | "update",
   values: CompanyProfileFormValues,
@@ -146,7 +273,41 @@ function toCompanyProfileRequest(
     website: values.website.trim(),
     location: values.location.trim(),
     taxCode: values.taxCode.trim(),
+    tagline: values.tagline?.trim() ?? "",
+    address: values.address?.trim() ?? "",
+    industry: values.industry?.trim() ?? "",
+    companySize: values.companySize?.trim() ?? "",
+    foundedYearRaw: values.foundedYear?.trim() ?? "",
+    contactEmail: values.contactEmail?.trim() ?? "",
+    contactPhone: values.contactPhone?.trim() ?? "",
   };
+
+  const parsedYear =
+    optionalValues.foundedYearRaw && /^\d{4}$/.test(optionalValues.foundedYearRaw)
+      ? Number(optionalValues.foundedYearRaw)
+      : undefined;
+
+  const hasExtendedFields =
+    "tagline" in values ||
+    "address" in values ||
+    "industry" in values ||
+    "companySize" in values ||
+    "foundedYear" in values ||
+    "contactEmail" in values ||
+    "contactPhone" in values ||
+    "benefits" in values ||
+    "techStack" in values ||
+    "linkedin" in values ||
+    "github" in values ||
+    "facebook" in values;
+
+  const cleanedBenefits = (values.benefits ?? [])
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const cleanedTechStack = (values.techStack ?? [])
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const cleanedSocials = cleanSocialPayload(values);
 
   if (mode === "create") {
     return {
@@ -157,6 +318,24 @@ function toCompanyProfileRequest(
       ...(optionalValues.website ? { website: optionalValues.website } : {}),
       ...(optionalValues.location ? { location: optionalValues.location } : {}),
       ...(optionalValues.taxCode ? { taxCode: optionalValues.taxCode } : {}),
+      ...(optionalValues.tagline ? { tagline: optionalValues.tagline } : {}),
+      ...(optionalValues.address ? { address: optionalValues.address } : {}),
+      ...(optionalValues.industry ? { industry: optionalValues.industry } : {}),
+      ...(optionalValues.companySize
+        ? { companySize: optionalValues.companySize }
+        : {}),
+      ...(parsedYear !== undefined ? { foundedYear: parsedYear } : {}),
+      ...(optionalValues.contactEmail
+        ? { contactEmail: optionalValues.contactEmail }
+        : {}),
+      ...(optionalValues.contactPhone
+        ? { contactPhone: optionalValues.contactPhone }
+        : {}),
+      ...(cleanedBenefits.length > 0 ? { benefits: cleanedBenefits } : {}),
+      ...(cleanedTechStack.length > 0 ? { techStack: cleanedTechStack } : {}),
+      ...(Object.keys(cleanedSocials).length > 0
+        ? { socialLinks: cleanedSocials }
+        : {}),
     };
   }
 
@@ -166,7 +345,30 @@ function toCompanyProfileRequest(
     website: optionalValues.website || null,
     location: optionalValues.location || null,
     taxCode: optionalValues.taxCode || null,
+    ...(hasExtendedFields
+      ? {
+          tagline: optionalValues.tagline || null,
+          address: optionalValues.address || null,
+          industry: optionalValues.industry || null,
+          companySize: optionalValues.companySize || null,
+          foundedYear: parsedYear ?? null,
+          contactEmail: optionalValues.contactEmail || null,
+          contactPhone: optionalValues.contactPhone || null,
+          benefits: cleanedBenefits,
+          techStack: cleanedTechStack,
+          socialLinks: cleanedSocials,
+        }
+      : {}),
   };
+}
+
+function isSafeHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 function validateCompanyProfileForm(
@@ -179,11 +381,24 @@ function validateCompanyProfileForm(
   const website = values.website.trim();
   const location = values.location.trim();
   const taxCode = values.taxCode.trim();
+  const tagline = values.tagline?.trim() ?? "";
+  const address = values.address?.trim() ?? "";
+  const industry = values.industry?.trim() ?? "";
+  const companySize = values.companySize?.trim() ?? "";
+  const foundedYear = values.foundedYear?.trim() ?? "";
+  const contactEmail = values.contactEmail?.trim() ?? "";
+  const contactPhone = values.contactPhone?.trim() ?? "";
+  const linkedin = values.linkedin?.trim() ?? "";
+  const github = values.github?.trim() ?? "";
+  const facebook = values.facebook?.trim() ?? "";
 
   if (mode === "create" && !name) {
     errors.name = "Tên doanh nghiệp là bắt buộc khi tạo hồ sơ.";
   } else if (name && (name.length < 2 || name.length > 255)) {
     errors.name = "Tên doanh nghiệp phải có từ 2 đến 255 ký tự.";
+  }
+  if (tagline.length > 180) {
+    errors.tagline = "Khẩu hiệu / giới thiệu ngắn tối đa 180 ký tự.";
   }
   if (description.length > 5000) {
     errors.description = "Mô tả không được vượt quá 5000 ký tự.";
@@ -193,6 +408,42 @@ function validateCompanyProfileForm(
   }
   if (location.length > 255) {
     errors.location = "Địa điểm không được vượt quá 255 ký tự.";
+  }
+  if (address.length > 400) {
+    errors.address = "Địa chỉ trụ sở tối đa 400 ký tự.";
+  }
+  if (industry.length > 120) {
+    errors.industry = "Ngành nghề tối đa 120 ký tự.";
+  }
+  if (companySize.length > 50) {
+    errors.companySize = "Quy mô công ty tối đa 50 ký tự.";
+  }
+  if (foundedYear) {
+    const num = Number(foundedYear);
+    const maxYear = new Date().getFullYear() + 1;
+    if (!/^\d{4}$/.test(foundedYear) || num < 1800 || num > maxYear) {
+      errors.foundedYear = `Năm thành lập phải gồm 4 chữ số (1800–${maxYear}).`;
+    }
+  }
+  if (contactEmail) {
+    if (
+      contactEmail.length > 255 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)
+    ) {
+      errors.contactEmail = "Email liên hệ tuyển dụng chưa đúng định dạng.";
+    }
+  }
+  if (contactPhone.length > 40) {
+    errors.contactPhone = "Số điện thoại tối đa 40 ký tự.";
+  }
+  if (linkedin && (!isSafeHttpUrl(linkedin) || linkedin.length > 300)) {
+    errors.linkedin = "Liên kết LinkedIn phải bắt đầu bằng https:// hoặc http://.";
+  }
+  if (github && (!isSafeHttpUrl(github) || github.length > 300)) {
+    errors.github = "Liên kết GitHub phải bắt đầu bằng https:// hoặc http://.";
+  }
+  if (facebook && (!isSafeHttpUrl(facebook) || facebook.length > 300)) {
+    errors.facebook = "Liên kết Facebook phải bắt đầu bằng https:// hoặc http://.";
   }
   if (taxCode && (taxCode.length < 6 || taxCode.length > 50)) {
     errors.taxCode = "Mã số thuế phải có từ 6 đến 50 ký tự nếu được cung cấp.";
@@ -210,12 +461,32 @@ function getCompanyApiFailurePresentation(
     if (normalized.includes("name ") || normalized.startsWith("name")) {
       fieldErrors.name =
         "Tên doanh nghiệp chưa hợp lệ. Hãy kiểm tra độ dài từ 2 đến 255 ký tự.";
+    } else if (normalized.includes("tagline")) {
+      fieldErrors.tagline = "Khẩu hiệu ngắn tối đa 180 ký tự.";
     } else if (normalized.includes("description")) {
       fieldErrors.description = "Mô tả chưa hợp lệ hoặc vượt quá 5000 ký tự.";
     } else if (normalized.includes("website")) {
       fieldErrors.website = "Website chưa hợp lệ hoặc vượt quá 255 ký tự.";
     } else if (normalized.includes("location")) {
       fieldErrors.location = "Địa điểm chưa hợp lệ hoặc vượt quá 255 ký tự.";
+    } else if (normalized.includes("address")) {
+      fieldErrors.address = "Địa chỉ trụ sở vượt quá 400 ký tự.";
+    } else if (normalized.includes("industry")) {
+      fieldErrors.industry = "Ngành nghề vượt quá 120 ký tự.";
+    } else if (normalized.includes("companysize")) {
+      fieldErrors.companySize = "Quy mô công ty vượt quá 50 ký tự.";
+    } else if (normalized.includes("foundedyear")) {
+      fieldErrors.foundedYear = "Năm thành lập không hợp lệ.";
+    } else if (normalized.includes("contactemail")) {
+      fieldErrors.contactEmail = "Email liên hệ tuyển dụng không hợp lệ.";
+    } else if (normalized.includes("contactphone")) {
+      fieldErrors.contactPhone = "Số điện thoại liên hệ vượt quá 40 ký tự.";
+    } else if (normalized.includes("linkedin")) {
+      fieldErrors.linkedin = "Liên kết LinkedIn phải là URL hợp lệ (https://...).";
+    } else if (normalized.includes("github")) {
+      fieldErrors.github = "Liên kết GitHub phải là URL hợp lệ (https://...).";
+    } else if (normalized.includes("facebook")) {
+      fieldErrors.facebook = "Liên kết Facebook phải là URL hợp lệ (https://...).";
     } else if (
       normalized.includes("taxcode") ||
       normalized.includes("tax code")
@@ -284,7 +555,8 @@ function getCompanyApiFailurePresentation(
       message:
         Object.keys(fieldErrors).length > 0
           ? "Một số thông tin chưa hợp lệ. Hãy kiểm tra các trường được đánh dấu."
-          : "Yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại thông tin hồ sơ.",
+          : failure.message ||
+            "Yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại thông tin hồ sơ.",
       fieldErrors,
     };
   }
@@ -300,14 +572,54 @@ function getCompanyApiFailurePresentation(
   };
 }
 
+function computeCompanyProfileCompleteness(profile: CompanyApiProfile): {
+  percent: number;
+  missing: string[];
+} {
+  const checks: { label: string; ok: boolean; weight: number }[] = [
+    { label: "Company name", ok: Boolean(profile.name?.trim()), weight: 10 },
+    { label: "Tagline", ok: Boolean(profile.tagline?.trim()), weight: 10 },
+    {
+      label: "About description",
+      ok: Boolean(profile.description && profile.description.trim().length >= 30),
+      weight: 15,
+    },
+    { label: "Industry & size", ok: Boolean(profile.industry && profile.companySize), weight: 15 },
+    { label: "Location & address", ok: Boolean(profile.location), weight: 10 },
+    { label: "Website or contact email", ok: Boolean(profile.website || profile.contactEmail), weight: 10 },
+    { label: "Company logo", ok: Boolean(profile.logoUrl), weight: 10 },
+    { label: "Cover banner", ok: Boolean(profile.coverUrl), weight: 5 },
+    { label: "Perks & benefits", ok: Boolean(profile.benefits?.length), weight: 10 },
+    { label: "Tech stack", ok: Boolean(profile.techStack?.length), weight: 5 },
+  ];
+  const score = checks.reduce((sum, item) => sum + (item.ok ? item.weight : 0), 0);
+  const missing = checks.filter((item) => !item.ok).map((item) => item.label);
+  return { percent: Math.min(100, score), missing };
+}
+
+function normalizeExternalHref(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(trimmed)) return `https://${trimmed}`;
+  return null;
+}
+
 export {
+  BENEFIT_SUGGESTIONS,
+  COMPANY_SIZE_OPTIONS,
+  INDUSTRY_SUGGESTIONS,
+  TECH_STACK_SUGGESTIONS,
   companyVerificationStatuses,
+  computeCompanyProfileCompleteness,
   createCompanySaveGuard,
   getCompanyVerificationLabel,
   getCompanyVerificationDescription,
   hasCompanyProfileChanges,
   getCompanyApiFailurePresentation,
   normalizeCompanyApiFailure,
+  normalizeExternalHref,
   toCompanyProfileRequest,
   validateCompanyProfileForm,
 };
@@ -316,6 +628,7 @@ export type {
   CompanyApiProfile,
   CompanyProfileFormValues,
   CompanyProfileFieldErrors,
+  CompanySocialLinks,
   CompanyVerificationStatus,
   CreateCompanyRequest,
   UpdateCompanyRequest,

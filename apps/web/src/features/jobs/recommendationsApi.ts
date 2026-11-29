@@ -18,7 +18,14 @@ export type RecommendedJob = {
   location: string | null;
   workMode: string | null;
   publishedAt: string | null;
-  company: { name: string; location: string | null };
+  company: {
+    id?: string;
+    name: string;
+    location: string | null;
+    industry?: string | null;
+    logoUrl?: string | null;
+    verificationStatus?: string;
+  };
   category: { id: string; name: string } | null;
   skills: { skill: { id: string; name: string }; required: boolean }[];
   rank: number;
@@ -134,8 +141,18 @@ function parseJob(value: unknown): RecommendedJob {
     workMode: value.workMode,
     publishedAt: value.publishedAt,
     company: {
+      ...(typeof company.id === "string" ? { id: company.id } : {}),
       name: company.name,
       location: company.location,
+      ...(typeof company.industry === "string" || company.industry === null
+        ? { industry: company.industry }
+        : {}),
+      ...(typeof company.logoUrl === "string" || company.logoUrl === null
+        ? { logoUrl: company.logoUrl }
+        : {}),
+      ...(typeof company.verificationStatus === "string"
+        ? { verificationStatus: company.verificationStatus }
+        : {}),
     },
     category:
       category === null

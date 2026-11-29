@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeCompanyProfileCompleteness,
   createCompanySaveGuard,
   companyVerificationStatuses,
   getCompanyVerificationDescription,
@@ -7,6 +8,7 @@ import {
   getCompanyVerificationLabel,
   hasCompanyProfileChanges,
   normalizeCompanyApiFailure,
+  normalizeExternalHref,
   toCompanyProfileRequest,
   validateCompanyProfileForm,
 } from "./companyApi";
@@ -225,4 +227,61 @@ describe("company API contract helpers", () => {
       ).toBe(message);
     },
   );
+
+  it("validates extended company fields and rejects unsafe social URLs", () => {
+    const errors = validateCompanyProfileForm("update", {
+      name: "Acme Tech",
+      description: "",
+      website: "",
+      location: "",
+      taxCode: "",
+      foundedYear: "1799",
+      contactEmail: "not-an-email",
+      linkedin: "javascript:alert(1)",
+    });
+    expect(errors.foundedYear).toBeDefined();
+    expect(errors.contactEmail).toBeDefined();
+    expect(errors.linkedin).toBeDefined();
+    expect(normalizeExternalHref("techcorp.vn")).toBe("https://techcorp.vn");
+    expect(normalizeExternalHref("javascript:alert(1)")).toBeNull();
+  });
+
+  it("computes company profile completeness accurately", () => {
+    const partial = computeCompanyProfileCompleteness({
+      id: "c1",
+      name: "Acme Tech",
+      description: null,
+      website: null,
+      location: "Da Nang",
+      taxCode: null,
+      verificationStatus: "VERIFIED",
+      verifiedAt: null,
+      createdAt: "2026-11-29T00:00:00Z",
+      updatedAt: "2026-11-29T00:00:00Z",
+    });
+    expect(partial.percent).toBe(20);
+    expect(partial.missing).toContain("Company logo");
+
+    const full = computeCompanyProfileCompleteness({
+      id: "c1",
+      name: "Acme Tech",
+      tagline: "Cloud-native engineering",
+      description: "We build scalable developer tools across Southeast Asia.",
+      industry: "Information Technology",
+      companySize: "51-200",
+      location: "Da Nang",
+      website: "https://acme.vn",
+      logoUrl: "/api/v1/companies/c1/media/logo",
+      coverUrl: "/api/v1/companies/c1/media/cover",
+      benefits: ["13th month salary"],
+      techStack: ["TypeScript"],
+      taxCode: null,
+      verificationStatus: "VERIFIED",
+      verifiedAt: null,
+      createdAt: "2026-11-29T00:00:00Z",
+      updatedAt: "2026-11-29T00:00:00Z",
+    });
+    expect(full.percent).toBe(100);
+    expect(full.missing).toEqual([]);
+  });
 });

@@ -182,9 +182,25 @@ model EmployerProfile {
 model Company {
   id                 String             @id @default(uuid()) @db.Uuid
   name               String
+  tagline            String?
   description        String?
   website            String?
   location           String?
+  address            String?
+  industry           String?
+  companySize        String?
+  foundedYear        Int?
+  contactEmail       String?
+  contactPhone       String?
+  benefits           Json               @default("[]")
+  techStack          Json               @default("[]")
+  socialLinks        Json?
+  logoStorageKey     String?
+  logoMimeType       String?
+  logoSizeBytes      Int?
+  coverStorageKey    String?
+  coverMimeType      String?
+  coverSizeBytes     Int?
   taxCode            String?            @unique
   verificationStatus VerificationStatus @default(PENDING)
   verifiedAt         DateTime?

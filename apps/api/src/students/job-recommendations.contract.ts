@@ -11,8 +11,12 @@ export type RecommendationJob = {
   workMode: string | null;
   publishedAt: string | null;
   company: {
+    id?: string;
     name: string;
     location: string | null;
+    industry?: string | null;
+    logoUrl?: string | null;
+    verificationStatus?: string;
   };
   category: { id: string; name: string } | null;
   skills: { skill: { id: string; name: string }; required: boolean }[];

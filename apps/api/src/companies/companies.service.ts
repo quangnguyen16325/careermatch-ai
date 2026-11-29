@@ -3,23 +3,131 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { DatabaseService } from '../database/database.service.js';
 import {
+  JobStatus,
   NotificationType,
   UserRole,
   VerificationStatus,
 } from '../generated/prisma/enums.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { canTransitionCompanyVerification } from '../recruitment/recruitment-transitions.js';
+import {
+  CompanyMediaService,
+  companyMediaUnavailable,
+  validateCompanyImageUpload,
+  type CompanyImageUpload,
+  type CompanyMediaKind,
+} from './company-media.service.js';
 import { CreateCompanyDto } from './dto/create-company.dto.js';
 import { UpdateCompanyDto } from './dto/update-company.dto.js';
 import { VerifyCompanyDto } from './dto/verify-company.dto.js';
 import { QueryCompaniesDto } from './dto/query-companies.dto.js';
 
+function cleanSocialLinks(
+  links?: { linkedin?: string; github?: string; facebook?: string } | null,
+): Record<string, string> {
+  if (!links) return {};
+  const result: Record<string, string> = {};
+  if (links.linkedin?.trim()) result.linkedin = links.linkedin.trim();
+  if (links.github?.trim()) result.github = links.github.trim();
+  if (links.facebook?.trim()) result.facebook = links.facebook.trim();
+  return result;
+}
+
+export function buildCompanyMediaUrl(
+  companyId: string,
+  kind: CompanyMediaKind,
+  storageKey: string | null | undefined,
+): string | null {
+  if (!storageKey) return null;
+  return `/api/v1/companies/${companyId}/media/${kind}?v=${storageKey}`;
+}
+
 @Injectable()
 export class CompaniesService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly media?: CompanyMediaService,
+  ) {}
+
+  private sanitizeCompany<T extends Record<string, unknown>>(
+    company: T,
+  ): Omit<
+    T,
+    | 'logoStorageKey'
+    | 'logoMimeType'
+    | 'logoSizeBytes'
+    | 'coverStorageKey'
+    | 'coverMimeType'
+    | 'coverSizeBytes'
+  > & {
+    logoUrl?: string | null;
+    coverUrl?: string | null;
+    openJobsCount?: number;
+  } {
+    const hasMediaFields =
+      'logoStorageKey' in company || 'coverStorageKey' in company;
+    const hasCount = '_count' in company;
+    if (!hasMediaFields && !hasCount) {
+      return company;
+    }
+
+    const {
+      logoStorageKey,
+      logoMimeType: _logoMimeType,
+      logoSizeBytes: _logoSizeBytes,
+      coverStorageKey,
+      coverMimeType: _coverMimeType,
+      coverSizeBytes: _coverSizeBytes,
+      _count,
+      ...rest
+    } = company as Record<string, unknown> & {
+      id: string;
+      logoStorageKey?: string | null;
+      coverStorageKey?: string | null;
+      _count?: { jobs?: number; employers?: number };
+    };
+
+    return {
+      ...rest,
+      ...(hasMediaFields
+        ? {
+            logoUrl: buildCompanyMediaUrl(
+              String(company.id),
+              'logo',
+              typeof logoStorageKey === 'string' ? logoStorageKey : null,
+            ),
+            coverUrl: buildCompanyMediaUrl(
+              String(company.id),
+              'cover',
+              typeof coverStorageKey === 'string' ? coverStorageKey : null,
+            ),
+          }
+        : {}),
+      ...(hasCount && _count
+        ? {
+            _count,
+            openJobsCount: typeof _count.jobs === 'number' ? _count.jobs : 0,
+          }
+        : {}),
+    } as unknown as Omit<
+      T,
+      | 'logoStorageKey'
+      | 'logoMimeType'
+      | 'logoSizeBytes'
+      | 'coverStorageKey'
+      | 'coverMimeType'
+      | 'coverSizeBytes'
+    > & {
+      logoUrl?: string | null;
+      coverUrl?: string | null;
+      openJobsCount?: number;
+    };
+  }
 
   async create(employerUserId: string, dto: CreateCompanyDto) {
     const employer = await this.db.client.employerProfile.findUnique({
@@ -58,6 +166,26 @@ export class CompaniesService {
           website: dto.website,
           location: dto.location,
           taxCode: dto.taxCode,
+          ...(dto.tagline !== undefined ? { tagline: dto.tagline } : {}),
+          ...(dto.address !== undefined ? { address: dto.address } : {}),
+          ...(dto.industry !== undefined ? { industry: dto.industry } : {}),
+          ...(dto.companySize !== undefined
+            ? { companySize: dto.companySize }
+            : {}),
+          ...(dto.foundedYear !== undefined
+            ? { foundedYear: dto.foundedYear }
+            : {}),
+          ...(dto.contactEmail !== undefined
+            ? { contactEmail: dto.contactEmail }
+            : {}),
+          ...(dto.contactPhone !== undefined
+            ? { contactPhone: dto.contactPhone }
+            : {}),
+          ...(dto.benefits !== undefined ? { benefits: dto.benefits } : {}),
+          ...(dto.techStack !== undefined ? { techStack: dto.techStack } : {}),
+          ...(dto.socialLinks !== undefined
+            ? { socialLinks: cleanSocialLinks(dto.socialLinks) }
+            : {}),
           verificationStatus: VerificationStatus.PENDING,
         },
       });
@@ -88,7 +216,7 @@ export class CompaniesService {
         },
       });
 
-      return company;
+      return this.sanitizeCompany(company);
     });
   }
 
@@ -109,7 +237,7 @@ export class CompaniesService {
         message: 'No company profile linked to this employer account',
       });
     }
-    return employer.company;
+    return this.sanitizeCompany(employer.company);
   }
 
   async updateMyCompany(employerUserId: string, dto: UpdateCompanyDto) {
@@ -152,11 +280,35 @@ export class CompaniesService {
         },
         data: {
           ...(dto.name !== undefined ? { name: dto.name } : {}),
+          ...(dto.tagline !== undefined ? { tagline: dto.tagline } : {}),
           ...(dto.description !== undefined
             ? { description: dto.description }
             : {}),
           ...(dto.website !== undefined ? { website: dto.website } : {}),
           ...(dto.location !== undefined ? { location: dto.location } : {}),
+          ...(dto.address !== undefined ? { address: dto.address } : {}),
+          ...(dto.industry !== undefined ? { industry: dto.industry } : {}),
+          ...(dto.companySize !== undefined
+            ? { companySize: dto.companySize }
+            : {}),
+          ...(dto.foundedYear !== undefined
+            ? { foundedYear: dto.foundedYear }
+            : {}),
+          ...(dto.contactEmail !== undefined
+            ? { contactEmail: dto.contactEmail }
+            : {}),
+          ...(dto.contactPhone !== undefined
+            ? { contactPhone: dto.contactPhone }
+            : {}),
+          ...(dto.benefits !== undefined
+            ? { benefits: dto.benefits ?? [] }
+            : {}),
+          ...(dto.techStack !== undefined
+            ? { techStack: dto.techStack ?? [] }
+            : {}),
+          ...(dto.socialLinks !== undefined
+            ? { socialLinks: cleanSocialLinks(dto.socialLinks) }
+            : {}),
           ...(dto.taxCode !== undefined ? { taxCode: dto.taxCode } : {}),
           verificationStatus: nextVerificationStatus,
           ...(nextVerificationStatus === VerificationStatus.PENDING
@@ -188,8 +340,177 @@ export class CompaniesService {
         },
       });
 
-      return updated;
+      return this.sanitizeCompany(updated);
     });
+  }
+
+  async uploadMedia(
+    employerUserId: string,
+    kind: CompanyMediaKind,
+    file: CompanyImageUpload | undefined,
+  ) {
+    if (!this.media) {
+      companyMediaUnavailable();
+    }
+
+    const employer = await this.db.client.employerProfile.findUnique({
+      where: { userId: employerUserId },
+      include: { company: true },
+    });
+    if (!employer?.company) {
+      throw new NotFoundException({
+        code: 'COMPANY_NOT_FOUND',
+        message: 'No company profile linked to this employer account',
+      });
+    }
+
+    const validated = validateCompanyImageUpload(file, kind);
+    const nextKey = randomUUID();
+    const previousKey =
+      kind === 'logo'
+        ? employer.company.logoStorageKey
+        : employer.company.coverStorageKey;
+
+    try {
+      await this.media.write(nextKey, validated.bytes);
+    } catch {
+      companyMediaUnavailable();
+    }
+
+    try {
+      const updated = await this.db.client.$transaction(async (tx) => {
+        const company = await tx.company.update({
+          where: { id: employer.company!.id },
+          data:
+            kind === 'logo'
+              ? {
+                  logoStorageKey: nextKey,
+                  logoMimeType: validated.mimeType,
+                  logoSizeBytes: validated.sizeBytes,
+                }
+              : {
+                  coverStorageKey: nextKey,
+                  coverMimeType: validated.mimeType,
+                  coverSizeBytes: validated.sizeBytes,
+                },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: employerUserId,
+            action: 'COMPANY_MEDIA_UPLOADED',
+            entity: 'Company',
+            entityId: company.id,
+            metadata: {
+              kind,
+              mimeType: validated.mimeType,
+              sizeBytes: validated.sizeBytes,
+            },
+          },
+        });
+
+        return company;
+      });
+
+      if (previousKey) {
+        await this.media.remove(previousKey).catch(() => {});
+      }
+
+      return this.sanitizeCompany(updated);
+    } catch (error) {
+      await this.media.remove(nextKey).catch(() => {});
+      throw error;
+    }
+  }
+
+  async deleteMedia(employerUserId: string, kind: CompanyMediaKind) {
+    const employer = await this.db.client.employerProfile.findUnique({
+      where: { userId: employerUserId },
+      include: { company: true },
+    });
+    if (!employer?.company) {
+      throw new NotFoundException({
+        code: 'COMPANY_NOT_FOUND',
+        message: 'No company profile linked to this employer account',
+      });
+    }
+
+    const previousKey =
+      kind === 'logo'
+        ? employer.company.logoStorageKey
+        : employer.company.coverStorageKey;
+
+    const updated = await this.db.client.$transaction(async (tx) => {
+      const company = await tx.company.update({
+        where: { id: employer.company!.id },
+        data:
+          kind === 'logo'
+            ? { logoStorageKey: null, logoMimeType: null, logoSizeBytes: null }
+            : {
+                coverStorageKey: null,
+                coverMimeType: null,
+                coverSizeBytes: null,
+              },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: employerUserId,
+          action: 'COMPANY_MEDIA_REMOVED',
+          entity: 'Company',
+          entityId: company.id,
+          metadata: { kind },
+        },
+      });
+
+      return company;
+    });
+
+    if (previousKey && this.media) {
+      await this.media.remove(previousKey).catch(() => {});
+    }
+
+    return this.sanitizeCompany(updated);
+  }
+
+  async getPublicMedia(companyId: string, kind: CompanyMediaKind) {
+    if (!this.media) {
+      companyMediaUnavailable();
+    }
+
+    const company = await this.db.client.company.findUnique({
+      where: { id: companyId },
+      select: {
+        id: true,
+        logoStorageKey: true,
+        logoMimeType: true,
+        logoSizeBytes: true,
+        coverStorageKey: true,
+        coverMimeType: true,
+        coverSizeBytes: true,
+      },
+    });
+
+    const storageKey =
+      kind === 'logo' ? company?.logoStorageKey : company?.coverStorageKey;
+    const mimeType =
+      kind === 'logo' ? company?.logoMimeType : company?.coverMimeType;
+    const sizeBytes =
+      kind === 'logo' ? company?.logoSizeBytes : company?.coverSizeBytes;
+
+    if (!company || !storageKey || !mimeType || !sizeBytes) {
+      throw new NotFoundException({
+        code: 'COMPANY_MEDIA_NOT_FOUND',
+        message: 'Company media not found',
+      });
+    }
+
+    try {
+      const bytes = await this.media.read(storageKey, sizeBytes);
+      return { bytes, mimeType };
+    } catch {
+      companyMediaUnavailable();
+    }
   }
 
   async getById(id: string) {
@@ -198,11 +519,51 @@ export class CompaniesService {
       select: {
         id: true,
         name: true,
+        tagline: true,
         description: true,
         website: true,
         location: true,
+        address: true,
+        industry: true,
+        companySize: true,
+        foundedYear: true,
+        contactEmail: true,
+        contactPhone: true,
+        benefits: true,
+        techStack: true,
+        socialLinks: true,
+        logoStorageKey: true,
+        coverStorageKey: true,
         verificationStatus: true,
+        verifiedAt: true,
         createdAt: true,
+        jobs: {
+          where: { status: JobStatus.PUBLISHED },
+          orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+          take: 20,
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            location: true,
+            workMode: true,
+            employmentType: true,
+            experienceLevel: true,
+            publishedAt: true,
+            category: { select: { id: true, name: true } },
+            skills: {
+              select: {
+                required: true,
+                skill: { select: { id: true, name: true } },
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            jobs: { where: { status: JobStatus.PUBLISHED } },
+          },
+        },
       },
     });
 
@@ -213,7 +574,7 @@ export class CompaniesService {
       });
     }
 
-    return company;
+    return this.sanitizeCompany(company);
   }
 
   async adminFindAll(query: QueryCompaniesDto) {

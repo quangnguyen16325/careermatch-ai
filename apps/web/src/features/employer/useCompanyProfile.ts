@@ -3,8 +3,10 @@ import type { CompanyProfile } from "./types";
 import {
   CompanyApiRequestError,
   createMyCompanyProfile,
+  deleteMyCompanyMedia,
   getMyCompanyProfile,
   updateMyCompanyProfile,
+  uploadMyCompanyMedia,
 } from "./companyApiClient";
 import {
   createCompanySaveGuard,
@@ -24,6 +26,7 @@ export function useCompanyProfile() {
   const [companyApiFailure, setCompanyApiFailure] =
     useState<CompanyApiFailure | null>(null);
   const [companySaving, setCompanySaving] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState<"logo" | "cover" | null>(null);
   const savingRef = useRef(createCompanySaveGuard());
 
   const loadCompany = useCallback(async () => {
@@ -76,6 +79,44 @@ export function useCompanyProfile() {
     }
   }
 
+  async function uploadMedia(kind: "logo" | "cover", file: File) {
+    setMediaBusy(kind);
+    setCompanyApiFailure(null);
+    try {
+      const updated = await uploadMyCompanyMedia(kind, file);
+      setCompany(updated);
+      return true;
+    } catch (error) {
+      const failure =
+        error instanceof CompanyApiRequestError
+          ? error.failure
+          : normalizeCompanyApiFailure(0, null);
+      setCompanyApiFailure(failure);
+      return false;
+    } finally {
+      setMediaBusy(null);
+    }
+  }
+
+  async function deleteMedia(kind: "logo" | "cover") {
+    setMediaBusy(kind);
+    setCompanyApiFailure(null);
+    try {
+      const updated = await deleteMyCompanyMedia(kind);
+      setCompany(updated);
+      return true;
+    } catch (error) {
+      const failure =
+        error instanceof CompanyApiRequestError
+          ? error.failure
+          : normalizeCompanyApiFailure(0, null);
+      setCompanyApiFailure(failure);
+      return false;
+    } finally {
+      setMediaBusy(null);
+    }
+  }
+
   return {
     company,
     sectionProps: {
@@ -84,8 +125,11 @@ export function useCompanyProfile() {
       error: companyLoadError,
       apiFailure: companyApiFailure,
       saving: companySaving,
+      mediaBusy,
       onRetry: () => void loadCompany(),
       onSave: saveCompany,
+      onUploadMedia: uploadMedia,
+      onDeleteMedia: deleteMedia,
     },
   };
 }
