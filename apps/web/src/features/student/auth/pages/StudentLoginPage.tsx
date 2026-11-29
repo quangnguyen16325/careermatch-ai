@@ -452,8 +452,10 @@ function getLoginErrorMessage(
     case "FORBIDDEN":
       return {
         message:
-          "Yêu cầu đăng nhập không được cho phép. Vui lòng kiểm tra cấu hình kết nối.",
-        type: "error",
+          error instanceof Error && error.message
+            ? `${error.message} Hãy đăng nhập tại /sign-in để tự động vào đúng không gian làm việc.`
+            : "Tài khoản này không thuộc không gian Sinh viên. Vui lòng đăng nhập tại trang /sign-in.",
+        type: "warning",
       };
 
     case "VALIDATION_ERROR":
@@ -595,9 +597,23 @@ export default function StudentLoginPage({
       }
 
       if (result.user.role !== "STUDENT") {
-        throw new Error(
-          "This account does not belong to Student workspace.",
-        );
+        const destination =
+          result.user.role === "EMPLOYER"
+            ? "/employer"
+            : result.user.role === "ADMIN"
+              ? "/admin"
+              : null;
+        if (destination && typeof window !== "undefined") {
+          setSuccess(true);
+          window.location.assign(destination);
+          return;
+        }
+        setServerError({
+          message:
+            "Tài khoản này không thuộc vai trò Sinh viên. Vui lòng đăng nhập tại trang /sign-in.",
+          type: "warning",
+        });
+        return;
       }
 
       if (result.user.status !== "ACTIVE") {

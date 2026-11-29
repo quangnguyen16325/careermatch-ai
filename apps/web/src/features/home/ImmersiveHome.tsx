@@ -1,5 +1,11 @@
 import { BrandLogo } from "../../components/brand/BrandLogo";
 import { PreferencesControls } from "../../components/ui/PreferencesControls";
+import { endWorkspaceSession } from "../auth/sessionLifecycle";
+import {
+  getStoredWorkspaceHint,
+  getWorkspaceSession,
+  type WorkspaceHintRole,
+} from "../auth/workspaceSession";
 import { useI18n } from "../../shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -12,7 +18,9 @@ import {
   FileCheck2,
   FileText,
   GraduationCap,
+  LayoutDashboard,
   Lock,
+  LogOut,
   Menu,
   ScanSearch,
   ShieldCheck,
@@ -37,8 +45,66 @@ export function ImmersiveHome() {
   const navRef = useRef<HTMLElement>(null);
   const [phase, setPhase] = useState<ProductPhase>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeRole, setActiveRole] = useState<WorkspaceHintRole | null>(() =>
+    getStoredWorkspaceHint(),
+  );
+  const [signingOut, setSigningOut] = useState(false);
 
   useProductMotion(root, setPhase);
+
+  useEffect(() => {
+    const hint = getStoredWorkspaceHint();
+    if (!hint) return;
+    let active = true;
+    void getWorkspaceSession().then((session) => {
+      if (!active) return;
+      if (
+        session.status === "authenticated" &&
+        (session.role === "STUDENT" ||
+          session.role === "EMPLOYER" ||
+          session.role === "ADMIN")
+      ) {
+        setActiveRole(session.role);
+      } else if (
+        session.status === "unauthenticated" ||
+        session.status === "forbidden"
+      ) {
+        setActiveRole(null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await endWorkspaceSession();
+      setActiveRole(null);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  const activeWorkspace =
+    activeRole === "STUDENT"
+      ? {
+          href: "/student",
+          label: tx("Student Studio", "Không gian Sinh viên"),
+        }
+      : activeRole === "EMPLOYER"
+        ? {
+            href: "/employer",
+            label: tx("Employer Hub", "Không gian Nhà tuyển dụng"),
+          }
+        : activeRole === "ADMIN"
+          ? {
+              href: "/admin",
+              label: tx("Admin Console", "Quản trị hệ thống"),
+            }
+          : null;
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -130,10 +196,17 @@ export function ImmersiveHome() {
                 </a>
               </li>
               <li className="product-nav-mobile-only">
-                <a href="/register" onClick={closeMenu}>
-                  {tx("Get started", "Bắt đầu ngay")}
-                  <ArrowRight aria-hidden="true" size={14} />
-                </a>
+                {activeWorkspace ? (
+                  <a href={activeWorkspace.href} onClick={closeMenu}>
+                    {activeWorkspace.label}
+                    <ArrowRight aria-hidden="true" size={14} />
+                  </a>
+                ) : (
+                  <a href="/register" onClick={closeMenu}>
+                    {tx("Get started", "Bắt đầu ngay")}
+                    <ArrowRight aria-hidden="true" size={14} />
+                  </a>
+                )}
               </li>
               <li className="product-nav-mobile-only pt-2">
                 <PreferencesControls compact />
@@ -142,13 +215,33 @@ export function ImmersiveHome() {
           </nav>
           <div className="product-header-actions">
             <PreferencesControls compact />
-            <a className="product-signin" href="/sign-in">
-              {t("auth.signIn")}
-              <ArrowUpRight aria-hidden="true" size={15} />
-            </a>
-            <a className="product-header-cta" href="/register">
-              {tx("Get started", "Bắt đầu")}
-            </a>
+            {activeWorkspace ? (
+              <>
+                <a className="product-header-cta" href={activeWorkspace.href}>
+                  <LayoutDashboard aria-hidden="true" size={15} />
+                  {activeWorkspace.label}
+                </a>
+                <button
+                  type="button"
+                  className="product-signin"
+                  disabled={signingOut}
+                  onClick={() => void handleSignOut()}
+                >
+                  <LogOut aria-hidden="true" size={15} />
+                  {signingOut ? tx("Signing out…", "Đang đăng xuất…") : t("common.signOut")}
+                </button>
+              </>
+            ) : (
+              <>
+                <a className="product-signin" href="/sign-in">
+                  {t("auth.signIn")}
+                  <ArrowUpRight aria-hidden="true" size={15} />
+                </a>
+                <a className="product-header-cta" href="/register">
+                  {tx("Get started", "Bắt đầu")}
+                </a>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -157,25 +250,27 @@ export function ImmersiveHome() {
           <div className="product-hero-copy">
             <p className="product-intro">CareerMatch AI</p>
             <h1 id="product-title">
-              Your next chapter.
+              {tx("Your next chapter.", "Chương mới sự nghiệp.")}
               <br />
-              Already in you.
+              {tx("Already in you.", "Bắt đầu từ chính bạn.")}
             </h1>
             <p className="product-hero-description">
-              Bring your experience into focus.
-              <br className="product-desktop-break" /> Find where your skills
-              could take you.
+              {tx("Bring your experience into focus.", "Làm nổi bật năng lực và kinh nghiệm của bạn.")}
+              <br className="product-desktop-break" />{" "}
+              {tx("Find where your skills could take you.", "Khám phá những vị trí phù hợp nhất với kỹ năng của bạn.")}
             </p>
             <div className="product-hero-actions">
               <a
                 className="product-button product-button--primary"
-                href="/sign-in?workspace=student"
+                href={activeWorkspace ? activeWorkspace.href : "/sign-in?workspace=student"}
               >
-                Build your profile
+                {activeWorkspace
+                  ? activeWorkspace.label
+                  : tx("Build your profile", "Tạo hồ sơ ngay")}
                 <ArrowRight aria-hidden="true" size={17} />
               </a>
               <a className="product-text-link" href="/jobs">
-                Browse jobs
+                {tx("Browse jobs", "Khám phá việc làm")}
                 <ArrowUpRight aria-hidden="true" size={17} />
               </a>
             </div>

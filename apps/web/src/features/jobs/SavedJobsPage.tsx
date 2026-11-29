@@ -110,57 +110,86 @@ export function SavedJobsPage() {
       )}
       {error && (
         <Card>
-          <p role="alert" className="font-medium text-rose-800">
+          <p role="alert" className="font-medium text-rose-700">
             {error}
           </p>
           <Button className="mt-4" variant="secondary" onClick={retry}>
-            Try again
+            {tx("Try again", "Thử lại")}
           </Button>
         </Card>
       )}
       {!busy && !error && result && !result.data.length && (
         <Card>
-          <h3 className="text-lg font-semibold text-[#17212c]">
-            No saved jobs yet
+          <h3 className="text-lg font-semibold text-[var(--cm-ink)]">
+            {tx("No saved jobs yet", "Chưa có việc làm nào được lưu")}
           </h3>
-          <p className="mt-2 text-sm text-[#5c6672]">
-            Save an opportunity to keep it here for later.
+          <p className="mt-2 text-sm text-[var(--cm-muted)]">
+            {tx(
+              "Save an opportunity to keep it here for later.",
+              "Lưu các vị trí bạn quan tâm để tiện theo dõi và ứng tuyển sau.",
+            )}
           </p>
           <a className="action-link mt-4" href="/student?section=jobs">
-            Find jobs <ArrowUpRight aria-hidden="true" size={15} />
+            {tx("Find jobs", "Tìm việc làm")} <ArrowUpRight aria-hidden="true" size={15} />
           </a>
         </Card>
       )}
       {!busy && !error && result && result.data.length > 0 && (
         <>
-          <p role="status" className="text-sm font-medium text-[#5c6672]">
-            {result.meta.total} saved {result.meta.total === 1 ? "job" : "jobs"}
+          <p role="status" className="text-sm font-semibold text-[var(--cm-muted)]">
+            {tx(
+              `${result.meta.total} saved ${result.meta.total === 1 ? "job" : "jobs"}`,
+              `${result.meta.total} việc làm đã lưu`,
+            )}
           </p>
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 lg:grid-cols-2">
             {result.data.map((job) => (
-              <Card key={job.id} as="article" className="flex min-w-0 flex-col">
-                <div className="flex items-center gap-2">
-                  <CompanyAvatar
-                    name={job.company.name}
-                    logoUrl={job.company.logoUrl}
-                    size="xs"
-                  />
-                  {job.company.id ? (
-                    <a
-                      href={companyProfileUrl(job.company.id, true)}
-                      className="truncate text-xs font-semibold text-[#007c5a] hover:underline"
-                    >
-                      {job.company.name}
-                    </a>
-                  ) : (
-                    <p className="truncate text-xs font-semibold text-[#007c5a]">
-                      {job.company.name}
-                    </p>
-                  )}
+              <Card key={job.id} as="article" interactive className="flex min-w-0 flex-col gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <CompanyAvatar
+                      name={job.company.name}
+                      logoUrl={job.company.logoUrl}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      {job.company.id ? (
+                        <a
+                          href={companyProfileUrl(job.company.id, true)}
+                          className="block truncate text-sm font-bold text-[var(--cm-accent)] hover:underline"
+                        >
+                          {job.company.name}
+                        </a>
+                      ) : (
+                        <p className="truncate text-sm font-bold text-[var(--cm-accent)]">
+                          {job.company.name}
+                        </p>
+                      )}
+                      <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[var(--cm-muted)]">
+                        <MapPin aria-hidden="true" size={13} className="shrink-0" />
+                        <span className="truncate">
+                          {job.location || tx("Location not specified", "Chưa rõ địa điểm")}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold tracking-wide ${
+                    job.workMode === "REMOTE"
+                      ? "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300"
+                      : job.workMode === "HYBRID"
+                        ? "border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-800/60 dark:bg-teal-950/50 dark:text-teal-300"
+                        : "border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-300"
+                  }`}>
+                    {job.workMode === "REMOTE"
+                      ? tx("REMOTE", "Từ xa")
+                      : job.workMode === "HYBRID"
+                        ? tx("HYBRID", "Linh hoạt")
+                        : tx("ONSITE", "Tại văn phòng")}
+                  </span>
                 </div>
-                <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#17212c]">
+                <h3 className="text-lg font-bold leading-snug tracking-tight text-[var(--cm-ink)]">
                   <a
-                    className="transition hover:text-[#007c5a]"
+                    className="transition hover:text-[var(--cm-accent)]"
                     href={jobSearchUrl(
                       true,
                       { ...EMPTY_JOB_SEARCH_FILTERS, page: 1 },
@@ -170,38 +199,37 @@ export function SavedJobsPage() {
                     {job.title}
                   </a>
                 </h3>
-                <p className="mt-2.5 flex items-center gap-1.5 text-sm text-[#5c6672]">
-                  <MapPin aria-hidden="true" size={14} />
-                  {job.location || "Location not specified"} · {job.workMode}
-                </p>
-                <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
-                  <a
-                    className="action-link"
-                    href={jobSearchUrl(
-                      true,
-                      { ...EMPTY_JOB_SEARCH_FILTERS, page: 1 },
-                      job.id,
-                    )}
-                  >
-                    View job <ArrowUpRight aria-hidden="true" size={15} />
-                  </a>
-                  <SavedJobButton
+                <div className="mt-auto space-y-3 border-t border-[var(--cm-border)] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <a
+                      className="action-link"
+                      href={jobSearchUrl(
+                        true,
+                        { ...EMPTY_JOB_SEARCH_FILTERS, page: 1 },
+                        job.id,
+                      )}
+                    >
+                      {tx("View job", "Xem chi tiết")} <ArrowUpRight aria-hidden="true" size={15} />
+                    </a>
+                    <SavedJobButton
+                      jobId={job.id}
+                      size="sm"
+                      onSavedChange={(isSaved) =>
+                        handleSavedChange(job.id, isSaved)
+                      }
+                    />
+                  </div>
+                  <StudentJobApplicationAction
                     jobId={job.id}
-                    onSavedChange={(isSaved) =>
-                      handleSavedChange(job.id, isSaved)
-                    }
+                    jobTitle={job.title}
                   />
                 </div>
-                <StudentJobApplicationAction
-                  jobId={job.id}
-                  jobTitle={job.title}
-                />
               </Card>
             ))}
           </div>
           {result.meta.totalPages > 1 && (
             <nav
-              aria-label="Saved job pages"
+              aria-label={tx("Saved job pages", "Phân trang việc làm đã lưu")}
               className="flex flex-wrap items-center gap-4 pt-2"
             >
               <Button
@@ -209,17 +237,20 @@ export function SavedJobsPage() {
                 disabled={busy || page <= 1}
                 onClick={() => goToPage(page - 1)}
               >
-                Previous
+                {tx("Previous", "Trang trước")}
               </Button>
-              <span className="text-sm font-medium text-[#5c6672]">
-                Page {result.meta.page} of {result.meta.totalPages}
+              <span className="text-sm font-medium text-[var(--cm-muted)]">
+                {tx(
+                  `Page ${result.meta.page} of ${result.meta.totalPages}`,
+                  `Trang ${result.meta.page} / ${result.meta.totalPages}`,
+                )}
               </span>
               <Button
                 variant="secondary"
                 disabled={busy || page >= result.meta.totalPages}
                 onClick={() => goToPage(page + 1)}
               >
-                Next
+                {tx("Next", "Trang sau")}
               </Button>
             </nav>
           )}

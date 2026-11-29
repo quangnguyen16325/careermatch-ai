@@ -311,14 +311,14 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
       )}
 
       {busy && (
-        <p role="status" className="text-sm font-medium text-[#5c6672]">
-          Loading jobs…
+        <p role="status" className="text-sm font-medium text-[var(--cm-muted)]">
+          {tx("Loading jobs…", "Đang tải danh sách việc làm…")}
         </p>
       )}
 
       {error && (
         <Card>
-          <p role="alert" className="font-medium text-rose-800">
+          <p role="alert" className="font-medium text-rose-700">
             {error}
           </p>
           <Button
@@ -326,7 +326,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
             variant="secondary"
             onClick={retryJobs}
           >
-            Try again
+            {tx("Try again", "Thử lại")}
           </Button>
         </Card>
       )}
@@ -342,7 +342,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                     e.preventDefault();
                     openCompany(detail.company.id!);
                   }}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#cde5da] bg-[#edf7f2] py-1 pl-1.5 pr-3 text-xs font-semibold text-[#006b4e] transition hover:border-[#007c5a] hover:bg-[#dff2e9]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--cm-border)] bg-[var(--cm-accent-soft)] py-1 pl-1.5 pr-3 text-xs font-semibold text-[var(--cm-accent)] transition hover:border-[var(--cm-accent)]"
                 >
                   <CompanyAvatar
                     name={detail.company.name}
@@ -352,36 +352,40 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                   <span>{detail.company.name}</span>
                 </a>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#cde5da] bg-[#edf7f2] px-3 py-1 text-xs font-semibold text-[#006b4e]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cm-border)] bg-[var(--cm-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--cm-accent)]">
                   <Briefcase aria-hidden="true" size={13} />
                   {detail.company.name}
                 </span>
               )}
               <CompanyVerifiedBadge status={detail.company.verificationStatus} compact />
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-                {detail.workMode}
+              <span className="rounded-full border border-[var(--cm-border)] bg-[var(--cm-surface-subtle)] px-3 py-1 text-xs font-medium text-[var(--cm-muted)]">
+                {detail.workMode === "REMOTE"
+                  ? tx("REMOTE", "Từ xa")
+                  : detail.workMode === "HYBRID"
+                    ? tx("HYBRID", "Linh hoạt")
+                    : tx("ONSITE", "Tại văn phòng")}
               </span>
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+              <span className="rounded-full border border-[var(--cm-border)] bg-[var(--cm-surface-subtle)] px-3 py-1 text-xs font-medium text-[var(--cm-muted)]">
                 {detail.employmentType}
               </span>
             </div>
-            <h3 className="mt-4 text-3xl font-bold tracking-tight text-[#17212c]">
+            <h3 className="mt-4 text-3xl font-bold tracking-tight text-[var(--cm-ink)]">
               {detail.title}
             </h3>
-            <p className="mt-3 flex items-center gap-2 text-sm text-[#5c6672]">
-              <MapPin aria-hidden="true" size={16} className="text-[#007c5a]" />
-              {detail.location || "Location not specified"} · {detail.workMode} ·{" "}
+            <p className="mt-3 flex items-center gap-2 text-sm text-[var(--cm-muted)]">
+              <MapPin aria-hidden="true" size={16} className="text-[var(--cm-accent)]" />
+              {detail.location || tx("Location not specified", "Chưa cập nhật địa điểm")} · {detail.workMode} ·{" "}
               {detail.employmentType}
             </p>
-            <div className="my-7 h-px bg-slate-200/80" />
-            <h4 className="text-base font-semibold text-[#17212c]">
-              About the role
+            <div className="my-7 h-px bg-[var(--cm-border)]" />
+            <h4 className="text-base font-semibold text-[var(--cm-ink)]">
+              {tx("About the role", "Mô tả công việc")}
             </h4>
-            <p className="mt-3 whitespace-pre-wrap break-words leading-7 text-slate-700">
+            <p className="mt-3 whitespace-pre-wrap break-words leading-7 text-[var(--cm-ink-secondary)]">
               {detail.description}
             </p>
-            <h4 className="mt-8 text-base font-semibold text-[#17212c]">
-              Skills
+            <h4 className="mt-8 text-base font-semibold text-[var(--cm-ink)]">
+              {tx("Skills", "Kỹ năng yêu cầu")}
             </h4>
             <ul className="mt-3 flex flex-wrap gap-2">
               {detail.skills.map(({ skill, required }) => (
@@ -389,22 +393,22 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                   key={skill.id}
                   className={`rounded-full border px-3.5 py-1.5 text-sm font-medium ${
                     required
-                      ? "border-[#bfe0d0] bg-[#eaf6f0] text-[#175740]"
-                      : "border-slate-200 bg-slate-50 text-slate-700"
+                      ? "border-emerald-300/70 bg-[var(--cm-accent-soft)] text-[var(--cm-accent)]"
+                      : "border-[var(--cm-border)] bg-[var(--cm-surface-subtle)] text-[var(--cm-ink-secondary)]"
                   }`}
                 >
                   {skill.name}
-                  {required ? " · Required" : ""}
+                  {required ? tx(" · Required", " · Bắt buộc") : ""}
                 </li>
               ))}
             </ul>
             <a href="/student?section=profile" className="action-link mt-8">
-              Review my career profile
+              {tx("Review my career profile", "Xem lại hồ sơ năng lực của tôi")}
               <ArrowUpRight aria-hidden="true" size={15} />
             </a>
             {student && (
-              <div className="mt-5 space-y-3">
-                <SavedJobButton key={detail.id} jobId={detail.id} />
+              <div className="mt-5 space-y-3 border-t border-[var(--cm-border)] pt-5">
+                <SavedJobButton key={detail.id} jobId={detail.id} size="md" />
                 <StudentJobApplicationAction
                   jobId={detail.id}
                   jobTitle={detail.title}
@@ -414,7 +418,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
           </Card>
 
           {/* Company Spotlight Card */}
-          <Card padding="lg" className="border-emerald-100/90 bg-gradient-to-br from-white to-emerald-50/35">
+          <Card padding="lg" className="border-emerald-200/60 bg-[var(--cm-surface)]">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 items-start gap-3.5">
                 <CompanyAvatar
@@ -424,32 +428,32 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                 />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-lg font-bold tracking-tight text-slate-950">
+                    <h4 className="text-lg font-bold tracking-tight text-[var(--cm-ink)]">
                       {detail.company.name}
                     </h4>
                     <CompanyVerifiedBadge status={detail.company.verificationStatus} compact />
                   </div>
                   {detail.company.tagline && (
-                    <p className="mt-0.5 text-sm font-medium text-slate-600">
+                    <p className="mt-0.5 text-sm font-medium text-[var(--cm-muted)]">
                       {detail.company.tagline}
                     </p>
                   )}
-                  <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs font-medium text-[var(--cm-muted)]">
                     {detail.company.industry && (
                       <span className="inline-flex items-center gap-1">
-                        <Buildings aria-hidden="true" size={14} weight="duotone" className="text-emerald-600" />
+                        <Buildings aria-hidden="true" size={14} weight="duotone" className="text-[var(--cm-accent)]" />
                         {detail.company.industry}
                       </span>
                     )}
                     {detail.company.companySize && (
                       <span className="inline-flex items-center gap-1">
-                        <Users aria-hidden="true" size={13} className="text-emerald-700" />
-                        {detail.company.companySize} employees
+                        <Users aria-hidden="true" size={13} className="text-[var(--cm-accent)]" />
+                        {detail.company.companySize} {tx("employees", "nhân sự")}
                       </span>
                     )}
                     {detail.company.location && (
                       <span className="inline-flex items-center gap-1">
-                        <MapPin aria-hidden="true" size={13} className="text-emerald-700" />
+                        <MapPin aria-hidden="true" size={13} className="text-[var(--cm-accent)]" />
                         {detail.company.location}
                       </span>
                     )}
@@ -463,15 +467,15 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                     e.preventDefault();
                     openCompany(detail.company.id!);
                   }}
-                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border border-emerald-200 bg-white px-4 text-sm font-semibold text-emerald-800 shadow-2xs transition hover:border-emerald-400 hover:bg-emerald-50"
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border border-[var(--cm-border-strong)] bg-[var(--cm-surface-subtle)] px-4 text-sm font-semibold text-[var(--cm-accent)] transition hover:border-[var(--cm-accent)]"
                 >
-                  View company profile
+                  {tx("View company profile", "Xem hồ sơ công ty")}
                   <ArrowUpRight aria-hidden="true" size={15} />
                 </a>
               )}
             </div>
             {detail.company.description && (
-              <p className="mt-4 line-clamp-3 text-sm leading-6 text-slate-600">
+              <p className="mt-4 line-clamp-3 text-sm leading-6 text-[var(--cm-muted)]">
                 {detail.company.description}
               </p>
             )}
@@ -481,98 +485,138 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
 
       {!busy && !error && !jobId && result && (
         <>
-          <p role="status" className="text-sm font-medium text-[#5c6672]">
-            {result.meta.total} published{" "}
-            {result.meta.total === 1 ? "job" : "jobs"}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="status" className="text-sm font-semibold text-[var(--cm-muted)]">
+              {tx(
+                `${result.meta.total} published ${result.meta.total === 1 ? "job" : "jobs"}`,
+                `${result.meta.total} việc làm đang tuyển`,
+              )}
+            </p>
+          </div>
           {!result.data.length ? (
             <Card>
-              <h3 className="text-lg font-semibold text-[#17212c]">
-                No jobs match these filters
+              <h3 className="text-lg font-semibold text-[var(--cm-ink)]">
+                {tx("No jobs match these filters", "Không tìm thấy việc làm phù hợp")}
               </h3>
-              <p className="mt-2 text-sm text-[#5c6672]">
-                Try a broader keyword or another location.
+              <p className="mt-2 text-sm text-[var(--cm-muted)]">
+                {tx(
+                  "Try a broader keyword or another location.",
+                  "Hãy thử từ khóa rộng hơn hoặc chọn địa điểm khác.",
+                )}
               </p>
-              <Button className="mt-4" variant="secondary" onClick={() => applyFilters(EMPTY_JOB_SEARCH_FILTERS)}>Clear filters</Button>
+              <Button className="mt-4" variant="secondary" onClick={() => applyFilters(EMPTY_JOB_SEARCH_FILTERS)}>
+                {tx("Clear filters", "Xóa bộ lọc")}
+              </Button>
             </Card>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className={student ? "grid gap-5 lg:grid-cols-2" : "grid gap-5 md:grid-cols-2 xl:grid-cols-3"}>
               {result.data.map((job) => (
                 <Card
                   key={job.id}
                   as="article"
                   interactive
-                  className="flex min-w-0 flex-col"
+                  className="flex min-w-0 flex-col gap-4"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <CompanyAvatar
                         name={job.company.name}
                         logoUrl={job.company.logoUrl}
-                        size="xs"
+                        size="sm"
                       />
-                      {job.company.id ? (
-                        <a
-                          href={companyProfileUrl(job.company.id, student)}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            openCompany(job.company.id!);
-                          }}
-                          className="truncate text-xs font-bold text-emerald-700 hover:underline"
-                        >
-                          {job.company.name}
-                        </a>
-                      ) : (
-                        <p className="truncate text-xs font-bold text-emerald-700">
-                          {job.company.name}
+                      <div className="min-w-0">
+                        {job.company.id ? (
+                          <a
+                            href={companyProfileUrl(job.company.id, student)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              openCompany(job.company.id!);
+                            }}
+                            className="block truncate text-sm font-bold text-[var(--cm-accent)] hover:underline"
+                          >
+                            {job.company.name}
+                          </a>
+                        ) : (
+                          <p className="truncate text-sm font-bold text-[var(--cm-accent)]">
+                            {job.company.name}
+                          </p>
+                        )}
+                        <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[var(--cm-muted)]">
+                          <MapPin aria-hidden="true" size={13} className="shrink-0" />
+                          <span className="truncate">
+                            {job.location || tx("Location not specified", "Chưa rõ địa điểm")}
+                          </span>
                         </p>
-                      )}
+                      </div>
                     </div>
-                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                    <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold tracking-wide ${
                       job.workMode === "REMOTE"
-                        ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                        ? "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300"
                         : job.workMode === "HYBRID"
-                          ? "border-teal-200 bg-teal-50 text-teal-800"
-                          : "border-sky-200 bg-sky-50 text-sky-800"
+                          ? "border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-800/60 dark:bg-teal-950/50 dark:text-teal-300"
+                          : "border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-300"
                     }`}>
-                      {job.workMode}
+                      {job.workMode === "REMOTE"
+                        ? tx("REMOTE", "Từ xa")
+                        : job.workMode === "HYBRID"
+                          ? tx("HYBRID", "Linh hoạt")
+                          : tx("ONSITE", "Tại văn phòng")}
                     </span>
                   </div>
-                  {job.category?.name && <span className="mt-3 self-start rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{job.category.name}</span>}
-                  <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#17212c]">
-                    <a className="transition hover:text-[#007c5a]" href={listHref(job)}>
-                      {job.title}
-                    </a>
-                  </h3>
-                  <p className="mt-2.5 flex items-center gap-1.5 text-sm text-[#5c6672]">
-                    <MapPin aria-hidden="true" size={14} />
-                    {job.location || "Location not specified"} · {job.workMode}
-                  </p>
-                  <p className="mt-4 line-clamp-3 break-words text-sm leading-6 text-[#5c6672]">
-                    {job.description}
-                  </p>
-                  <a className="action-link mt-auto self-start pt-2" style={{ marginTop: "22px" }} href={listHref(job)}>
-                    View job
-                    <ArrowUpRight aria-hidden="true" size={15} />
-                  </a>
-                  {student && (
-                    <div className="mt-4 space-y-3">
-                      <SavedJobButton jobId={job.id} />
+
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {job.category?.name && (
+                        <span className="inline-flex items-center rounded-full border border-[var(--cm-border)] bg-[var(--cm-surface-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--cm-ink-secondary)]">
+                          {job.category.name}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-lg font-bold leading-snug tracking-tight text-[var(--cm-ink)]">
+                      <a className="transition hover:text-[var(--cm-accent)]" href={listHref(job)}>
+                        {job.title}
+                      </a>
+                    </h3>
+                    <p className="line-clamp-2 break-words text-sm leading-6 text-[var(--cm-muted)]">
+                      {job.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-auto space-y-3 border-t border-[var(--cm-border)] pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <a className="action-link" href={listHref(job)}>
+                        {tx("View job", "Xem chi tiết")}
+                        <ArrowUpRight aria-hidden="true" size={15} />
+                      </a>
+                      {student && <SavedJobButton jobId={job.id} size="sm" />}
+                    </div>
+                    {student && (
                       <StudentJobApplicationAction
                         jobId={job.id}
                         jobTitle={job.title}
                       />
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </Card>
               ))}
             </div>
           )}
-          {result.meta.totalPages > 0 && <nav aria-label="Job pages" className="flex flex-wrap items-center gap-4 pt-2">
-            <Button variant="secondary" disabled={busy || result.meta.page <= 1} onClick={() => goToPage(result.meta.page - 1)}>Previous</Button>
-            <span className="text-sm font-medium text-[#5c6672]">Page {result.meta.page} of {result.meta.totalPages}</span>
-            <Button variant="secondary" disabled={busy || result.meta.page >= result.meta.totalPages} onClick={() => goToPage(result.meta.page + 1)}>Next</Button>
-          </nav>}
+          {result.meta.totalPages > 0 && (
+            <nav aria-label={tx("Job pages", "Phân trang việc làm")} className="flex flex-wrap items-center gap-4 pt-2">
+              <Button variant="secondary" disabled={busy || result.meta.page <= 1} onClick={() => goToPage(result.meta.page - 1)}>
+                {tx("Previous", "Trang trước")}
+              </Button>
+              <span className="text-sm font-medium text-[var(--cm-muted)]">
+                {tx(
+                  `Page ${result.meta.page} of ${result.meta.totalPages}`,
+                  `Trang ${result.meta.page} / ${result.meta.totalPages}`,
+                )}
+              </span>
+              <Button variant="secondary" disabled={busy || result.meta.page >= result.meta.totalPages} onClick={() => goToPage(result.meta.page + 1)}>
+                {tx("Next", "Trang sau")}
+              </Button>
+            </nav>
+          )}
         </>
       )}
     </div>

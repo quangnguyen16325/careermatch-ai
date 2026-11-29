@@ -1,10 +1,11 @@
 import { CalendarClock, Cpu, FileCode2, Network } from "lucide-react";
+import { useI18n } from "../../../../shared/i18n";
 import type { CvAnalysis } from "../../api/analysisApi";
 
-function formatDate(value: string | null) {
-  if (!value) return "Not recorded";
+function formatDate(value: string | null, fallback: string) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not recorded";
+  if (Number.isNaN(date.getTime())) return fallback;
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -16,11 +17,19 @@ type AnalysisMetadataProps = {
 };
 
 export function AnalysisMetadata({ analysis }: AnalysisMetadataProps) {
+  const { tx } = useI18n();
+  const notRecorded = tx("Not recorded", "Chưa ghi nhận");
   const details = [
-    { label: "Provider", value: analysis.provider, icon: Network },
-    { label: "Model", value: analysis.modelVersion ?? analysis.model, icon: Cpu },
-    { label: "Prompt version", value: analysis.promptVersion, icon: FileCode2 },
-    { label: analysis.startedAt ? "Started" : "Requested", value: analysis.startedAt ? formatDate(analysis.startedAt) : formatDate(analysis.createdAt), icon: CalendarClock },
+    { label: tx("Provider", "Nhà cung cấp AI"), value: analysis.provider, icon: Network },
+    { label: tx("Model", "Mô hình"), value: analysis.modelVersion ?? analysis.model, icon: Cpu },
+    { label: tx("Prompt version", "Phiên bản prompt"), value: analysis.promptVersion, icon: FileCode2 },
+    {
+      label: analysis.startedAt ? tx("Started", "Bắt đầu") : tx("Requested", "Thời điểm yêu cầu"),
+      value: analysis.startedAt
+        ? formatDate(analysis.startedAt, notRecorded)
+        : formatDate(analysis.createdAt, notRecorded),
+      icon: CalendarClock,
+    },
   ].filter((detail) => detail.value);
 
   return (
@@ -33,14 +42,14 @@ export function AnalysisMetadata({ analysis }: AnalysisMetadataProps) {
       ))}
       {analysis.parserVersion && (
         <div className="cm-analysis-metadata__item cm-analysis-metadata__item--parser">
-          <dt><FileCode2 size={14} aria-hidden="true" />Parser</dt>
+          <dt><FileCode2 size={14} aria-hidden="true" />{tx("Parser", "Trình đọc tệp")}</dt>
           <dd title={analysis.parserVersion}>{analysis.parserVersion}</dd>
         </div>
       )}
       {analysis.completedAt && (
         <div className="cm-analysis-metadata__item cm-analysis-metadata__item--completed">
-          <dt><CalendarClock size={14} aria-hidden="true" />Completed</dt>
-          <dd>{formatDate(analysis.completedAt)}</dd>
+          <dt><CalendarClock size={14} aria-hidden="true" />{tx("Completed", "Hoàn tất")}</dt>
+          <dd>{formatDate(analysis.completedAt, notRecorded)}</dd>
         </div>
       )}
     </dl>

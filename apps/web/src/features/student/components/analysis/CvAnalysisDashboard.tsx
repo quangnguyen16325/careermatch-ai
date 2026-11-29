@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import {
   AlertTriangle,
   ArrowRight,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
+import { useI18n } from "../../../../shared/i18n";
 import type { CvAnalysis, CvReviewResult } from "../../api/analysisApi";
 import { AnalysisMetadata } from "./AnalysisMetadata";
 import { AnalysisProgressSteps } from "./AnalysisProgressSteps";
@@ -45,20 +47,25 @@ type CvAnalysisDashboardProps = {
 };
 
 const resultSections = [
-  { key: "experience", title: "Experience", description: "Roles and responsibilities mentioned in the CV.", icon: BriefcaseBusiness },
-  { key: "education", title: "Education", description: "Education details returned by the analysis.", icon: BookOpenCheck },
-  { key: "projects", title: "Projects", description: "Projects identified in the document.", icon: FolderKanban },
-  { key: "certificates", title: "Certificates", description: "Certifications and credentials identified.", icon: BadgeCheck },
+  { key: "experience", titleEn: "Experience", titleVi: "Kinh nghiệm làm việc", descEn: "Roles and responsibilities mentioned in the CV.", descVi: "Các vị trí và trách nhiệm được nêu trong CV.", icon: BriefcaseBusiness },
+  { key: "education", titleEn: "Education", titleVi: "Học vấn", descEn: "Education details returned by the analysis.", descVi: "Thông tin học vấn được trích xuất từ CV.", icon: BookOpenCheck },
+  { key: "projects", titleEn: "Projects", titleVi: "Dự án tiêu biểu", descEn: "Projects identified in the document.", descVi: "Các dự án được nhận diện trong tài liệu.", icon: FolderKanban },
+  { key: "certificates", titleEn: "Certificates", titleVi: "Chứng chỉ", descEn: "Certifications and credentials identified.", descVi: "Chứng chỉ và bằng cấp được trích xuất.", icon: BadgeCheck },
 ] as const;
 
 function AnalysisSkeleton() {
+  const ui = useUiCopy();
+  const { tx } = useI18n();
   return (
     <Card as="section" padding="lg" className="cm-analysis-dashboard cm-analysis-dashboard--loading" aria-labelledby="cv-analysis-title" aria-busy="true">
       <div className="cm-analysis-dashboard__heading">
         <span className="cm-analysis-dashboard__glyph"><Sparkles size={20} aria-hidden="true" /></span>
-        <div><p className="cm-analysis-overline">Career document intelligence</p><h2 id="cv-analysis-title">CV analysis</h2></div>
+        <div>
+          <p className="cm-analysis-overline">{tx("Career document intelligence", "Phân tích hồ sơ bằng AI")}</p>
+          <h2 id="cv-analysis-title">{tx("CV analysis", "Phân tích CV")}</h2>
+        </div>
       </div>
-      <div className="cm-analysis-skeleton" role="status" aria-label="Loading analysis result">
+      <div className="cm-analysis-skeleton" role="status" aria-label={ui("Loading analysis result")}>
         <span className="cm-analysis-skeleton__line cm-analysis-skeleton__line--long" />
         <span className="cm-analysis-skeleton__line cm-analysis-skeleton__line--short" />
         <span className="cm-analysis-skeleton__stage" />
@@ -70,16 +77,18 @@ function AnalysisSkeleton() {
 }
 
 function AnalysisLoadError({ error, onRefresh }: { error: string; onRefresh: () => void }) {
+  const ui = useUiCopy();
+  const { tx } = useI18n();
   return (
     <Card as="section" padding="lg" className="cm-analysis-dashboard cm-analysis-dashboard--error" aria-labelledby="cv-analysis-title">
       <div className="cm-analysis-load-error" role="alert">
         <span className="cm-analysis-load-error__icon"><AlertTriangle size={20} aria-hidden="true" /></span>
         <div className="cm-analysis-load-error__content">
-          <p className="cm-analysis-overline">Status check needs attention</p>
-          <h2 id="cv-analysis-title">We could not load this analysis</h2>
-          <p>{error}</p>
-          <p className="cm-analysis-load-error__hint">Check your connection or sign-in, then refresh. This only checks the existing request.</p>
-          <Button variant="secondary" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true" /> Refresh analysis status</Button>
+          <p className="cm-analysis-overline">{tx("Status check needs attention", "Cần kiểm tra trạng thái")}</p>
+          <h2 id="cv-analysis-title">{tx("We could not load this analysis", "Không thể tải kết quả phân tích")}</h2>
+          <p>{ui(error)}</p>
+          <p className="cm-analysis-load-error__hint">{tx("Check your connection or sign-in, then refresh. This only checks the existing request.", "Kiểm tra kết nối hoặc phiên đăng nhập rồi nhấn làm mới.")}</p>
+          <Button variant="secondary" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true" /> {tx("Refresh analysis status", "Làm mới trạng thái")}</Button>
         </div>
       </div>
     </Card>
@@ -99,6 +108,8 @@ function AiCvReviewCard({
   onRequestReview?: () => void;
   onExploreMatches?: () => void;
 }) {
+  const ui = useUiCopy();
+  const { tx } = useI18n();
   return (
     <section
       aria-labelledby="ai-cv-review-title"
@@ -110,12 +121,15 @@ function AiCvReviewCard({
             <Lightbulb size={19} aria-hidden="true" />
           </span>
           <div>
-            <p className="cm-analysis-overline">AI Career Coach</p>
+            <p className="cm-analysis-overline">{tx("AI Career Coach", "Trợ lý nghề nghiệp AI")}</p>
             <h3 id="ai-cv-review-title" className="text-lg font-bold text-[#17212c]">
-              AI CV Quality Review &amp; Role Suggestions
+              {tx("AI CV Quality Review & Role Suggestions", "Đánh giá chất lượng CV & Gợi ý vị trí")}
             </h3>
             <p className="mt-1 text-sm text-[#5c6672]">
-              Get an objective readiness score, concrete improvement tips, and recommended roles based on your extracted CV.
+              {tx(
+                "Get an objective readiness score, concrete improvement tips, and recommended roles based on your extracted CV.",
+                "Nhận điểm sẵn sàng khách quan, gợi ý cải thiện cụ thể và các vị trí phù hợp từ nội dung CV của bạn.",
+              )}
             </p>
           </div>
         </div>
@@ -129,12 +143,14 @@ function AiCvReviewCard({
             {loading ? (
               <>
                 <LoaderCircle size={15} className="cm-analysis-spin" aria-hidden="true" />
-                Reviewing CV…
+                {tx("Reviewing CV…", "Đang đánh giá CV…")}
               </>
             ) : (
               <>
                 <Sparkles size={15} aria-hidden="true" />
-                {review ? "Refresh AI review" : "Generate AI CV review"}
+                {review
+                  ? tx("Refresh AI review", "Đánh giá lại")
+                  : tx("Generate AI CV review", "Nhận đánh giá CV từ AI")}
               </>
             )}
           </Button>
@@ -143,7 +159,7 @@ function AiCvReviewCard({
 
       {error && (
         <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
+          {ui(error)}
         </p>
       )}
 
@@ -152,20 +168,20 @@ function AiCvReviewCard({
           <div className="flex flex-col gap-4 rounded-xl border border-[#d6e9df] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#007c5a]">
-                Overall CV impression
+                {tx("Overall CV impression", "Nhận xét tổng quan")}
               </p>
               <p className="mt-1.5 text-sm leading-6 text-[#17212c]">{review.summary}</p>
             </div>
             <div className="flex shrink-0 flex-col items-center justify-center rounded-xl bg-[#eef7f3] px-5 py-3 text-center">
               <span className="text-3xl font-bold text-[#06573f]">{review.readinessScore}</span>
-              <span className="text-xs font-semibold text-[#315d4d]">/ 100 readiness</span>
+              <span className="text-xs font-semibold text-[#315d4d]">{tx("/ 100 readiness", "/ 100 độ sẵn sàng")}</span>
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-[#dce6ee] bg-white p-4">
               <h4 className="flex items-center gap-2 text-sm font-bold text-[#06573f]">
-                <CheckCircle2 size={16} aria-hidden="true" /> Key strengths
+                <CheckCircle2 size={16} aria-hidden="true" /> {tx("Key strengths", "Điểm mạnh nổi bật")}
               </h4>
               <ul className="mt-3 space-y-2 text-sm leading-6 text-[#334155]">
                 {review.strengths.map((item, idx) => (
@@ -179,7 +195,7 @@ function AiCvReviewCard({
 
             <div className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-4">
               <h4 className="flex items-center gap-2 text-sm font-bold text-amber-900">
-                <Lightbulb size={16} aria-hidden="true" /> Actionable improvements
+                <Lightbulb size={16} aria-hidden="true" /> {tx("Actionable improvements", "Gợi ý cải thiện")}
               </h4>
               <ul className="mt-3 space-y-2 text-sm leading-6 text-[#334155]">
                 {review.improvements.map((item, idx) => (
@@ -196,7 +212,7 @@ function AiCvReviewCard({
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce6ee] bg-white px-4 py-3.5">
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5c6672]">
-                  <Compass size={13} aria-hidden="true" /> Recommended target roles
+                  <Compass size={13} aria-hidden="true" /> {tx("Recommended target roles", "Vị trí gợi ý phù hợp")}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {review.recommendedRoles.map((role) => (
@@ -211,14 +227,17 @@ function AiCvReviewCard({
               </div>
               {onExploreMatches && (
                 <Button size="sm" variant="secondary" onClick={onExploreMatches}>
-                  See AI job matches <ArrowRight size={14} aria-hidden="true" />
+                  {tx("See AI job matches", "Xem việc làm phù hợp AI")} <ArrowRight size={14} aria-hidden="true" />
                 </Button>
               )}
             </div>
           )}
 
           <p className="text-xs text-[#64748b]">
-            Advisory AI review generated by {review.provider} ({review.model}) — reference guidance only.
+            {tx(
+              `Advisory AI review generated by ${review.provider} (${review.model}) — reference guidance only.`,
+              `Đánh giá AI tham khảo bởi ${review.provider} (${review.model}) — chỉ mang tính chất tư vấn.`,
+            )}
           </p>
         </div>
       )}
@@ -257,12 +276,17 @@ function AnalysisResults({
   onRequestReview?: () => void;
   onExploreMatches?: () => void;
 }) {
+  const ui = useUiCopy();
+  const { tx } = useI18n();
   const result = analysis.result;
   if (!result) {
     return (
       <div className="cm-analysis-empty cm-analysis-empty--result" role="status">
         <span><FileSearch size={21} aria-hidden="true" /></span>
-        <div><h3>No structured result was returned</h3><p>The service completed the request without a result payload. Your saved profile was not changed.</p></div>
+        <div>
+          <h3>{tx("No structured result was returned", "Không có dữ liệu cấu trúc trả về")}</h3>
+          <p>{tx("The service completed the request without a result payload. Your saved profile was not changed.", "Dịch vụ đã hoàn tất nhưng không trả về dữ liệu trích xuất. Hồ sơ của bạn không bị thay đổi.")}</p>
+        </div>
       </div>
     );
   }
@@ -292,16 +316,19 @@ function AnalysisResults({
       {hasSections || result.careerGoal ? (
         <div className="cm-analysis-facts">
           <div className="cm-analysis-subheading">
-            <div><p className="cm-analysis-overline">Other document evidence</p><h3>What the analysis found</h3></div>
-            <span><ArrowUpRight size={15} aria-hidden="true" /> Suggestions</span>
+            <div>
+              <p className="cm-analysis-overline">{tx("Other document evidence", "Thông tin khác từ tài liệu")}</p>
+              <h3>{tx("What the analysis found", "Nội dung AI trích xuất được")}</h3>
+            </div>
+            <span><ArrowUpRight size={15} aria-hidden="true" /> {tx("Suggestions", "Gợi ý")}</span>
           </div>
           <div className="cm-analysis-facts__grid">
-            {resultSections.map(({ key, title, description, icon: Icon }) => {
+            {resultSections.map(({ key, titleEn, titleVi, descEn, descVi, icon: Icon }) => {
               const entries = result[key];
               if (!entries.length) return null;
               return (
                 <section className="cm-analysis-fact-card" key={key} aria-labelledby={`analysis-${key}-title`}>
-                  <header><span><Icon size={16} aria-hidden="true" /></span><div><h4 id={`analysis-${key}-title`}>{title}</h4><p>{description}</p></div><b>{entries.length}</b></header>
+                  <header><span><Icon size={16} aria-hidden="true" /></span><div><h4 id={`analysis-${key}-title`}>{tx(titleEn, titleVi)}</h4><p>{tx(descEn, descVi)}</p></div><b>{entries.length}</b></header>
                   <ul>{entries.map((entry, index) => <li key={`${key}-${index}`}>{entry}</li>)}</ul>
                 </section>
               );
@@ -310,8 +337,8 @@ function AnalysisResults({
               <section className="cm-analysis-career-goal" aria-labelledby="analysis-career-goal-title">
                 <span><Sparkles size={16} aria-hidden="true" /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="cm-analysis-overline">Career direction</p>
-                  <h4 id="analysis-career-goal-title">Career goal mentioned</h4>
+                  <p className="cm-analysis-overline">{tx("Career direction", "Định hướng nghề nghiệp")}</p>
+                  <h4 id="analysis-career-goal-title">{tx("Career goal mentioned", "Mục tiêu nghề nghiệp trong CV")}</h4>
                   <p>{result.careerGoal}</p>
                   {onApplyCareerGoal && (
                     <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -322,11 +349,13 @@ function AnalysisResults({
                         onClick={() => void onApplyCareerGoal(result.careerGoal!)}
                       >
                         <CheckCircle2 size={14} aria-hidden="true" />
-                        {applyingGoal ? "Updating…" : "Use as my Career Goal"}
+                        {applyingGoal
+                          ? tx("Updating…", "Đang cập nhật…")
+                          : tx("Use as my Career Goal", "Dùng làm mục tiêu nghề nghiệp")}
                       </Button>
                       {applyGoalMessage && (
                         <span role="status" className="text-xs font-semibold text-[#06573f]">
-                          {applyGoalMessage}
+                          {ui(applyGoalMessage)}
                         </span>
                       )}
                     </div>
@@ -337,7 +366,7 @@ function AnalysisResults({
           </div>
         </div>
       ) : (
-        <p className="cm-analysis-no-sections">No additional education, experience, project, certificate, or career-goal details were returned.</p>
+        <p className="cm-analysis-no-sections">{tx("No additional education, experience, project, certificate, or career-goal details were returned.", "Không tìm thấy thêm chi tiết về học vấn, kinh nghiệm, dự án, chứng chỉ hoặc mục tiêu nghề nghiệp.")}</p>
       )}
     </div>
   );
@@ -363,11 +392,13 @@ export function CvAnalysisDashboard({
   onRequestReview,
   onExploreMatches,
 }: CvAnalysisDashboardProps) {
+  const ui = useUiCopy();
+  const { tx } = useI18n();
   if (loading && !analysis) return <AnalysisSkeleton />;
   if (!analysis && error) return <AnalysisLoadError error={error} onRefresh={onRefresh} />;
-  if (!analysis) return <AnalysisLoadError error="No analysis details are available yet." onRefresh={onRefresh} />;
+  if (!analysis) return <AnalysisLoadError error={tx("No analysis details are available yet.", "Chưa có dữ liệu phân tích nào.")} onRefresh={onRefresh} />;
 
-  const status = getAnalysisStatusPresentation(analysis.status);
+  const status = getAnalysisStatusPresentation(analysis.status, tx);
   const StatusIcon = status.icon;
 
   return (
@@ -375,7 +406,10 @@ export function CvAnalysisDashboard({
       <header className="cm-analysis-dashboard__header">
         <div className="cm-analysis-dashboard__heading">
           <span className="cm-analysis-dashboard__glyph"><Sparkles size={20} aria-hidden="true" /></span>
-          <div><p className="cm-analysis-overline">Career document intelligence</p><h2 id="cv-analysis-title">CV analysis</h2></div>
+          <div>
+            <p className="cm-analysis-overline">{tx("Career document intelligence", "Phân tích hồ sơ bằng AI")}</p>
+            <h2 id="cv-analysis-title">{tx("CV analysis", "Phân tích CV")}</h2>
+          </div>
         </div>
         <div className={`cm-analysis-status-badge cm-analysis-status-badge--${status.tone}`} role="status" aria-live="polite">
           <StatusIcon size={16} aria-hidden="true" className={status.tone === "processing" ? "cm-analysis-spin" : ""} />
@@ -383,8 +417,19 @@ export function CvAnalysisDashboard({
         </div>
       </header>
 
-      <div className="cm-analysis-status-copy"><h3>{status.detail}</h3>{analysis.status === "PROCESSING" && <p>Analyzing document text and extracting verified skill evidence…</p>}</div>
-      {error && <div className="cm-analysis-refresh-error" role="alert"><AlertTriangle size={16} aria-hidden="true" /><p>{error} The last known analysis status is still shown below.</p><Button size="sm" variant="secondary" onClick={onRefresh}><RefreshCw size={14} aria-hidden="true" /> Try again</Button></div>}
+      <div className="cm-analysis-status-copy">
+        <h3>{status.detail}</h3>
+        {analysis.status === "PROCESSING" && (
+          <p>{tx("Analyzing document text and extracting verified skill evidence…", "Đang đọc nội dung văn bản và trích xuất kỹ năng có dẫn chứng…")}</p>
+        )}
+      </div>
+      {error && (
+        <div className="cm-analysis-refresh-error" role="alert">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <p>{ui(error)} {tx("The last known analysis status is still shown below.", "Trạng thái gần nhất vẫn đang hiển thị bên dưới.")}</p>
+          <Button size="sm" variant="secondary" onClick={onRefresh}><RefreshCw size={14} aria-hidden="true" /> {tx("Try again", "Thử lại")}</Button>
+        </div>
+      )}
       <AnalysisProgressSteps status={analysis.status} />
 
       {analysis.status === "PROCESSING" && (
@@ -396,15 +441,35 @@ export function CvAnalysisDashboard({
       {analysis.status === "FAILED" && (
         <div className="cm-analysis-failure" role="alert">
           <span><AlertTriangle size={19} aria-hidden="true" /></span>
-          <div><h3>This analysis stopped without changing your CV or profile.</h3><p>{analysis.errorCode ? `Service reason: ${analysis.errorCode}. ` : ""}{analysis.errorCode === "AI_INVALID_RESPONSE"
-            ? "Your CV was read, but the AI result could not be verified. Start a new analysis using the same file."
-            : "Use a readable, text-based PDF or DOCX and check that the analysis service is available before starting another run."}</p></div>
-          <Button variant="secondary" onClick={onRetryAnalysis}><RotateCcw size={15} aria-hidden="true" /> Start a new analysis</Button>
+          <div>
+            <h3>{tx("This analysis stopped without changing your CV or profile.", "Lượt phân tích này đã dừng và không làm thay đổi CV hay hồ sơ của bạn.")}</h3>
+            <p>
+              {analysis.errorCode
+                ? tx(`Service reason: ${analysis.errorCode}. `, `Mã lỗi dịch vụ: ${analysis.errorCode}. `)
+                : ""}
+              {analysis.errorCode === "AI_INVALID_RESPONSE" ? tx(
+                "Your CV was read, but the AI result could not be verified. Start a new analysis using the same file.",
+                "Hệ thống đã đọc được CV nhưng chưa xác minh được kết quả AI trả về. Bạn có thể phân tích lại ngay với tệp này.",
+              ) : tx(
+                "Use a readable, text-based PDF or DOCX and check that the analysis service is available before starting another run.",
+                "Hãy dùng tệp PDF/DOCX có văn bản rõ ràng và thử chạy phân tích lại sau giây lát.",
+              )}
+            </p>
+          </div>
+          <Button variant="secondary" onClick={onRetryAnalysis}><RotateCcw size={15} aria-hidden="true" /> {tx("Start a new analysis", "Phân tích lại")}</Button>
         </div>
       )}
 
       {(analysis.status === "QUEUED" || analysis.status === "PROCESSING") && (
-        <div className="cm-analysis-running-note" role="status"><LoaderCircle size={16} aria-hidden="true" className="cm-analysis-spin" /><p>{analysis.status === "QUEUED" ? "The request is saved and waiting for a worker." : "The worker is processing your document."} You can safely refresh this status.</p></div>
+        <div className="cm-analysis-running-note" role="status">
+          <LoaderCircle size={16} aria-hidden="true" className="cm-analysis-spin" />
+          <p>
+            {analysis.status === "QUEUED"
+              ? tx("The request is saved and waiting for a worker.", "Yêu cầu đã được lưu và đang chờ hệ thống xử lý.")
+              : tx("The worker is processing your document.", "Hệ thống AI đang phân tích CV của bạn.")}{" "}
+            {tx("You can safely refresh this status.", "Bạn có thể nhấn làm mới trạng thái bất kỳ lúc nào.")}
+          </p>
+        </div>
       )}
 
       {analysis.status === "COMPLETED" && (
@@ -425,12 +490,19 @@ export function CvAnalysisDashboard({
           onExploreMatches={onExploreMatches}
         />
       )}
-      {analysis.provider === "mock" && <p className="cm-analysis-mock-note" role="note">Local mock output — useful for integration checks, but it does not measure live AI quality.</p>}
+      {analysis.provider === "mock" && (
+        <p className="cm-analysis-mock-note" role="note">
+          {tx(
+            "Local mock output — useful for integration checks, but it does not measure live AI quality.",
+            "Kết quả mô phỏng cục bộ — dùng để kiểm thử tích hợp, không phản ánh chất lượng AI thực tế.",
+          )}
+        </p>
+      )}
       <AnalysisMetadata analysis={analysis} />
 
       <footer className="cm-analysis-dashboard__footer">
-        <p><span className="cm-analysis-privacy-mark"><BadgeCheck size={14} aria-hidden="true" /></span> Your CV stays in your private Student workspace.</p>
-        <Button variant="secondary" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true" /> Refresh status</Button>
+        <p><span className="cm-analysis-privacy-mark"><BadgeCheck size={14} aria-hidden="true" /></span> {tx("Your CV stays in your private Student workspace.", "CV luôn được lưu trữ riêng tư trong không gian Sinh viên của bạn.")}</p>
+        <Button variant="secondary" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true" /> {tx("Refresh status", "Làm mới trạng thái")}</Button>
       </footer>
     </Card>
   );
