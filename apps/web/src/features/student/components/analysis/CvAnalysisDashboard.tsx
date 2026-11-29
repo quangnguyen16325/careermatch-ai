@@ -396,7 +396,9 @@ export function CvAnalysisDashboard({
       {analysis.status === "FAILED" && (
         <div className="cm-analysis-failure" role="alert">
           <span><AlertTriangle size={19} aria-hidden="true" /></span>
-          <div><h3>This analysis stopped without changing your CV or profile.</h3><p>{analysis.errorCode ? `Service reason: ${analysis.errorCode}. ` : ""}Use a readable, text-based PDF or DOCX and check that the analysis service is available before starting another run.</p></div>
+          <div><h3>This analysis stopped without changing your CV or profile.</h3><p>{analysis.errorCode ? `Service reason: ${analysis.errorCode}. ` : ""}{analysis.errorCode === "AI_INVALID_RESPONSE"
+            ? "Your CV was read, but the AI result could not be verified. Start a new analysis using the same file."
+            : "Use a readable, text-based PDF or DOCX and check that the analysis service is available before starting another run."}</p></div>
           <Button variant="secondary" onClick={onRetryAnalysis}><RotateCcw size={15} aria-hidden="true" /> Start a new analysis</Button>
         </div>
       )}

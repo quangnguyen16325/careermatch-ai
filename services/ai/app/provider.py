@@ -130,6 +130,20 @@ def normalized(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
+def is_groq_reasoning_model(model: str | None) -> bool:
+    name = (model or "").lower()
+    return "gpt-oss" in name or "qwen3" in name or "qwen-qwq" in name
+
+
+def strip_json_fences(text: str) -> str:
+    stripped = text.strip()
+    if stripped.startswith("```") and stripped.endswith("```"):
+        lines = stripped.splitlines()
+        if len(lines) >= 2:
+            return "\n".join(lines[1:-1]).strip()
+    return stripped
+
+
 def minimize_contacts(text: str) -> str:
     # Best-effort contact masking, not anonymization: names and other PII may remain.
     text = re.sub(
@@ -205,7 +219,9 @@ class ExtractionProvider(ABC):
                             min(int(value), 3600) if re.fullmatch(r"[0-9]{1,7}", value) else 60
                         )
                         raise ProviderFailure("AI_RATE_LIMITED", 429, max(1, retry_after))
-                    if response.status_code in (502, 503, 504):
+                    if response.status_code in (502, 503, 504) or (
+                        self.name == "groq" and response.status_code == 400
+                    ):
                         if attempt < self.config.llm_max_retries:
                             # Retry only explicit transient HTTP responses, not ambiguous timeouts.
                             await asyncio.sleep(0.25)
@@ -227,7 +243,7 @@ class ExtractionProvider(ABC):
             if not isinstance(data, dict):
                 raise ValueError("Invalid envelope")
             output, version = self.unpack(data)
-            extracted = Extraction.model_validate_json(output)
+            extracted = Extraction.model_validate_json(strip_json_fences(output))
             if self.name != "groq" and (
                 not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,120}", version)
             ):
@@ -245,6 +261,8 @@ class ExtractionProvider(ABC):
                     or evidence not in normalized_source
                     or evidence not in normalized_minimized
                 ):
+                    if self.name == "groq":
+                        continue
                     raise ValueError("Duplicate skill or unsupported evidence")
                 seen.add(raw_label)
                 name = normalize_skill(skill.name)
@@ -257,6 +275,8 @@ class ExtractionProvider(ABC):
                 skills.append(
                     SkillEvidence(name=name, confidence=calibrated, evidence=skill.evidence)
                 )
+            if extracted.skills and not skills:
+                raise ValueError("No verifiable skill evidence")
             return CvAnalysisResponse(
                 **extracted.model_dump(exclude={"skills"}),
                 skills=skills,
@@ -321,6 +341,20 @@ class GroqProvider(ExtractionProvider):
             "response_format": {"type": "json_object"},
             "max_completion_tokens": self.config.llm_max_output_tokens,
         }
+        if self.config.llm_model in {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}:
+            body["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "cv_extraction", "strict": True,
+                    "schema": Extraction.model_json_schema(),
+                },
+            }
+            body["messages"][0]["content"] = (
+                SYSTEM_PROMPT + " Keep evidence in its original language. "
+                "Copy a short contiguous phrase including the skill name exactly once per skill."
+            )
+        if is_groq_reasoning_model(self.config.llm_model):
+            body["reasoning_effort"] = "low"
         headers = {"Authorization": f"Bearer {self.config.llm_api_key.get_secret_value()}"}
         return "/openai/v1/chat/completions", headers, body
 
@@ -330,4 +364,7 @@ class GroqProvider(ExtractionProvider):
             raise ValueError("Unfinished response")
         if data["model"] != self.config.llm_model:
             raise ValueError("Unexpected model")
-        return choices[0]["message"]["content"], data["model"]
+        content = choices[0]["message"].get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("Empty content")
+        return content, data["model"]
