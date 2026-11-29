@@ -46,6 +46,9 @@ export interface MatchRequest {
   studentSkills: string[];
   requiredSkills: string[];
   preferredSkills: string[];
+  studentExperience?: string;
+  jobDescription?: string;
+  includeSemantic?: boolean;
 }
 
 export interface MatchResult {
@@ -56,6 +59,54 @@ export interface MatchResult {
   missingSkills: string[];
   explanation: string;
   engineVersion: string;
+  advisoryOnly: true;
+}
+
+export interface CvReviewRequest {
+  skills: string[];
+  education: string[];
+  experience: string[];
+  projects: string[];
+  certificates: string[];
+  careerGoal: string | null;
+  consentToExternalProcessing: boolean;
+  correlationId?: string;
+}
+
+export interface CvReviewResult {
+  readinessScore: number;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  recommendedRoles: string[];
+  provider: string;
+  model: string;
+  advisoryOnly: true;
+}
+
+export interface JobFitAdviceRequest {
+  studentSkills: string[];
+  studentHeadline: string | null;
+  studentCareerGoal: string | null;
+  studentExperienceSummary: string | null;
+  jobTitle: string;
+  jobDescription: string;
+  requiredSkills: string[];
+  preferredSkills: string[];
+  matchedSkills: string[];
+  missingSkills: string[];
+  matchScore: number;
+  consentToExternalProcessing: boolean;
+  correlationId?: string;
+}
+
+export interface JobFitAdviceResult {
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+  actionPlan: string[];
+  provider: string;
+  model: string;
   advisoryOnly: true;
 }
 
@@ -181,13 +232,13 @@ export class CvAnalysisClient {
       data.provider !== provider ||
       data.model !== model ||
       typeof data.model_version !== 'string' ||
-      !/^[A-Za-z0-9._:-]{1,120}$/.test(data.model_version) ||
+      (provider === 'groq' ? data.model_version !== model : !/^[A-Za-z0-9._:-]{1,120}$/.test(data.model_version)) ||
       data.correlation_id !== correlationId ||
       data.error_code != null
     )
       bad();
     if (
-      provider === 'gemini' &&
+      provider !== 'mock' &&
       (typeof data.prompt_version !== 'string' ||
         !/^[A-Za-z0-9._-]{1,120}$/.test(data.prompt_version))
     )
@@ -195,7 +246,7 @@ export class CvAnalysisClient {
     if (!Array.isArray(data.skills) || data.skills.length > 100) bad();
     const names = new Set<string>();
     const normalize = (value: string) =>
-      value.toLowerCase().replace(/\s+/g, ' ').trim();
+      value.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
     const source = normalize(text);
     const skills = (data.skills as unknown[]).map((value) => {
       const item = object(value);
@@ -243,7 +294,7 @@ export class CvAnalysisClient {
       model,
       modelVersion: data.model_version as string,
       promptVersion:
-        provider === 'gemini' ? (data.prompt_version as string) : null,
+        provider !== 'mock' ? (data.prompt_version as string) : null,
       skills,
       education: section('education'),
       experience: section('experience'),
@@ -254,16 +305,21 @@ export class CvAnalysisClient {
   }
 
   async calculateMatch(request: MatchRequest, signal?: AbortSignal): Promise<MatchResult> {
+    const body: Record<string, unknown> = {
+      student_id: request.studentId,
+      job_id: request.jobId,
+      student_skills: request.studentSkills,
+      required_skills: request.requiredSkills,
+      preferred_skills: request.preferredSkills,
+      include_semantic: request.includeSemantic === true,
+    };
+    if (request.includeSemantic) {
+      if (request.studentExperience) body.student_experience = request.studentExperience;
+      if (request.jobDescription) body.job_description = request.jobDescription;
+    }
     const data = await this.call(
       '/v1/matches/calculate',
-      JSON.stringify({
-        student_id: request.studentId,
-        job_id: request.jobId,
-        student_skills: request.studentSkills,
-        required_skills: request.requiredSkills,
-        preferred_skills: request.preferredSkills,
-        include_semantic: false,
-      }),
+      JSON.stringify(body),
       'application/json',
       32 * 1024,
       10000,
@@ -324,6 +380,107 @@ export class CvAnalysisClient {
       engineVersion: engineVersion as string,
       advisoryOnly: true,
     };
+  }
+
+  async reviewCv(request: CvReviewRequest): Promise<CvReviewResult> {
+    const data = await this.call(
+      '/v1/advisor/cv-review',
+      JSON.stringify({
+        skills: request.skills,
+        education: request.education,
+        experience: request.experience,
+        projects: request.projects,
+        certificates: request.certificates,
+        career_goal: request.careerGoal,
+        consent_to_external_processing: request.consentToExternalProcessing,
+        ...(request.correlationId ? { correlation_id: request.correlationId } : {}),
+      }),
+      'application/json',
+      64 * 1024,
+      35000,
+    );
+    const readinessScore = data.readiness_score;
+    if (
+      typeof readinessScore !== 'number' ||
+      !Number.isFinite(readinessScore) ||
+      readinessScore < 0 ||
+      readinessScore > 100 ||
+      typeof data.summary !== 'string' ||
+      !data.summary.trim() ||
+      !this.isTextList(data.strengths, 5) ||
+      !this.isTextList(data.improvements, 5) ||
+      !this.isTextList(data.recommended_roles, 4) ||
+      typeof data.provider !== 'string' ||
+      typeof data.model !== 'string' ||
+      data.advisory_only !== true
+    ) {
+      bad();
+    }
+    return {
+      readinessScore: Math.round(readinessScore as number),
+      summary: data.summary as string,
+      strengths: data.strengths as string[],
+      improvements: data.improvements as string[],
+      recommendedRoles: data.recommended_roles as string[],
+      provider: data.provider as string,
+      model: data.model as string,
+      advisoryOnly: true,
+    };
+  }
+
+  async adviseJobFit(request: JobFitAdviceRequest): Promise<JobFitAdviceResult> {
+    const data = await this.call(
+      '/v1/advisor/job-fit',
+      JSON.stringify({
+        student_skills: request.studentSkills,
+        student_headline: request.studentHeadline,
+        student_career_goal: request.studentCareerGoal,
+        student_experience_summary: request.studentExperienceSummary,
+        job_title: request.jobTitle,
+        job_description: request.jobDescription,
+        required_skills: request.requiredSkills,
+        preferred_skills: request.preferredSkills,
+        matched_skills: request.matchedSkills,
+        missing_skills: request.missingSkills,
+        match_score: request.matchScore,
+        consent_to_external_processing: request.consentToExternalProcessing,
+        ...(request.correlationId ? { correlation_id: request.correlationId } : {}),
+      }),
+      'application/json',
+      64 * 1024,
+      35000,
+    );
+    if (
+      typeof data.summary !== 'string' ||
+      !data.summary.trim() ||
+      !this.isTextList(data.strengths, 4) ||
+      !this.isTextList(data.gaps, 4) ||
+      !this.isTextList(data.action_plan, 5) ||
+      typeof data.provider !== 'string' ||
+      typeof data.model !== 'string' ||
+      data.advisory_only !== true
+    ) {
+      bad();
+    }
+    return {
+      summary: data.summary as string,
+      strengths: data.strengths as string[],
+      gaps: data.gaps as string[],
+      actionPlan: data.action_plan as string[],
+      provider: data.provider as string,
+      model: data.model as string,
+      advisoryOnly: true,
+    };
+  }
+
+  private isTextList(value: unknown, maxItems: number): value is string[] {
+    return (
+      Array.isArray(value) &&
+      value.length <= maxItems &&
+      value.every(
+        (item) => typeof item === 'string' && item.trim().length > 0 && item.length <= 500,
+      )
+    );
   }
 
   private isSkillList(value: unknown): value is string[] {

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
 from app.config import Settings
-from app.main import app, get_gemini_provider, settings
+from app.main import app, get_extraction_provider, settings
 from app.provider import MAX_RESPONSE_BYTES, GeminiProvider, ProviderFailure, minimize_contacts
 from app.services import analyze_cv
 
@@ -277,7 +277,7 @@ def test_http_dispatch_safe_errors_and_validation(monkeypatch):
             lambda request: httpx.Response(429, text=KEY + SOURCE, headers={"retry-after": "12"})
         ),
     )
-    app.dependency_overrides[get_gemini_provider] = lambda: provider
+    app.dependency_overrides[get_extraction_provider] = lambda: provider
     try:
         with TestClient(app) as client:
             response = client.post(
@@ -299,7 +299,7 @@ def test_http_dispatch_safe_errors_and_validation(monkeypatch):
 
 def test_http_real_success_and_unknown_provider_fail_closed(monkeypatch):
     monkeypatch.setattr(settings, "llm_provider", "gemini")
-    app.dependency_overrides[get_gemini_provider] = lambda: GeminiProvider(
+    app.dependency_overrides[get_extraction_provider] = lambda: GeminiProvider(
         config(), httpx.MockTransport(lambda request: httpx.Response(200, json=envelope()))
     )
     try:
@@ -397,7 +397,7 @@ def test_http_consent_and_expected_provider_are_checked_before_export(monkeypatc
         async def analyze(self, *_args):
             raise AssertionError("External export must not occur")
 
-    app.dependency_overrides[get_gemini_provider] = lambda: MustNotCall()
+    app.dependency_overrides[get_extraction_provider] = lambda: MustNotCall()
     try:
         with TestClient(app) as client:
             assert client.post("/v1/cv/analyze", json={"text": SOURCE}).status_code == 403
@@ -512,3 +512,24 @@ def test_missing_live_configuration_replaces_stale_success(tmp_path, monkeypatch
                                       "--allow-live", "--output", str(output)])
     assert main() == 1
     assert json.loads(output.read_text())["passed"] is False
+
+
+def test_groq_uses_minimized_text_and_validates_provider_identity():
+    from app.provider import GroqProvider
+
+    def respond(request):
+        assert request.url == "https://api.groq.com/openai/v1/chat/completions"
+        assert request.headers["Authorization"] == f"Bearer {KEY}"
+        payload = json.loads(request.content)
+        assert payload["messages"][1]["content"] == SOURCE + " [email removed]"
+        content = json.dumps(extraction())
+        return httpx.Response(200, json={
+            "model": "configured-model",
+            "choices": [{"finish_reason": "stop", "message": {"content": content}}],
+        })
+
+    provider = GroqProvider(config(llm_provider="groq"), httpx.MockTransport(respond))
+    result = asyncio.run(provider.analyze(SOURCE + " student@example.com"))
+    assert result.provider == "groq"
+    assert result.model_version == "configured-model"
+    assert result.skills[0].name == "python"

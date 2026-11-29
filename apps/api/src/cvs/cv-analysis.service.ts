@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
+import { AnalysisFailure, CvAnalysisClient } from './cv-analysis-client.js';
 export const analysisSelect = {
   id: true,
   cvId: true,
@@ -57,7 +58,20 @@ export class CvAnalysisService {
   constructor(
     private readonly db: DatabaseService,
     private readonly config: ConfigService,
+    private readonly ai: CvAnalysisClient,
   ) {}
+  getAiStatus() {
+    const provider = this.config.get<string>('CV_ANALYSIS_PROVIDER', 'mock');
+    const model =
+      provider === 'mock'
+        ? 'mock-keyword'
+        : (this.config.get<string>('CV_ANALYSIS_MODEL') ?? '');
+    return {
+      provider,
+      model,
+      requiresExternalConsent: provider !== 'mock',
+    };
+  }
   async start(userId: string, cvId: string, consent: boolean) {
     const provider = this.config.get<string>('CV_ANALYSIS_PROVIDER', 'mock');
     const model =
@@ -65,9 +79,12 @@ export class CvAnalysisService {
         ? 'mock-keyword'
         : this.config.get<string>('CV_ANALYSIS_MODEL');
     if (
-      !['mock', 'gemini'].includes(provider) ||
+      !['mock', 'gemini', 'groq'].includes(provider) ||
       !model ||
-      !/^[A-Za-z0-9._-]{1,120}$/.test(model)
+      model.length > 120 ||
+      !(provider === 'groq'
+        ? /^[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)?$/
+        : /^[A-Za-z0-9._-]+$/).test(model)
     )
       throw new ServiceUnavailableException({ code: 'AI_CONFIGURATION_ERROR' });
     try {
@@ -80,7 +97,7 @@ export class CvAnalysisService {
           select: { id: true },
         });
         if (!cv) throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND' });
-        if (provider === 'gemini' && !consent)
+        if (provider !== 'mock' && !consent)
           throw new BadRequestException({
             code: 'AI_CONSENT_REQUIRED',
             message: 'Explicit external processing consent is required.',
@@ -97,7 +114,7 @@ export class CvAnalysisService {
             provider,
             model,
             requestedAt: now,
-            externalConsentAt: provider === 'gemini' ? now : null,
+            externalConsentAt: provider !== 'mock' ? now : null,
           },
           select: analysisSelect,
         });
@@ -107,7 +124,7 @@ export class CvAnalysisService {
             action: 'CV_ANALYSIS_REQUESTED',
             entity: 'CvAnalysis',
             entityId: analysis.id,
-            metadata: { provider, externalConsent: provider === 'gemini' },
+            metadata: { provider, externalConsent: provider !== 'mock' },
           },
         });
         return present(analysis);
@@ -125,5 +142,53 @@ export class CvAnalysisService {
     });
     if (!analysis) throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND' });
     return present(analysis);
+  }
+  async review(userId: string, cvId: string, id: string, consent: boolean) {
+    const provider = this.config.get<string>('CV_ANALYSIS_PROVIDER', 'mock');
+    if (provider !== 'mock' && !consent) {
+      throw new BadRequestException({
+        code: 'AI_CONSENT_REQUIRED',
+        message: 'Explicit external processing consent is required.',
+      });
+    }
+    const analysis = await this.db.client.cvAnalysis.findFirst({
+      where: { id, cvId, cv: { deletedAt: null, student: { userId } } },
+      select: { id: true, status: true, summary: true },
+    });
+    if (!analysis) throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND' });
+    if (analysis.status !== 'COMPLETED' || !analysis.summary || typeof analysis.summary !== 'object') {
+      throw new BadRequestException({
+        code: 'CV_ANALYSIS_NOT_READY',
+        message: 'CV analysis must be completed before requesting AI feedback.',
+      });
+    }
+    const summary = analysis.summary as {
+      skills?: { name: string }[];
+      education?: string[];
+      experience?: string[];
+      projects?: string[];
+      certificates?: string[];
+      careerGoal?: string | null;
+    };
+    try {
+      return await this.ai.reviewCv({
+        skills: Array.isArray(summary.skills) ? summary.skills.map((s) => s.name) : [],
+        education: Array.isArray(summary.education) ? summary.education : [],
+        experience: Array.isArray(summary.experience) ? summary.experience : [],
+        projects: Array.isArray(summary.projects) ? summary.projects : [],
+        certificates: Array.isArray(summary.certificates) ? summary.certificates : [],
+        careerGoal: typeof summary.careerGoal === 'string' ? summary.careerGoal : null,
+        consentToExternalProcessing: consent,
+        correlationId: analysis.id,
+      });
+    } catch (error) {
+      if (error instanceof AnalysisFailure) {
+        throw new ServiceUnavailableException({
+          code: error.code,
+          message: 'AI CV feedback is temporarily unavailable.',
+        });
+      }
+      throw error;
+    }
   }
 }

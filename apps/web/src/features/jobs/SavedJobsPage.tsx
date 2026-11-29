@@ -84,10 +84,12 @@ export function SavedJobsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm font-semibold text-[#007c5a]">Your shortlist</p>
-        <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#17212c]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#007c5a]">
+          Career workspace / Saved jobs
+        </p>
+        <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#17212c]">
           Saved jobs
-        </h2>
+        </h1>
         <p className="mt-3 leading-7 text-[#5c6672]">
           Keep track of published opportunities you may want to apply for.
         </p>

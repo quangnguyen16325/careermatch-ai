@@ -34,6 +34,7 @@ import {
 } from '../common/decorators/current-user.decorator.js';
 import { StudentValidationFilter } from '../students/student-validation.filter.js';
 import { CV_MAX_BYTES, type CvUpload } from './cv-file.js';
+import { CvAnalysisService } from './cv-analysis.service.js';
 import { CvsService } from './cvs.service.js';
 class CvQuery {
   @Type(() => Number) @IsInt() @Min(1) @Max(1000000) page = 1;
@@ -46,7 +47,16 @@ class CvQuery {
 @Roles('STUDENT')
 @UseFilters(StudentValidationFilter)
 export class CvsController {
-  constructor(private readonly cvs: CvsService) {}
+  constructor(
+    private readonly cvs: CvsService,
+    private readonly analyses: CvAnalysisService,
+  ) {}
+  @Get('ai-status')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Get active AI engine status and external consent requirement' })
+  aiStatus() {
+    return this.analyses.getAiStatus();
+  }
   @Post()
   @Header('Cache-Control', 'no-store')
   @UseInterceptors(

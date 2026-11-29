@@ -79,12 +79,24 @@ type SkillCatalogItem = {
   name: string;
 };
 
+type CvLatestAnalysis = {
+  id: string;
+  status: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED";
+  provider: string;
+  model: string;
+  skillCount: number;
+  catalogSkillCount: number;
+  errorCode: string | null;
+  completedAt: string | null;
+};
+
 type CvMetadata = {
   id: string;
   originalName: string;
   mimeType: string;
   sizeBytes: number;
   createdAt: string;
+  latestAnalysis?: CvLatestAnalysis | null;
 };
 
 type CvListResponse = {
@@ -207,6 +219,7 @@ export {
 
 export type {
   CreateStudentProfileRequest,
+  CvLatestAnalysis,
   CvListResponse,
   CvMetadata,
   ReplaceStudentSkillsRequest,

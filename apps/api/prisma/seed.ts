@@ -1,3 +1,4 @@
+import { seedAlexCv } from './seed-alex-cv.js';
 import { config } from 'dotenv';
 import { PasswordService } from '../src/auth/password.service.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -287,17 +288,7 @@ async function main() {
         }
       }
 
-      await tx.cv.upsert({
-        where: { storageKey: 'cvs/alex_nguyen_2026.pdf' },
-        update: {},
-        create: {
-          studentId: alexProfile.id,
-          originalName: 'Alex_Nguyen_CV_2026.pdf',
-          storageKey: 'cvs/alex_nguyen_2026.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 154200,
-        },
-      });
+      await seedAlexCv(tx, alexProfile.id);
 
       const baoUser = await tx.user.upsert({
         where: { email: 'student.baole@careermatch.local' },

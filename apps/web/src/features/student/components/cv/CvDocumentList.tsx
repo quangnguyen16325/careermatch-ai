@@ -15,6 +15,7 @@ type CvDocumentListProps = {
   onPageChange: (page: number) => void;
   onDownload: (cv: CvMetadata) => void;
   onAnalyze: (cv: CvMetadata) => void;
+  onViewAnalysis?: (cv: CvMetadata) => void;
   onDelete: (cv: CvMetadata) => void;
   onUploadFirst: () => void;
 };
@@ -31,6 +32,7 @@ export function CvDocumentList({
   onPageChange,
   onDownload,
   onAnalyze,
+  onViewAnalysis,
   onDelete,
   onUploadFirst,
 }: CvDocumentListProps) {
@@ -64,7 +66,18 @@ export function CvDocumentList({
           <>
             <div className="cm-cv-list-summary"><span>{firstItem}–{lastItem} of {total} documents</span><span><ShieldCheck size={14} aria-hidden="true" /> Private to your account</span></div>
             <ul className="cm-cv-document-list">
-              {list.items.map((cv) => <CvDocumentCard key={cv.id} cv={cv} busy={busy} analyzing={analyzing} onDownload={() => onDownload(cv)} onAnalyze={() => onAnalyze(cv)} onDelete={() => onDelete(cv)} />)}
+              {list.items.map((cv) => (
+                <CvDocumentCard
+                  key={cv.id}
+                  cv={cv}
+                  busy={busy}
+                  analyzing={analyzing}
+                  onDownload={() => onDownload(cv)}
+                  onAnalyze={() => onAnalyze(cv)}
+                  onViewAnalysis={cv.latestAnalysis && onViewAnalysis ? () => onViewAnalysis(cv) : undefined}
+                  onDelete={() => onDelete(cv)}
+                />
+              ))}
             </ul>
             {total > list.pageSize && (
               <nav aria-label="CV pages" className="cm-cv-pagination">

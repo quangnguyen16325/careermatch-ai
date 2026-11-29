@@ -2,7 +2,11 @@
 
 This implements a configurable real-provider **text extraction boundary** and bounded failures. It does not yet establish successful live account access, semantic ranking or measured real-AI quality. [CM-105](cv-analysis-pipeline.md) subsequently adds owned PDF/DOCX parsing, durable analysis jobs and result persistence; it does not overwrite confirmed profile fields. Current demo/CI defaults remain mock. A real API key/model and explicit external-data opt-in are required before a live call.
 
-## Configure the isolated local demo
+## Groq CV extraction for the local demo
+
+Set `LLM_PROVIDER=groq`, `LLM_MODEL=openai/gpt-oss-20b`, `LLM_ALLOW_EXTERNAL=true` and the Groq-issued `LLM_API_KEY` in the private `.env.demo`. Rebuild with `scripts/demo/compose.sh up -d --build --wait`. The API and worker must use the same provider and model as FastAPI. In the Student CV workspace, select external processing for the document before starting analysis. Check the Groq account for its enabled models and quota. The standalone quality evaluation script below currently targets Gemini.
+
+## Configure Gemini for the isolated local demo
 
 Create an API key in Google AI Studio using the [official getting-started guide](https://ai.google.dev/gemini-api/docs/get-started). Choose a currently available model that supports structured JSON output in your account; verify its free-tier availability and actual quota in AI Studio. Free access varies by model/project, is not unlimited, and is not guaranteed by this adapter. The code does not select a paid fallback or change billing.
 

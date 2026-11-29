@@ -1,16 +1,29 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { BadgeCheck, LockKeyhole, UploadCloud } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { BadgeCheck, Cpu, LockKeyhole, ShieldCheck, UploadCloud } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import {
   deleteMyCv,
   downloadMyCv,
   getMyCvs,
+  getMyProfile,
+  replaceMySkills,
+  updateMyProfile,
   uploadMyCv,
   type CvListResponse,
   type CvMetadata,
   type CvUploadProgress,
+  type StudentProfile,
 } from "../api";
-import { getAnalysis, startAnalysis, validateCvUpload, type CvAnalysis } from "../api/analysisApi";
+import {
+  getAiStatus,
+  getAnalysis,
+  requestCvReview,
+  startAnalysis,
+  validateCvUpload,
+  type AiEngineStatus,
+  type CvAnalysis,
+  type CvReviewResult,
+} from "../api/analysisApi";
 import { studentError } from "../studentErrors";
 import { CvAnalysisDashboard } from "../components/analysis/CvAnalysisDashboard";
 import "../student-cv-analysis.css";
@@ -23,6 +36,8 @@ import "../student-cv.css";
 type AnalysisJob = { cvId: string; id: string };
 type ActionKind = "upload" | "general";
 
+const CONSENT_STORAGE_KEY = "careermatch:student:ai-external-consent";
+
 function initialJob(): AnalysisJob | null {
   const params = new URLSearchParams(location.search);
   const cvId = params.get("cvId");
@@ -32,8 +47,22 @@ function initialJob(): AnalysisJob | null {
     : null;
 }
 
-export function StudentCvsPage() {
+function readStoredConsent(): boolean {
+  try {
+    return window.sessionStorage.getItem(CONSENT_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function StudentCvsPage({
+  onNavigate,
+}: {
+  onNavigate?: (href: string) => void;
+}) {
   const [list, setList] = useState<CvListResponse | null>(null);
+  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [aiStatus, setAiStatus] = useState<AiEngineStatus | null>(null);
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -43,25 +72,88 @@ export function StudentCvsPage() {
   const [error, setError] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [message, setMessage] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsentState] = useState<boolean>(readStoredConsent);
   const [file, setFile] = useState<File | null>(null);
+  const [showUpload, setShowUpload] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<CvUploadProgress | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CvMetadata | null>(null);
   const [job, setJob] = useState<AnalysisJob | null>(initialJob);
   const [analysis, setAnalysis] = useState<CvAnalysis | null>(null);
   const [pollAttempt, setPollAttempt] = useState(0);
   const [pollError, setPollError] = useState("");
-  const isAnalyzing = !!job && (!analysis || analysis.status === "QUEUED" || analysis.status === "PROCESSING") && !pollError;
+
+  // Apply-to-profile & AI review states
+  const [applyingSkills, setApplyingSkills] = useState(false);
+  const [applySkillsMessage, setApplySkillsMessage] = useState("");
+  const [applySkillsError, setApplySkillsError] = useState("");
+  const [applyingGoal, setApplyingGoal] = useState(false);
+  const [applyGoalMessage, setApplyGoalMessage] = useState("");
+  const [cvReview, setCvReview] = useState<CvReviewResult | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+
+  const isAnalyzing =
+    !!job &&
+    (!analysis || analysis.status === "QUEUED" || analysis.status === "PROCESSING") &&
+    !pollError;
+
+  const setConsent = useCallback((next: boolean) => {
+    setConsentState(next);
+    try {
+      window.sessionStorage.setItem(CONSENT_STORAGE_KEY, String(next));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void getAiStatus()
+      .then((status) => {
+        if (active) setAiStatus(status);
+      })
+      .catch(() => {
+        // Non-critical status banner
+      });
+    void getMyProfile()
+      .then((loaded) => {
+        if (active) setProfile(loaded);
+      })
+      .catch(() => {
+        // Profile might not exist yet
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let current = true;
     setLoading(true);
     setListError("");
-    void getMyCvs(page, 10)
-      .then((result) => { if (current) setList(result); })
-      .catch((cause) => { if (current) setListError(studentError(cause)); })
-      .finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
+    void getMyCvs(page, 5)
+      .then((result) => {
+        if (!current) return;
+        setList(result);
+        if (result.total === 0) setShowUpload(true);
+        // Auto-open the most recent analysis if none is currently selected
+        setJob((existing) => {
+          if (existing) return existing;
+          const analyzed = result.items.find((item) => item.latestAnalysis);
+          return analyzed?.latestAnalysis
+            ? { cvId: analyzed.id, id: analyzed.latestAnalysis.id }
+            : null;
+        });
+      })
+      .catch((cause) => {
+        if (current) setListError(studentError(cause));
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
   }, [page, attempt]);
 
   useEffect(() => {
@@ -69,8 +161,14 @@ export function StudentCvsPage() {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let tries = 0;
+    let sawRunning = false;
     setPollError("");
     setAnalysis(null);
+    setCvReview(null);
+    setReviewError("");
+    setApplySkillsMessage("");
+    setApplySkillsError("");
+    setApplyGoalMessage("");
 
     async function poll() {
       try {
@@ -78,11 +176,17 @@ export function StudentCvsPage() {
         if (controller.signal.aborted) return;
         setAnalysis(result);
         if (result.status === "QUEUED" || result.status === "PROCESSING") {
+          sawRunning = true;
           if (++tries >= 60) {
-            setPollError("Analysis is taking longer than expected. Refresh its status below; a new analysis has not been started.");
+            setPollError(
+              "Analysis is taking longer than expected. Refresh its status below; a new analysis has not been started.",
+            );
           } else {
             timer = setTimeout(() => void poll(), 2000);
           }
+        } else if (sawRunning) {
+          // Refresh CV cards so the latest analysis badge updates
+          setAttempt((current) => current + 1);
         }
       } catch (cause) {
         if (!controller.signal.aborted) setPollError(studentError(cause));
@@ -90,8 +194,16 @@ export function StudentCvsPage() {
     }
 
     void poll();
-    return () => { controller.abort(); if (timer) clearTimeout(timer); };
+    return () => {
+      controller.abort();
+      if (timer) clearTimeout(timer);
+    };
   }, [job, pollAttempt]);
+
+  const confirmedSkillIds = useMemo(
+    () => new Set((profile?.skills ?? []).map((s) => s.skillId)),
+    [profile],
+  );
 
   async function action(work: () => Promise<void>, kind: ActionKind = "general") {
     if (busy) return;
@@ -139,7 +251,8 @@ export function StudentCvsPage() {
       await uploadMyCv(file, (progress) => setUploadProgress(progress));
       setFile(null);
       setUploadProgress(null);
-      setMessage("CV uploaded.");
+      setShowUpload(false);
+      setMessage("CV uploaded. Click Analyze CV below to extract skills and get AI feedback.");
       setPage(1);
       refreshList();
     }, "upload");
@@ -151,19 +264,128 @@ export function StudentCvsPage() {
   }
 
   function analyze(cv: CvMetadata) {
+    if (aiStatus?.requiresExternalConsent && !consent) {
+      setError(
+        `Enable "Allow external AI processing (${aiStatus.provider})" above before starting AI analysis.`,
+      );
+      document
+        .getElementById("ai-consent-banner")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     void action(async () => {
       const result = await startAnalysis(cv.id, consent);
       setAnalysis(result);
       setJob({ cvId: cv.id, id: result.id });
-      const params = new URLSearchParams({ section: "cvs", cvId: cv.id, analysisId: result.id });
+      const params = new URLSearchParams({
+        section: "cvs",
+        cvId: cv.id,
+        analysisId: result.id,
+      });
       history.replaceState(null, "", `/student?${params}`);
+      document
+        .getElementById("cv-analysis-anchor")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
 
+  function viewLatestAnalysis(cv: CvMetadata) {
+    if (!cv.latestAnalysis) return;
+    setJob({ cvId: cv.id, id: cv.latestAnalysis.id });
+    const params = new URLSearchParams({
+      section: "cvs",
+      cvId: cv.id,
+      analysisId: cv.latestAnalysis.id,
+    });
+    history.replaceState(null, "", `/student?${params}`);
+    setTimeout(() => {
+      document
+        .getElementById("cv-analysis-anchor")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  }
+
   function retryAnalysis() {
-    const cv = list?.items.find(item => item.id === job?.cvId);
+    const cv = list?.items.find((item) => item.id === job?.cvId);
     if (cv) analyze(cv);
-    else setPollError("This CV is not on the current page. Find it in your documents before starting a new analysis.");
+    else {
+      setPollError(
+        "This CV is not on the current page. Find it in your documents before starting a new analysis.",
+      );
+    }
+  }
+
+  async function applySkillsToProfile(skillIdsToAdd: string[]) {
+    if (!skillIdsToAdd.length || applyingSkills) return;
+    setApplyingSkills(true);
+    setApplySkillsMessage("");
+    setApplySkillsError("");
+    try {
+      const latestProfile = await getMyProfile();
+      const existingMap = new Map(
+        latestProfile.skills.map((s) => [s.skillId, s.level]),
+      );
+      for (const skillId of skillIdsToAdd) {
+        if (!existingMap.has(skillId)) {
+          existingMap.set(skillId, null);
+        }
+      }
+      const merged = Array.from(existingMap.entries()).map(([skillId, level]) => ({
+        skillId,
+        level,
+      }));
+      const updated = await replaceMySkills({
+        expectedVersion: latestProfile.version,
+        skills: merged,
+      });
+      setProfile(updated);
+      setApplySkillsMessage(
+        `Added ${skillIdsToAdd.length} confirmed ${skillIdsToAdd.length === 1 ? "skill" : "skills"} to your profile. Your AI job matches are now updated!`,
+      );
+    } catch (cause) {
+      setApplySkillsError(studentError(cause));
+    } finally {
+      setApplyingSkills(false);
+    }
+  }
+
+  async function applyCareerGoalToProfile(goal: string) {
+    if (!goal.trim() || applyingGoal) return;
+    setApplyingGoal(true);
+    setApplyGoalMessage("");
+    try {
+      const latestProfile = await getMyProfile();
+      const updated = await updateMyProfile({
+        careerGoal: goal.trim().slice(0, 2000),
+        expectedVersion: latestProfile.version,
+      });
+      setProfile(updated);
+      setApplyGoalMessage("Saved to your profile!");
+    } catch (cause) {
+      setError(studentError(cause));
+    } finally {
+      setApplyingGoal(false);
+    }
+  }
+
+  async function generateCvReview() {
+    if (!analysis || reviewLoading) return;
+    if (aiStatus?.requiresExternalConsent && !consent) {
+      setReviewError(
+        `Please enable "Allow external AI processing (${aiStatus.provider})" above to generate a live AI review.`,
+      );
+      return;
+    }
+    setReviewLoading(true);
+    setReviewError("");
+    try {
+      const review = await requestCvReview(analysis.cvId, analysis.id, consent);
+      setCvReview(review);
+    } catch (cause) {
+      setReviewError(studentError(cause));
+    } finally {
+      setReviewLoading(false);
+    }
   }
 
   function remove(cv: CvMetadata) {
@@ -189,44 +411,117 @@ export function StudentCvsPage() {
     });
   }
 
-  function scrollToUpload() {
-    document.getElementById("cv-upload-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  function openUpload() {
+    setShowUpload(true);
+    setTimeout(() => {
+      document
+        .getElementById("cv-upload-anchor")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 30);
   }
 
   return (
     <div className="cm-cv-page">
       <header className="cm-cv-page-header">
         <div className="cm-cv-page-header__copy">
-          <p className="cm-cv-eyebrow">Career workspace <span aria-hidden="true">/</span> Documents</p>
-          <h2>My CVs</h2>
-          <p>Keep your career story close. Upload, review, and choose when a CV is ready for analysis.</p>
+          <p className="cm-cv-eyebrow">
+            Career workspace <span aria-hidden="true">/</span> CVs &amp; AI
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-[#17212c]">
+            My CVs &amp; AI Review
+          </h1>
+          <p>
+            Upload a CV, extract verified skills with AI, get actionable CV coaching, and confirm skills into your profile.
+          </p>
         </div>
         <div className="cm-cv-page-header__actions">
-          <span className="cm-cv-privacy-pill"><LockKeyhole size={15} aria-hidden="true" /> Private workspace</span>
-          <Button onClick={scrollToUpload}><UploadCloud size={17} aria-hidden="true" /> Upload a CV</Button>
+          <Button onClick={() => (showUpload ? setShowUpload(false) : openUpload())}>
+            <UploadCloud size={17} aria-hidden="true" />{" "}
+            {showUpload ? "Hide upload" : "Upload a CV"}
+          </Button>
         </div>
       </header>
 
-      <section className="cm-cv-assurance" aria-label="CV privacy information">
-        <span className="cm-cv-assurance__icon"><BadgeCheck size={18} aria-hidden="true" /></span>
-        <p><strong>Your documents belong to you.</strong> CVs are stored privately. External AI processing only happens when you explicitly opt in before starting an analysis.</p>
-        <span className="cm-cv-assurance__formats">PDF <span aria-hidden="true">·</span> DOCX <span aria-hidden="true">·</span> 10 MiB max</span>
+      <section
+        id="ai-consent-banner"
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
+          consent || !aiStatus?.requiresExternalConsent
+            ? "border-[#cfe6da] bg-[#f3faf6]"
+            : "border-amber-200 bg-amber-50/70"
+        }`}
+        aria-label="AI privacy and external processing consent"
+      >
+        <div className="flex items-center gap-2.5 text-xs text-[#334155]">
+          <LockKeyhole size={15} className="shrink-0 text-[#06573f]" aria-hidden="true" />
+          <span>
+            {aiStatus ? (
+              <strong className="inline-flex items-center gap-1 text-[#17212c]">
+                <Cpu size={13} aria-hidden="true" />
+                {aiStatus.provider}
+                {aiStatus.model ? ` (${aiStatus.model})` : ""}
+              </strong>
+            ) : (
+              <strong className="text-[#17212c]">Private CV workspace</strong>
+            )}
+            {" · "}Contacts are masked before AI analysis; profile changes require your confirmation.
+          </span>
+        </div>
+        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#cfd9e3] bg-white px-3 py-1.5 text-xs font-semibold text-[#17212c]">
+          <input
+            type="checkbox"
+            className="size-3.5 accent-[#007c5a]"
+            checked={consent}
+            onChange={(event) => {
+              setConsent(event.target.checked);
+              if (event.target.checked) setError("");
+            }}
+          />
+          <ShieldCheck size={14} className="text-[#007c5a]" aria-hidden="true" />
+          <span>Allow external AI processing</span>
+        </label>
       </section>
 
-      <CvUploadPanel
-        file={file}
-        onFileChange={selectFile}
-        onUpload={submitUpload}
-        uploading={uploading}
-        progress={uploadProgress}
-        uploadError={uploadError}
-        onRetry={() => void upload()}
-        consent={consent}
-        onConsentChange={setConsent}
-      />
+      {error && (
+        <div className="cm-cv-operation-error" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setError("")}
+            aria-label="Dismiss message"
+          >
+            ×
+          </button>
+        </div>
+      )}
+      {message && (
+        <div className="cm-cv-success-toast" role="status">
+          <BadgeCheck size={17} aria-hidden="true" />
+          <span>{message}</span>
+          <button
+            type="button"
+            onClick={() => setMessage("")}
+            aria-label="Dismiss message"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
-      {error && <div className="cm-cv-operation-error" role="alert"><span>{error}</span><button type="button" onClick={() => setError("")} aria-label="Dismiss message">×</button></div>}
-      {message && <div className="cm-cv-success-toast" role="status"><BadgeCheck size={17} aria-hidden="true" /><span>{message}</span><button type="button" onClick={() => setMessage("")} aria-label="Dismiss message">×</button></div>}
+      {showUpload && (
+        <div id="cv-upload-anchor">
+          <CvUploadPanel
+            file={file}
+            onFileChange={selectFile}
+            onUpload={submitUpload}
+            uploading={uploading}
+            progress={uploadProgress}
+            uploadError={uploadError}
+            onRetry={() => void upload()}
+            consent={consent}
+            onConsentChange={setConsent}
+          />
+        </div>
+      )}
 
       <CvDocumentList
         list={list}
@@ -240,13 +535,46 @@ export function StudentCvsPage() {
         onPageChange={setPage}
         onDownload={download}
         onAnalyze={analyze}
+        onViewAnalysis={viewLatestAnalysis}
         onDelete={setDeleteTarget}
-        onUploadFirst={scrollToUpload}
+        onUploadFirst={openUpload}
       />
 
-      {job && <CvAnalysisDashboard analysis={analysis} loading={isAnalyzing} error={pollError} onRefresh={() => setPollAttempt((current) => current + 1)} onRetryAnalysis={retryAnalysis} />}
+      <div id="cv-analysis-anchor">
+        {job && (
+          <CvAnalysisDashboard
+            analysis={analysis}
+            loading={isAnalyzing}
+            error={pollError}
+            onRefresh={() => setPollAttempt((current) => current + 1)}
+            onRetryAnalysis={retryAnalysis}
+            confirmedSkillIds={confirmedSkillIds}
+            onApplySkills={applySkillsToProfile}
+            applyingSkills={applyingSkills}
+            applySkillsMessage={applySkillsMessage}
+            applySkillsError={applySkillsError}
+            onApplyCareerGoal={applyCareerGoalToProfile}
+            applyingGoal={applyingGoal}
+            applyGoalMessage={applyGoalMessage}
+            cvReview={cvReview}
+            reviewLoading={reviewLoading}
+            reviewError={reviewError}
+            onRequestReview={() => void generateCvReview()}
+            onExploreMatches={
+              onNavigate
+                ? () => onNavigate("/student?section=recommendations")
+                : () => window.location.assign("/student?section=recommendations")
+            }
+          />
+        )}
+      </div>
 
-      <CvDeleteDialog cv={deleteTarget} deleting={busy && !!deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={() => deleteTarget && remove(deleteTarget)} />
+      <CvDeleteDialog
+        cv={deleteTarget}
+        deleting={busy && !!deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && remove(deleteTarget)}
+      />
     </div>
   );
 }

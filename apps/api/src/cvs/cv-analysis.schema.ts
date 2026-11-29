@@ -39,7 +39,7 @@ export const analysisResponseSchema: SchemaObject = {
       type: 'string',
       enum: ['QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED'],
     },
-    provider: { type: 'string', enum: ['mock', 'gemini'] },
+    provider: { type: 'string', enum: ['mock', 'gemini', 'groq'] },
     model: { type: 'string' },
     modelVersion: nullableString,
     promptVersion: nullableString,

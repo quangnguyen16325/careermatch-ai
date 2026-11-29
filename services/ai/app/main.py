@@ -5,10 +5,17 @@ from fastapi import Depends, FastAPI, Header, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from .advisor import (
+    CareerAdvisor,
+    CvReviewRequest,
+    CvReviewResponse,
+    JobFitAdviceRequest,
+    JobFitAdviceResponse,
+)
 from .config import settings
 from .document_api import router as document_router
 from .embeddings import MOCK_EMBEDDING_MODEL, calculate_semantic_similarity, generate_embedding
-from .provider import GeminiProvider, ProviderFailure
+from .provider import ExtractionProvider, GeminiProvider, GroqProvider, ProviderFailure
 from .schemas import (
     CorrelationId,
     CvAnalysisRequest,
@@ -35,6 +42,12 @@ app = FastAPI(
 app.include_router(document_router)
 
 gemini_provider = GeminiProvider(settings)
+groq_provider = GroqProvider(settings)
+career_advisor = CareerAdvisor(settings)
+
+
+def get_career_advisor() -> CareerAdvisor:
+    return career_advisor
 
 
 CorrelationHeader = Annotated[CorrelationId | None, Header(alias="X-Correlation-ID")]
@@ -46,8 +59,8 @@ def trace_response(response: Response, header: str | None, body: str | None) -> 
     return correlation_id
 
 
-def get_gemini_provider() -> GeminiProvider:
-    return gemini_provider
+def get_extraction_provider() -> ExtractionProvider:
+    return groq_provider if settings.llm_provider == "groq" else gemini_provider
 
 
 @app.exception_handler(ProviderFailure)
@@ -93,7 +106,7 @@ def health() -> HealthResponse:
 )
 def readiness() -> ReadinessResponse:
     if settings.llm_provider != "mock" and not (
-        settings.llm_provider == "gemini" and settings.gemini_configured()
+        settings.llm_provider in {"gemini", "groq"} and settings.external_provider_configured()
     ):
         raise ProviderFailure("AI_CONFIGURATION_ERROR", 503)
     return ReadinessResponse(**health().model_dump())
@@ -107,7 +120,7 @@ def readiness() -> ReadinessResponse:
 async def cv_analysis(
     request: CvAnalysisRequest,
     response: Response,
-    provider: Annotated[GeminiProvider, Depends(get_gemini_provider)],
+    provider: Annotated[ExtractionProvider, Depends(get_extraction_provider)],
     correlation_header: CorrelationHeader = None,
 ) -> CvAnalysisResponse:
     correlation_id = trace_response(response, correlation_header, request.correlation_id)
@@ -119,7 +132,7 @@ async def cv_analysis(
         request.expected_provider is not None and request.expected_provider != settings.llm_provider
     ) or (request.expected_model is not None and request.expected_model != actual_model):
         raise ProviderFailure("AI_CONFIGURATION_ERROR")
-    if settings.llm_provider == "gemini":
+    if settings.llm_provider in {"gemini", "groq"}:
         if not request.consent_to_external_processing:
             raise ProviderFailure("AI_CONSENT_REQUIRED", 403)
         return await provider.analyze(request.text, correlation_id)
@@ -181,3 +194,35 @@ def compute_semantic_similarity(
         model=MOCK_EMBEDDING_MODEL,
         correlation_id=trace_response(response, correlation_header, request.correlation_id),
     )
+
+
+@app.post(
+    "/v1/advisor/cv-review",
+    response_model=CvReviewResponse,
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
+)
+async def advisor_cv_review(
+    request: CvReviewRequest,
+    response: Response,
+    advisor: Annotated[CareerAdvisor, Depends(get_career_advisor)],
+    correlation_header: CorrelationHeader = None,
+) -> CvReviewResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await advisor.review_cv(request, correlation_id)
+
+
+@app.post(
+    "/v1/advisor/job-fit",
+    response_model=JobFitAdviceResponse,
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
+)
+async def advisor_job_fit(
+    request: JobFitAdviceRequest,
+    response: Response,
+    advisor: Annotated[CareerAdvisor, Depends(get_career_advisor)],
+    correlation_header: CorrelationHeader = None,
+) -> JobFitAdviceResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await advisor.advise_job_fit(request, correlation_id)

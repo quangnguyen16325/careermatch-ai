@@ -209,6 +209,16 @@ function parseRecommendations(value: unknown): JobRecommendationsPage {
   };
 }
 
+export type JobFitAdvice = {
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+  actionPlan: string[];
+  provider: string;
+  model: string;
+  advisoryOnly: true;
+};
+
 export async function getJobRecommendations(
   page: number,
   pageSize: number,
@@ -223,4 +233,14 @@ export async function getJobRecommendations(
     { signal },
   );
   return parseRecommendations(response);
+}
+
+export function requestJobFitAdvice(
+  jobId: string,
+  consentToExternalProcessing: boolean,
+): Promise<JobFitAdvice> {
+  return apiClient.post<JobFitAdvice>(
+    `/students/me/recommendations/${encodeURIComponent(jobId)}/ai-advice`,
+    { consentToExternalProcessing },
+  );
 }

@@ -3,9 +3,12 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
+import { CvAnalysisClient } from '../cvs/cv-analysis-client.js';
 import { Prisma } from '../generated/prisma/client.js';
 import {
   ApplicationStatus,
@@ -27,7 +30,11 @@ import { HiringOutcomeDto } from './dto/hiring-outcome.dto.js';
 
 @Injectable()
 export class ApplicationsService {
-  constructor(private readonly db: DatabaseService) {}
+  private readonly logger = new Logger(ApplicationsService.name);
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly ai?: CvAnalysisClient,
+  ) {}
 
   private async getStudentProfile(userId: string) {
     const student = await this.db.client.studentProfile.findUnique({
@@ -120,7 +127,7 @@ export class ApplicationsService {
     }
 
     try {
-      return await this.db.client.$transaction(async (tx) => {
+      const created = await this.db.client.$transaction(async (tx) => {
         const application = await tx.application.create({
           data: {
             studentId: student.id,
@@ -183,6 +190,8 @@ export class ApplicationsService {
 
         return application;
       });
+      await this.recordApplicationMatch(student.id, jobId);
+      return created;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -194,6 +203,102 @@ export class ApplicationsService {
         });
       }
       throw error;
+    }
+  }
+
+  private async recordApplicationMatch(studentId: string, jobId: string) {
+    if (!this.ai) return;
+    try {
+      const [profile, job] = await Promise.all([
+        this.db.client.studentProfile.findUnique({
+          where: { id: studentId },
+          select: {
+            id: true,
+            headline: true,
+            biography: true,
+            careerGoal: true,
+            skills: { select: { skill: { select: { name: true } } } },
+          },
+        }),
+        this.db.client.job.findUnique({
+          where: { id: jobId },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            skills: {
+              select: { required: true, skill: { select: { name: true } } },
+            },
+          },
+        }),
+      ]);
+      if (!profile || !job) return;
+      const studentSkills = profile.skills.map(({ skill }) => skill.name);
+      const requiredSkills = job.skills
+        .filter(({ required }) => required)
+        .map(({ skill }) => skill.name);
+      const preferredSkills = job.skills
+        .filter(({ required }) => !required)
+        .map(({ skill }) => skill.name);
+      const studentExperience = [
+        profile.headline,
+        profile.careerGoal,
+        profile.biography,
+      ]
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        .join('\n')
+        .slice(0, 4000);
+      const jobDescription = [job.title, job.description]
+        .filter((v) => v && v.trim().length > 0)
+        .join('\n')
+        .slice(0, 4000);
+      const includeSemantic =
+        studentExperience.length > 0 && jobDescription.length > 0;
+      const match = await this.ai.calculateMatch(
+        {
+          studentId: profile.id,
+          jobId: job.id,
+          studentSkills,
+          requiredSkills,
+          preferredSkills,
+          ...(includeSemantic
+            ? { studentExperience, jobDescription, includeSemantic: true }
+            : {}),
+        },
+        AbortSignal.timeout(4000),
+      );
+      await this.db.client.jobMatch.upsert({
+        where: {
+          studentId_jobId_engineVersion: {
+            studentId: profile.id,
+            jobId: job.id,
+            engineVersion: match.engineVersion,
+          },
+        },
+        create: {
+          studentId: profile.id,
+          jobId: job.id,
+          score: match.score,
+          skillScore: match.skillScore,
+          semanticScore: match.semanticScore,
+          matchedSkills: match.matchedSkills as Prisma.InputJsonValue,
+          missingSkills: match.missingSkills as Prisma.InputJsonValue,
+          explanation: match.explanation,
+          engineVersion: match.engineVersion,
+        },
+        update: {
+          score: match.score,
+          skillScore: match.skillScore,
+          semanticScore: match.semanticScore,
+          matchedSkills: match.matchedSkills as Prisma.InputJsonValue,
+          missingSkills: match.missingSkills as Prisma.InputJsonValue,
+          explanation: match.explanation,
+        },
+      });
+    } catch {
+      this.logger.warn(
+        `Best-effort AI JobMatch computation skipped for application (${studentId}, ${jobId}).`,
+      );
     }
   }
 

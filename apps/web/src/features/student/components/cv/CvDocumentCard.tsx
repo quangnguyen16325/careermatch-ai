@@ -1,4 +1,4 @@
-import { CalendarDays, Download, FileText, Sparkles, Trash2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, Download, Eye, FileText, Sparkles, Trash2 } from "lucide-react";
 import type { CvMetadata } from "../../api";
 import { Button } from "../../../../components/ui/Button";
 import { formatCvDate, formatCvSize, getCvFileKind } from "./cvPresentation";
@@ -9,11 +9,24 @@ type CvDocumentCardProps = {
   analyzing: boolean;
   onDownload: () => void;
   onAnalyze: () => void;
+  onViewAnalysis?: () => void;
   onDelete: () => void;
 };
 
-export function CvDocumentCard({ cv, busy, analyzing, onDownload, onAnalyze, onDelete }: CvDocumentCardProps) {
+export function CvDocumentCard({
+  cv,
+  busy,
+  analyzing,
+  onDownload,
+  onAnalyze,
+  onViewAnalysis,
+  onDelete,
+}: CvDocumentCardProps) {
   const kind = getCvFileKind(cv);
+  const latest = cv.latestAnalysis ?? null;
+  const hasAnalysis = Boolean(latest);
+  const isCompleted = latest?.status === "COMPLETED";
+  const isInProgress = latest?.status === "QUEUED" || latest?.status === "PROCESSING";
 
   return (
     <li className="cm-cv-document-item">
@@ -25,7 +38,18 @@ export function CvDocumentCard({ cv, busy, analyzing, onDownload, onAnalyze, onD
         <div className="cm-cv-document-card__main">
           <div className="cm-cv-document-card__title-row">
             <h3 title={cv.originalName}>{cv.originalName}</h3>
-            <span className="cm-cv-document-status"><span /> Uploaded</span>
+            {isCompleted ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#b7dccb] bg-[#e9f6ef] px-2.5 py-0.5 text-xs font-semibold text-[#06573f]">
+                <CheckCircle2 size={12} aria-hidden="true" />
+                Analyzed · {latest.skillCount} {latest.skillCount === 1 ? "skill" : "skills"}
+              </span>
+            ) : isInProgress ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                Analyzing…
+              </span>
+            ) : (
+              <span className="cm-cv-document-status"><span /> Uploaded</span>
+            )}
           </div>
           <div className="cm-cv-document-meta">
             <span>{kind.toUpperCase()}</span>
@@ -35,9 +59,29 @@ export function CvDocumentCard({ cv, busy, analyzing, onDownload, onAnalyze, onD
             <span className="cm-cv-date"><CalendarDays size={13} aria-hidden="true" /> {formatCvDate(cv.createdAt)}</span>
           </div>
           <div className="cm-cv-document-actions">
-            <Button size="sm" variant="secondary" disabled={busy} onClick={onDownload}><Download size={15} aria-hidden="true" /> Download</Button>
-            <Button size="sm" disabled={busy || analyzing} onClick={onAnalyze}><Sparkles size={15} aria-hidden="true" /> Analyze CV</Button>
-            <Button size="sm" variant="ghost" className="cm-cv-delete-action" disabled={busy} aria-label="Delete" title={`Delete ${cv.originalName}`} onClick={onDelete}><Trash2 size={15} aria-hidden="true" /><span>Delete</span></Button>
+            {hasAnalysis && onViewAnalysis && (
+              <Button size="sm" variant="secondary" disabled={busy} onClick={onViewAnalysis}>
+                <Eye size={15} aria-hidden="true" /> View analysis
+              </Button>
+            )}
+            <Button size="sm" disabled={busy || analyzing} onClick={onAnalyze}>
+              <Sparkles size={15} aria-hidden="true" /> {isCompleted ? "Re-analyze CV" : "Analyze CV"}
+            </Button>
+            <Button size="sm" variant="secondary" disabled={busy} onClick={onDownload}>
+              <Download size={15} aria-hidden="true" /> Download
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="cm-cv-delete-action"
+              disabled={busy}
+              aria-label={`Delete ${cv.originalName}`}
+              title={`Delete ${cv.originalName}`}
+              onClick={onDelete}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              <span>Delete</span>
+            </Button>
           </div>
         </div>
       </article>

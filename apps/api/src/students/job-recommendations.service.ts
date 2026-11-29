@@ -1,4 +1,11 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JobStatus } from '../generated/prisma/enums.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -15,17 +22,59 @@ import type {
 
 const profileSelect = {
   id: true,
+  headline: true,
+  biography: true,
+  careerGoal: true,
+  experience: true,
+  projects: true,
   skills: {
     select: { skill: { select: { name: true } } },
     orderBy: [{ skill: { name: 'asc' as const } }],
   },
 } satisfies Prisma.StudentProfileSelect;
 
+function buildStudentExperienceText(profile: {
+  headline?: string | null;
+  biography?: string | null;
+  careerGoal?: string | null;
+  experience?: unknown;
+  projects?: unknown;
+}): string {
+  const parts: string[] = [];
+  if (profile.headline?.trim()) parts.push(profile.headline.trim());
+  if (profile.careerGoal?.trim()) parts.push(profile.careerGoal.trim());
+  if (profile.biography?.trim()) parts.push(profile.biography.trim());
+  if (Array.isArray(profile.experience)) {
+    for (const item of profile.experience.slice(0, 10)) {
+      if (item && typeof item === 'object') {
+        const entry = item as Record<string, unknown>;
+        const line = [entry.title, entry.employer, entry.description]
+          .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+          .join(' — ');
+        if (line) parts.push(line);
+      }
+    }
+  }
+  if (Array.isArray(profile.projects)) {
+    for (const item of profile.projects.slice(0, 10)) {
+      if (item && typeof item === 'object') {
+        const entry = item as Record<string, unknown>;
+        const line = [entry.name, entry.description]
+          .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+          .join(': ');
+        if (line) parts.push(line);
+      }
+    }
+  }
+  return parts.join('\n').slice(0, 6000);
+}
+
 @Injectable()
 export class JobRecommendationsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly ai: CvAnalysisClient,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   async getRecommendations(
@@ -87,6 +136,7 @@ export class JobRecommendationsService {
       match: Awaited<ReturnType<CvAnalysisClient['calculateMatch']>>;
     }[] = [];
 
+    const studentExperience = buildStudentExperienceText(profile);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     try {
@@ -94,24 +144,42 @@ export class JobRecommendationsService {
         if (controller.signal.aborted) throw new AnalysisFailure('AI_TIMEOUT');
         const batch = jobs.slice(offset, offset + 4);
         const results = await Promise.all(
-          batch.map(async (job) => ({
-            job,
-            match: await this.ai.calculateMatch({
-              studentId: profile.id,
-              jobId: job.id,
-              studentSkills,
-              requiredSkills: this.distinctNames(
-                job.skills
-                  .filter(({ required }) => required)
-                  .map(({ skill }) => skill.name),
+          batch.map(async (job) => {
+            const jobDescription = [job.title, job.description]
+              .filter((part) => part && part.trim())
+              .join('\n')
+              .slice(0, 6000);
+            const includeSemantic =
+              studentExperience.length > 0 && jobDescription.length > 0;
+            return {
+              job,
+              match: await this.ai.calculateMatch(
+                {
+                  studentId: profile.id,
+                  jobId: job.id,
+                  studentSkills,
+                  requiredSkills: this.distinctNames(
+                    job.skills
+                      .filter(({ required }) => required)
+                      .map(({ skill }) => skill.name),
+                  ),
+                  preferredSkills: this.distinctNames(
+                    job.skills
+                      .filter(({ required }) => !required)
+                      .map(({ skill }) => skill.name),
+                  ),
+                  ...(includeSemantic
+                    ? {
+                        studentExperience,
+                        jobDescription,
+                        includeSemantic: true,
+                      }
+                    : {}),
+                },
+                controller.signal,
               ),
-              preferredSkills: this.distinctNames(
-                job.skills
-                  .filter(({ required }) => !required)
-                  .map(({ skill }) => skill.name),
-              ),
-            }, controller.signal),
-          })),
+            };
+          }),
         );
         scored.push(...results);
       }
@@ -166,6 +234,92 @@ export class JobRecommendationsService {
       },
       profileStatus: 'READY',
     };
+  }
+
+  async getJobFitAdvice(userId: string, jobId: string, consent: boolean) {
+    const provider = this.config?.get<string>('CV_ANALYSIS_PROVIDER', 'mock') ?? 'mock';
+    if (provider !== 'mock' && !consent) {
+      throw new BadRequestException({
+        code: 'AI_CONSENT_REQUIRED',
+        message: 'Explicit external processing consent is required.',
+      });
+    }
+    const profile = await this.db.client.studentProfile.findUnique({
+      where: { userId },
+      select: profileSelect,
+    });
+    if (!profile) {
+      throw new NotFoundException({
+        code: 'STUDENT_PROFILE_NOT_FOUND',
+        message: 'Complete your student profile before requesting AI job fit advice.',
+      });
+    }
+    const job = await this.db.client.job.findFirst({
+      where: { id: jobId, status: JobStatus.PUBLISHED },
+      include: {
+        skills: {
+          include: { skill: { select: { name: true } } },
+        },
+      },
+    });
+    if (!job) {
+      throw new NotFoundException({
+        code: 'JOB_NOT_FOUND',
+        message: 'Published job not found.',
+      });
+    }
+
+    const studentSkills = this.distinctNames(
+      profile.skills.map(({ skill }) => skill.name),
+    );
+    const requiredSkills = this.distinctNames(
+      job.skills.filter(({ required }) => required).map(({ skill }) => skill.name),
+    );
+    const preferredSkills = this.distinctNames(
+      job.skills.filter(({ required }) => !required).map(({ skill }) => skill.name),
+    );
+    const studentExperience = buildStudentExperienceText(profile);
+    const jobDescription = [job.title, job.description]
+      .filter((part) => part && part.trim())
+      .join('\n')
+      .slice(0, 6000);
+    const includeSemantic =
+      studentExperience.length > 0 && jobDescription.length > 0;
+
+    try {
+      const match = await this.ai.calculateMatch({
+        studentId: profile.id,
+        jobId: job.id,
+        studentSkills,
+        requiredSkills,
+        preferredSkills,
+        ...(includeSemantic
+          ? { studentExperience, jobDescription, includeSemantic: true }
+          : {}),
+      });
+      return await this.ai.adviseJobFit({
+        studentSkills,
+        studentHeadline: profile.headline ?? null,
+        studentCareerGoal: profile.careerGoal ?? null,
+        studentExperienceSummary: studentExperience || null,
+        jobTitle: job.title,
+        jobDescription: job.description,
+        requiredSkills,
+        preferredSkills,
+        matchedSkills: match.matchedSkills,
+        missingSkills: match.missingSkills,
+        matchScore: match.score,
+        consentToExternalProcessing: consent,
+      });
+    } catch (error) {
+      if (error instanceof AnalysisFailure) {
+        throw new ServiceUnavailableException({
+          code: error.code,
+          message: 'AI job fit advice is temporarily unavailable.',
+        });
+      }
+      throw error;
+    }
   }
 
   private distinctNames(names: string[]): string[] {
