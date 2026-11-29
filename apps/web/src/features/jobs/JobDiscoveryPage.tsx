@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -39,7 +40,8 @@ import { SavedJobButton } from "./SavedJobButton";
 import { StudentJobApplicationAction } from "../student/applications/StudentJobApplicationAction";
 
 export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
-  const { tx } = useI18n();
+  const ui = useUiCopy();
+  const { tx, locale } = useI18n();
   const [jobId, setJobId] = useState(() => new URLSearchParams(location.search).get("jobId"));
   const [companyId, setCompanyId] = useState(() => new URLSearchParams(location.search).get("companyId"));
   const [form, setForm] = useState<JobSearchFilters>(() => parseJobSearch(location.search));
@@ -305,8 +307,8 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
               {appliedFilters.length > 0 && <Button className="flex-1" variant="secondary" size="lg" type="button" disabled={busy} onClick={() => applyFilters(EMPTY_JOB_SEARCH_FILTERS)}>{tx("Clear all filters", "Xóa bộ lọc")}</Button>}
             </div>
           </form>
-          {filterOptionsError && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert"><p>{filterOptionsError}</p><Button size="sm" variant="secondary" onClick={retryFilters}>Retry filters</Button></div>}
-          {appliedFilters.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Applied job filters">{appliedFilters.map((filter, index) => <span key={`${index}-${filter}`} className="rounded-full border border-[#cde5da] bg-[#edf7f2] px-3 py-1 text-xs font-medium text-[#175740]">{filter}</span>)}</div>}
+          {filterOptionsError && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert"><p>{ui(filterOptionsError)}</p><Button size="sm" variant="secondary" onClick={retryFilters}>{ui("Retry filters")}</Button></div>}
+          {appliedFilters.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2" aria-label={ui("Applied job filters")}>{appliedFilters.map((filter, index) => <span key={`${index}-${filter}`} className="rounded-full border border-[#cde5da] bg-[#edf7f2] px-3 py-1 text-xs font-medium text-[#175740]">{filter}</span>)}</div>}
         </Card>
       )}
 
@@ -319,7 +321,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
       {error && (
         <Card>
           <p role="alert" className="font-medium text-rose-700">
-            {error}
+            {ui(error)}
           </p>
           <Button
             className="mt-4"
@@ -358,33 +360,30 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                 </span>
               )}
               <CompanyVerifiedBadge status={detail.company.verificationStatus} compact />
-              <span className="rounded-full border border-[var(--cm-border)] bg-[var(--cm-surface-subtle)] px-3 py-1 text-xs font-medium text-[var(--cm-muted)]">
-                {detail.workMode === "REMOTE"
-                  ? tx("REMOTE", "Từ xa")
-                  : detail.workMode === "HYBRID"
-                    ? tx("HYBRID", "Linh hoạt")
-                    : tx("ONSITE", "Tại văn phòng")}
-              </span>
-              <span className="rounded-full border border-[var(--cm-border)] bg-[var(--cm-surface-subtle)] px-3 py-1 text-xs font-medium text-[var(--cm-muted)]">
-                {detail.employmentType}
-              </span>
             </div>
             <h3 className="mt-4 text-3xl font-bold tracking-tight text-[var(--cm-ink)]">
               {detail.title}
             </h3>
-            <p className="mt-3 flex items-center gap-2 text-sm text-[var(--cm-muted)]">
-              <MapPin aria-hidden="true" size={16} className="text-[var(--cm-accent)]" />
-              {detail.location || tx("Location not specified", "Chưa cập nhật địa điểm")} · {detail.workMode} ·{" "}
-              {detail.employmentType}
-            </p>
-            <div className="my-7 h-px bg-[var(--cm-border)]" />
+            <dl className="my-6 grid grid-cols-2 gap-x-5 gap-y-4 rounded-2xl border border-[var(--cm-border)] bg-[var(--cm-surface-subtle)] p-5 sm:grid-cols-3">
+              {[
+                [tx("Location", "Địa điểm"), detail.location],
+                [tx("Work arrangement", "Nơi làm việc"), detail.workMode === "REMOTE" ? tx("Remote", "Từ xa") : detail.workMode === "HYBRID" ? tx("Hybrid", "Kết hợp") : detail.workMode === "ONSITE" ? tx("On-site", "Tại văn phòng") : null],
+                [tx("Employment type", "Loại hợp đồng"), detail.employmentType && tx(detail.employmentType, ({ "Full-time": "Toàn thời gian", "Part-time": "Bán thời gian", Internship: "Thực tập", Contract: "Hợp đồng" } as Record<string,string>)[detail.employmentType] ?? detail.employmentType)],
+                [tx("Salary", "Thu nhập"), detail.salary || tx("Not disclosed", "Chưa công bố")],
+                [tx("Experience", "Kinh nghiệm"), detail.experienceLevel],
+                [tx("Category", "Ngành nghề"), detail.category?.name],
+                [tx("Published", "Ngày đăng"), detail.publishedAt && new Date(detail.publishedAt).toLocaleDateString(locale)],
+              ].map(([label, value]) => value && <div key={label}><dt className="text-xs text-[var(--cm-muted)]">{label}</dt><dd className="mt-1 break-words text-sm font-semibold">{value}</dd></div>)}
+            </dl>
             <h4 className="text-base font-semibold text-[var(--cm-ink)]">
               {tx("About the role", "Mô tả công việc")}
             </h4>
             <p className="mt-3 whitespace-pre-wrap break-words leading-7 text-[var(--cm-ink-secondary)]">
               {detail.description}
             </p>
-            <h4 className="mt-8 text-base font-semibold text-[var(--cm-ink)]">
+            {[[tx("Requirements", "Yêu cầu ứng viên"), detail.requirements], [tx("Benefits", "Quyền lợi"), detail.benefits]].map(([label, body]) =>
+              body && <section key={label} className="mt-7"><h4 className="font-semibold">{label}</h4><p className="mt-2 whitespace-pre-line leading-7 text-[var(--cm-ink-secondary)]">{body}</p></section>)}
+            {detail.skills.length > 0 && <><h4 className="mt-8 text-base font-semibold text-[var(--cm-ink)]">
               {tx("Skills", "Kỹ năng yêu cầu")}
             </h4>
             <ul className="mt-3 flex flex-wrap gap-2">
@@ -401,9 +400,9 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                   {required ? tx(" · Required", " · Bắt buộc") : ""}
                 </li>
               ))}
-            </ul>
-            <a href="/student?section=profile" className="action-link mt-8">
-              {tx("Review my career profile", "Xem lại hồ sơ năng lực của tôi")}
+            </ul></>}
+            <a href={student ? "/student?section=profile" : "/sign-in?workspace=STUDENT"} className="action-link mt-8">
+              {student ? tx("Review my career profile", "Xem lại hồ sơ năng lực của tôi") : tx("Sign in to apply", "Đăng nhập để ứng tuyển")}
               <ArrowUpRight aria-hidden="true" size={15} />
             </a>
             {student && (
@@ -549,7 +548,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                         </p>
                       </div>
                     </div>
-                    <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold tracking-wide ${
+                    {job.workMode && <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold tracking-wide ${
                       job.workMode === "REMOTE"
                         ? "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300"
                         : job.workMode === "HYBRID"
@@ -561,7 +560,7 @@ export function JobDiscoveryPage({ student = false }: { student?: boolean }) {
                         : job.workMode === "HYBRID"
                           ? tx("HYBRID", "Linh hoạt")
                           : tx("ONSITE", "Tại văn phòng")}
-                    </span>
+                    </span>}
                   </div>
 
                   <div className="space-y-2">

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useRef, useState } from "react";
 import {
   Building2,
@@ -60,6 +61,7 @@ type QueueState =
   | { status: "success"; result: CompanyVerificationQueueResponse };
 
 function CompanyVerificationQueuePage() {
+  const ui = useUiCopy();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<CompanyVerificationStatus | "ALL">(
     "PENDING",
@@ -239,9 +241,9 @@ function CompanyVerificationQueuePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Review company records submitted for verification. Results come from the Admin Companies API."
+        description={ui("Review company records submitted for verification. Results come from the Admin Companies API.")}
         eyebrow="Trust and safety"
-        title="Company verification queue"
+        title={ui("Company verification queue")}
       />
 
       {successNotice ? <AdminNotice tone="success">{successNotice}</AdminNotice> : null}
@@ -252,24 +254,24 @@ function CompanyVerificationQueuePage() {
         className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]"
       >
         <label className="relative block min-w-0">
-          <span className="sr-only">Search company name or tax code</span>
+          <span className="sr-only">{ui("Search company name or tax code")}</span>
           <Search
             aria-hidden="true"
             className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
           />
           <input
-            aria-label="Search company name or tax code"
+            aria-label={ui("Search company name or tax code")}
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
             onChange={(event) => updateSearch(event.target.value)}
-            placeholder="Search name or tax code"
+            placeholder={ui("Search name or tax code")}
             type="search"
             value={search}
           />
         </label>
         <label className="block">
-          <span className="sr-only">Filter company verification status</span>
+          <span className="sr-only">{ui("Filter company verification status")}</span>
           <select
-            aria-label="Filter company verification status"
+            aria-label={ui("Filter company verification status")}
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
             onChange={(event) =>
               updateStatus(
@@ -280,7 +282,7 @@ function CompanyVerificationQueuePage() {
           >
             {statusFilters.map((filter) => (
               <option key={filter.value} value={filter.value}>
-                {filter.label}
+                {ui(filter.label)}
               </option>
             ))}
           </select>
@@ -289,7 +291,7 @@ function CompanyVerificationQueuePage() {
 
       {queue.status === "loading" ? (
         <AdminNotice tone="loading">
-          Loading company verification requests...
+          {ui("Loading company verification requests...")}
         </AdminNotice>
       ) : queue.status === "error" ? (
         <Card className="space-y-4">
@@ -299,7 +301,7 @@ function CompanyVerificationQueuePage() {
             onClick={retryLoading}
             variant="secondary"
           >
-            Retry loading companies
+            {ui("Retry loading companies")}
           </Button>
         </Card>
       ) : (
@@ -373,14 +375,15 @@ function QueueResults({
   page: number;
   result: CompanyVerificationQueueResponse;
 }) {
+  const ui = useUiCopy();
   const { data, meta } = result;
 
   return (
     <>
       <div>
-        <h2 className="font-semibold text-slate-950">Company records</h2>
+        <h2 className="font-semibold text-slate-950">{ui("Company records")}</h2>
         <p aria-live="polite" className="mt-1 text-sm text-slate-500">
-          {meta.total} {meta.total === 1 ? "company" : "companies"} found
+          {meta.total} {meta.total === 1 ? ui("company") : ui("companies")} {ui("found")}
         </p>
       </div>
 
@@ -392,13 +395,13 @@ function QueueResults({
           />
           <h3 className="mt-4 text-lg font-semibold text-slate-950">
             {isFiltered
-              ? "No companies match these filters"
-              : "No company records yet"}
+              ? ui("No companies match these filters")
+              : ui("No company records yet")}
           </h3>
           <p className="mt-2 text-sm text-slate-600">
             {isFiltered
-              ? "Try a different search term or verification status."
-              : "Company verification requests will appear here when submitted."}
+              ? ui("Try a different search term or verification status.")
+              : ui("Company verification requests will appear here when submitted.")}
           </p>
         </Card>
       ) : (
@@ -416,11 +419,11 @@ function QueueResults({
 
       {meta.totalPages > 1 ? (
         <nav
-          aria-label="Company queue pagination"
+          aria-label={ui("Company queue pagination")}
           className="flex flex-wrap items-center justify-between gap-3"
         >
           <p className="text-sm text-slate-600">
-            Page {meta.page} of {meta.totalPages}
+            {ui("Page")} {meta.page} {ui("of")} {meta.totalPages}
           </p>
           <div className="flex gap-2">
             <Button
@@ -430,7 +433,7 @@ function QueueResults({
               size="sm"
               variant="secondary"
             >
-              Previous
+              {ui("Previous")}
             </Button>
             <Button
               disabled={page >= meta.totalPages}
@@ -439,7 +442,7 @@ function QueueResults({
               size="sm"
               variant="secondary"
             >
-              Next
+              {ui("Next")}
             </Button>
           </div>
         </nav>
@@ -457,6 +460,7 @@ function CompanyQueueCard({
   onDecision: (status: CompanyVerificationDecision["status"]) => void;
   onOpenDetails: () => void;
 }) {
+  const ui = useUiCopy();
   const tone = getStatusTone(company.verificationStatus);
   const availableDecisions = getAvailableDecisions(company.verificationStatus);
 
@@ -478,25 +482,25 @@ function CompanyQueueCard({
             </div>
             <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-slate-500">Tax code</dt>
+                <dt className="text-xs text-slate-500">{ui("Tax code")}</dt>
                 <dd className="mt-0.5 break-all font-medium text-slate-800">
-                  {company.taxCode || "Not provided"}
+                  {company.taxCode || ui("Not provided")}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Location</dt>
+                <dt className="text-xs text-slate-500">{ui("Location")}</dt>
                 <dd className="mt-0.5 break-words font-medium text-slate-800">
-                  {company.location || "Not provided"}
+                  {company.location || ui("Not provided")}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Employer accounts</dt>
+                <dt className="text-xs text-slate-500">{ui("Employer accounts")}</dt>
                 <dd className="mt-0.5 font-medium text-slate-800">
                   {company._count.employers}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Jobs</dt>
+                <dt className="text-xs text-slate-500">{ui("Jobs")}</dt>
                 <dd className="mt-0.5 font-medium text-slate-800">
                   {company._count.jobs}
                 </dd>
@@ -508,13 +512,13 @@ function CompanyQueueCard({
               </p>
             ) : null}
             <p className="mt-3 text-xs text-slate-500">
-              Created {formatDate(company.createdAt)}
+              {ui("Created")} {formatDate(company.createdAt)}
             </p>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-2 self-end sm:self-start">
           <Button onClick={onOpenDetails} size="sm" variant="secondary">
-            View details
+            {ui("View details")}
           </Button>
           {availableDecisions.map((decision) => (
             <Button
@@ -557,6 +561,7 @@ function CompanyVerificationDecisionDialog({
   validationError: string;
   canRefresh: boolean;
 }) {
+  const ui = useUiCopy();
   const actionLabel = getDecisionLabel(status, company.verificationStatus);
   const requiresReason = status === "REJECTED";
 
@@ -572,16 +577,15 @@ function CompanyVerificationDecisionDialog({
         className="text-lg font-semibold text-slate-950"
         id="company-verification-decision-title"
       >
-        Confirm {actionLabel.toLowerCase()}
+        {ui("Confirm")} {actionLabel.toLowerCase()}
       </h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        {actionLabel} <strong>{company.name}</strong>? Its status will change
-        from {company.verificationStatus} to {status}.
+        {actionLabel} <strong>{company.name}</strong>{ui("? Its status will change from")} {company.verificationStatus} {ui("to")} {status}.
       </p>
-      {error ? <AdminNotice tone="error">{error}</AdminNotice> : null}
+      {error ? <AdminNotice tone="error">{ui(error)}</AdminNotice> : null}
       {requiresReason ? (
         <label className="mt-4 block text-sm font-medium text-slate-700">
-          Reason <span aria-hidden="true" className="text-rose-700">*</span>
+          {ui("Reason")} <span aria-hidden="true" className="text-rose-700">*</span>
           <textarea
             aria-describedby={validationError ? "company-decision-reason-error" : undefined}
             aria-invalid={Boolean(validationError)}
@@ -592,7 +596,7 @@ function CompanyVerificationDecisionDialog({
             value={reason}
           />
           <span className="mt-1 block text-xs text-slate-500">
-            Enter at least 10 characters after trimming (maximum 1000).
+            {ui("Enter at least 10 characters after trimming (maximum 1000).")}
           </span>
           {validationError ? (
             <span
@@ -600,18 +604,18 @@ function CompanyVerificationDecisionDialog({
               id="company-decision-reason-error"
               role="alert"
             >
-              {validationError}
+              {ui(validationError)}
             </span>
           ) : null}
         </label>
       ) : null}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button disabled={busy} onClick={onCancel} variant="secondary">
-          Cancel
+          {ui("Cancel")}
         </Button>
         {canRefresh ? (
           <Button disabled={busy} onClick={onRefresh} variant="secondary">
-            Reload queue
+            {ui("Reload queue")}
           </Button>
         ) : null}
         <Button
@@ -619,7 +623,7 @@ function CompanyVerificationDecisionDialog({
           onClick={onSubmit}
           variant={status === "REJECTED" ? "danger" : "primary"}
         >
-          {busy ? "Submitting..." : `Confirm ${actionLabel}`}
+          {busy ? ui("Submitting...") : ui("Confirm {0}", actionLabel)}
         </Button>
       </div>
     </Modal>
@@ -633,6 +637,7 @@ function CompanyVerificationDetailDialog({
   company: CompanyVerificationQueueItem;
   onClose: () => void;
 }) {
+  const ui = useUiCopy();
   return (
     <Modal
       aria-labelledby="company-verification-detail-title"
@@ -657,11 +662,11 @@ function CompanyVerificationDetailDialog({
             </StatusBadge>
           </div>
           <p className="mt-1 text-sm text-slate-500">
-            Company verification details
+            {ui("Company verification details")}
           </p>
         </div>
         <button
-          aria-label={`Close details for ${company.name}`}
+          aria-label={ui("Close details for {0}", company.name)}
           className="grid size-10 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           onClick={onClose}
           type="button"
@@ -673,7 +678,7 @@ function CompanyVerificationDetailDialog({
       {company.description ? (
         <section className="mt-6">
           <h3 className="text-sm font-semibold text-slate-800">
-            Company description
+            {ui("Company description")}
           </h3>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
             {company.description}
@@ -682,23 +687,23 @@ function CompanyVerificationDetailDialog({
       ) : null}
 
       <dl className="mt-6 grid gap-x-6 gap-y-4 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
-        <DetailField label="Tax code" value={company.taxCode} />
-        <DetailField label="Location" value={company.location} />
-        <DetailField label="Website" value={company.website} />
-        <DetailField label="Created" value={formatDate(company.createdAt)} />
+        <DetailField label={ui("Tax code")} value={company.taxCode} />
+        <DetailField label={ui("Location")} value={company.location} />
+        <DetailField label={ui("Website")} value={company.website} />
+        <DetailField label={ui("Created")} value={formatDate(company.createdAt)} />
         {company.verifiedAt ? (
-          <DetailField label="Verified" value={formatDate(company.verifiedAt)} />
+          <DetailField label={ui("Verified")} value={formatDate(company.verifiedAt)} />
         ) : null}
         <DetailField
-          label="Employer accounts"
+          label={ui("Employer accounts")}
           value={String(company._count.employers)}
         />
-        <DetailField label="Jobs" value={String(company._count.jobs)} />
+        <DetailField label={ui("Jobs")} value={String(company._count.jobs)} />
       </dl>
 
       <div className="mt-6 flex justify-end border-t border-slate-100 pt-4">
         <Button onClick={onClose} variant="secondary">
-          Close details
+          {ui("Close details")}
         </Button>
       </div>
     </Modal>
@@ -712,13 +717,14 @@ function DetailField({
   label: string;
   value: string | null;
 }) {
+  const ui = useUiCopy();
   const hasValue = value !== null && value.trim().length > 0;
 
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-500">{ui(label)}</dt>
       <dd className="mt-1 break-words font-medium text-slate-800">
-        {hasValue ? value : "Not provided"}
+        {hasValue ? value : ui("Not provided")}
       </dd>
     </div>
   );

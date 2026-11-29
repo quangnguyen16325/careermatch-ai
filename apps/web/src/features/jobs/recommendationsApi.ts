@@ -255,9 +255,10 @@ export async function getJobRecommendations(
 export function requestJobFitAdvice(
   jobId: string,
   consentToExternalProcessing: boolean,
+  locale: "en" | "vi" = "en",
 ): Promise<JobFitAdvice> {
   return apiClient.post<JobFitAdvice>(
     `/students/me/recommendations/${encodeURIComponent(jobId)}/ai-advice`,
-    { consentToExternalProcessing },
+    { consentToExternalProcessing, locale },
   );
 }

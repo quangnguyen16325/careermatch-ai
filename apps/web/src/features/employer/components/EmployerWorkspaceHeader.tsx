@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import {
   Briefcase,
   Buildings,
@@ -52,6 +53,7 @@ const navConfig: Record<
 function EmployerWorkspaceHeader({
   companyName,
 }: EmployerWorkspaceHeaderProps) {
+  const ui = useUiCopy();
   const { t } = useI18n();
   const displayCompany = companyName || t("employer.yourCompany");
   const activeItem = getEmployerActiveNavigationItem(window.location.pathname);
@@ -61,7 +63,7 @@ function EmployerWorkspaceHeader({
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <a
-            aria-label="CareerMatch AI home"
+            aria-label={ui("CareerMatch AI home")}
             className="flex min-h-11 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600"
             href="/"
           >
@@ -84,7 +86,7 @@ function EmployerWorkspaceHeader({
         </div>
       </div>
 
-      <nav aria-label="Employer workspace" className="flex flex-wrap gap-2">
+      <nav aria-label={ui("Employer workspace")} className="flex flex-wrap gap-2">
         {employerNavigation.map((item) => {
           const isActive = activeItem?.id === item.id;
           const cfg = navConfig[item.id] ?? navConfig.interviews;

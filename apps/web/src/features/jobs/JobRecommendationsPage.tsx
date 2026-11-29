@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -85,13 +86,15 @@ function RecommendationCard({
   consent: boolean;
   onNeedConsent: () => void;
 }) {
+  const ui = useUiCopy();
+  const { tx, locale } = useI18n();
   const [advice, setAdvice] = useState<JobFitAdvice | null>(null);
   const [adviceLoading, setAdviceLoading] = useState(false);
   const [adviceError, setAdviceError] = useState("");
   const [adviceOpen, setAdviceOpen] = useState(false);
 
   const fmt = (value: number) =>
-    new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
 
   const score = fmt(job.match.score);
   const skillScore = fmt(job.match.skillScore);
@@ -112,21 +115,19 @@ function RecommendationCard({
     if (aiStatus?.requiresExternalConsent && !consent) {
       onNeedConsent();
       setAdviceError(
-        `Enable "Allow external AI coaching (${aiStatus.provider})" above to generate personalized AI fit advice.`,
+        tx(`Enable "Allow external AI coaching (${aiStatus.provider})" above to generate personalized AI fit advice.`, `Hãy bật quyền tư vấn AI (${aiStatus.provider}) ở đầu trang để nhận lời khuyên.`),
       );
       return;
     }
     setAdviceLoading(true);
     setAdviceError("");
     try {
-      const result = await requestJobFitAdvice(job.id, consent);
+      const result = await requestJobFitAdvice(job.id, consent, locale);
       setAdvice(result);
       setAdviceOpen(true);
     } catch (cause: unknown) {
       setAdviceError(
-        cause instanceof Error
-          ? cause.message
-          : "AI fit advice is temporarily unavailable.",
+        tx(cause instanceof Error ? cause.message : "AI fit advice is temporarily unavailable.", "Tạm thời chưa lấy được tư vấn AI. Vui lòng thử lại."),
       );
     } finally {
       setAdviceLoading(false);
@@ -172,7 +173,7 @@ function RecommendationCard({
         </h2>
         <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-600">
           <MapPin aria-hidden="true" size={14} weight="duotone" className="text-sky-600" />
-          {job.location || job.company.location || "Location not specified"}
+          {job.location || job.company.location || tx("Location not specified", "Chưa ghi địa điểm")}
           {job.workMode ? ` · ${job.workMode}` : ""}
         </p>
       </div>
@@ -181,10 +182,10 @@ function RecommendationCard({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-900">
             <Sparkle size={14} weight="duotone" className="text-indigo-600" aria-hidden="true" />
-            Hybrid AI Match
+            {tx("Hybrid AI Match", "Mức độ phù hợp")}
           </p>
           <p
-            aria-label={`Advisory match score ${score}%`}
+            aria-label={tx(`Advisory match score ${score}%`, `Điểm phù hợp tham khảo ${score}%`)}
             className="text-2xl font-extrabold tracking-tight text-indigo-950"
           >
             {score}%
@@ -198,11 +199,11 @@ function RecommendationCard({
         </div>
         <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-semibold">
           <span className="rounded-lg border border-emerald-200/80 bg-white/90 px-2.5 py-0.5 text-emerald-800">
-            Skills: {skillScore}%
+            {tx("Skills:", "Kỹ năng:")} {skillScore}%
           </span>
           {semanticScore !== null && (
             <span className="rounded-lg border border-indigo-200/80 bg-white/90 px-2.5 py-0.5 text-indigo-800">
-              Profile fit: {semanticScore}%
+              {tx("Profile fit:", "Độ phù hợp của hồ sơ:")} {semanticScore}%
             </span>
           )}
         </div>
@@ -210,19 +211,19 @@ function RecommendationCard({
 
       <div className="space-y-3.5">
         <SkillList
-          title="Matched skills"
+          title={tx("Matched skills", "Kỹ năng phù hợp")}
           skills={job.match.matchedSkills}
-          emptyText="No matched skills reported."
+          emptyText={tx("No matched skills reported.", "Chưa ghi nhận kỹ năng phù hợp.")}
           tone="matched"
         />
         <SkillList
-          title="Missing required skills"
+          title={tx("Missing required skills", "Kỹ năng cần bổ sung")}
           skills={job.match.missingSkills}
-          emptyText="All required skills covered!"
+          emptyText={tx("All required skills covered!", "Đã đáp ứng đủ kỹ năng yêu cầu!")}
           tone="missing"
         />
         <p className="break-words text-xs leading-5 text-slate-600">
-          {job.match.explanation}
+          {tx(job.match.explanation, `Đã khớp ${job.match.matchedSkills.length} kỹ năng. ${job.match.missingSkills.length ? "Kỹ năng còn thiếu: " + job.match.missingSkills.join(", ") + "." : "Đã đáp ứng đủ kỹ năng yêu cầu."}`)}
         </p>
       </div>
 
@@ -231,24 +232,24 @@ function RecommendationCard({
           role="alert"
           className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
         >
-          {adviceError}
+          {ui(adviceError)}
         </p>
       )}
 
       {advice && adviceOpen && (
         <section
-          aria-label={`AI fit advice for ${job.title}`}
+          aria-label={tx(`AI fit advice for ${job.title}`, `Tư vấn AI cho vị trí ${job.title}`)}
           className="space-y-3 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-emerald-50/50 p-4 text-xs leading-5 shadow-xs"
         >
           <div className="flex items-center gap-1.5 font-extrabold text-indigo-800">
             <Sparkle size={15} weight="duotone" className="text-indigo-600" aria-hidden="true" />
-            <span>AI Career Coach ({advice.provider})</span>
+            <span>{tx("AI Career Coach", "Trợ lý nghề nghiệp AI")} ({advice.provider})</span>
           </div>
           <p className="text-slate-800">{advice.summary}</p>
           {advice.strengths.length > 0 && (
             <div>
               <p className="flex items-center gap-1.5 font-bold text-emerald-800">
-                <CheckCircle size={14} weight="duotone" className="text-emerald-600" aria-hidden="true" /> Why you fit
+                <CheckCircle size={14} weight="duotone" className="text-emerald-600" aria-hidden="true" /> {tx("Why you fit", "Điểm phù hợp")}
               </p>
               <ul className="mt-1 space-y-1 text-slate-700">
                 {advice.strengths.map((item, idx) => (
@@ -260,7 +261,7 @@ function RecommendationCard({
           {advice.gaps.length > 0 && (
             <div>
               <p className="flex items-center gap-1.5 font-bold text-amber-900">
-                <Target size={14} weight="duotone" className="text-amber-600" aria-hidden="true" /> Gaps to address
+                <Target size={14} weight="duotone" className="text-amber-600" aria-hidden="true" /> {tx("Gaps to address", "Điểm cần bổ sung")}
               </p>
               <ul className="mt-1 space-y-1 text-slate-700">
                 {advice.gaps.map((item, idx) => (
@@ -272,7 +273,7 @@ function RecommendationCard({
           {advice.actionPlan.length > 0 && (
             <div>
               <p className="flex items-center gap-1.5 font-bold text-indigo-950">
-                <Lightbulb size={14} weight="duotone" className="text-indigo-600" aria-hidden="true" /> Action plan before applying
+                <Lightbulb size={14} weight="duotone" className="text-indigo-600" aria-hidden="true" /> {tx("Action plan before applying", "Kế hoạch trước khi ứng tuyển")}
               </p>
               <ol className="mt-1 list-decimal space-y-1 pl-4 text-slate-700">
                 {advice.actionPlan.map((step, idx) => (
@@ -294,17 +295,17 @@ function RecommendationCard({
           {adviceLoading ? (
             <>
               <CircleNotch size={15} weight="bold" className="animate-spin" aria-hidden="true" />
-              Thinking…
+              {tx("Thinking…", "Đang phân tích…")}
             </>
           ) : (
             <>
               <Sparkle size={15} weight="duotone" aria-hidden="true" />
-              {advice ? (adviceOpen ? "Hide AI advice" : "Show AI advice") : "AI Fit Advice"}
+              {advice ? (adviceOpen ? tx("Hide AI advice", "Ẩn tư vấn") : tx("Show AI advice", "Xem tư vấn")) : tx("AI Fit Advice", "Tư vấn AI")}
             </>
           )}
         </Button>
         <a className="action-link text-xs" href={href}>
-          Details <ArrowUpRight aria-hidden="true" size={14} weight="bold" />
+          {tx("Details", "Chi tiết")} <ArrowUpRight aria-hidden="true" size={14} weight="bold" />
         </a>
         <SavedJobButton jobId={job.id} />
       </div>
@@ -317,7 +318,8 @@ export function JobRecommendationsPage({
 }: {
   onNavigate?: (href: string) => void;
 }) {
-  const { tx } = useI18n();
+  const ui = useUiCopy();
+  const { tx, locale } = useI18n();
   const [page, setPage] = useState(() => {
     const requested = Number(new URLSearchParams(location.search).get("page"));
     return Number.isInteger(requested) && requested > 0 ? requested : 1;
@@ -451,7 +453,7 @@ export function JobRecommendationsPage({
       {error && (
         <Card>
           <p role="alert" className="font-medium text-[var(--cm-rose)]">
-            {error}
+            {ui(error)}
           </p>
           <Button className="mt-4" variant="secondary" onClick={retry}>
             {tx("Try again", "Thử lại")}
@@ -474,10 +476,10 @@ export function JobRecommendationsPage({
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button onClick={() => navTo("/student?section=profile")}>
-              Complete my profile <ArrowUpRight aria-hidden="true" size={15} />
+              {tx("Complete my profile", "Hoàn thiện hồ sơ")} <ArrowUpRight aria-hidden="true" size={15} />
             </Button>
             <Button variant="secondary" onClick={() => navTo("/student?section=cvs")}>
-              Upload &amp; analyze CV
+              {tx("Upload & analyze CV", "Tải lên và phân tích CV")}
             </Button>
           </div>
         </Card>
@@ -485,17 +487,17 @@ export function JobRecommendationsPage({
       {!busy && !error && result?.profileStatus === "SKILLS_MISSING" && (
         <Card>
           <h2 className="text-lg font-semibold text-[#17212c]">
-            Add confirmed skills to unlock AI matches
+            {tx("Add confirmed skills to unlock AI matches", "Xác nhận kỹ năng để nhận gợi ý việc làm")}
           </h2>
           <p className="mt-2 text-sm leading-6 text-[#5c6672]">
-            Confirm your skills on your profile or extract them from your CV in one click to rank open jobs.
+            {tx("Confirm your skills on your profile or extract them from your CV in one click to rank open jobs.", "Xác nhận kỹ năng trong hồ sơ hoặc trích xuất từ CV để xem các việc làm phù hợp.")}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button onClick={() => navTo("/student?section=cvs")}>
-              Extract skills from CV <Sparkle aria-hidden="true" size={15} weight="duotone" />
+              {tx("Extract skills from CV", "Trích xuất kỹ năng từ CV")} <Sparkle aria-hidden="true" size={15} weight="duotone" />
             </Button>
             <Button variant="secondary" onClick={() => navTo("/student?section=profile")}>
-              Update skills manually
+              {tx("Update skills manually", "Cập nhật kỹ năng thủ công")}
             </Button>
           </div>
         </Card>
@@ -506,13 +508,13 @@ export function JobRecommendationsPage({
         result.data.length === 0 && (
           <Card>
             <h2 className="text-lg font-semibold text-[#17212c]">
-              No published jobs to compare right now
+              {tx("No published jobs to compare right now", "Chưa có việc làm để so khớp")}
             </h2>
             <p className="mt-2 text-sm text-[#5c6672]">
-              Check back later or browse jobs directly.
+              {tx("Check back later or browse jobs directly.", "Bạn có thể quay lại sau hoặc xem danh sách việc làm.")}
             </p>
             <Button className="mt-4" variant="secondary" onClick={() => navTo("/student?section=jobs")}>
-              Find jobs <ArrowUpRight aria-hidden="true" size={15} />
+              {tx("Find jobs", "Tìm việc")} <ArrowUpRight aria-hidden="true" size={15} />
             </Button>
           </Card>
         )}
@@ -522,13 +524,12 @@ export function JobRecommendationsPage({
         result.data.length > 0 && (
           <>
             <p role="status" className="text-sm font-medium text-[#5c6672]">
-              {result.meta.total} published{" "}
-              {result.meta.total === 1 ? "job" : "jobs"} ranked by advisory score
+              {tx(`${result.meta.total} published ${result.meta.total === 1 ? "job" : "jobs"} ranked by advisory score`, `${result.meta.total} việc làm được xếp theo mức độ phù hợp`)}
             </p>
             <div className="grid gap-5 md:grid-cols-2">
               {result.data.map((job) => (
                 <RecommendationCard
-                  key={job.id}
+                  key={job.id + locale}
                   job={job}
                   aiStatus={aiStatus}
                   consent={consent}
@@ -542,7 +543,7 @@ export function JobRecommendationsPage({
             </div>
             {result.meta.totalPages > 1 && (
               <nav
-                aria-label="Recommendation pages"
+                aria-label={tx("Recommendation pages", "Trang việc làm gợi ý")}
                 className="flex flex-wrap items-center gap-4 pt-2"
               >
                 <Button
@@ -550,17 +551,17 @@ export function JobRecommendationsPage({
                   disabled={busy || page <= 1}
                   onClick={() => goToPage(page - 1)}
                 >
-                  Previous
+                  {tx("Previous", "Trang trước")}
                 </Button>
                 <span className="text-sm font-medium text-[#5c6672]">
-                  Page {result.meta.page} of {result.meta.totalPages}
+                  {tx(`Page ${result.meta.page} of ${result.meta.totalPages}`, `Trang ${result.meta.page} / ${result.meta.totalPages}`)}
                 </span>
                 <Button
                   variant="secondary"
                   disabled={busy || page >= result.meta.totalPages}
                   onClick={() => goToPage(page + 1)}
                 >
-                  Next
+                  {tx("Next", "Trang sau")}
                 </Button>
               </nav>
             )}

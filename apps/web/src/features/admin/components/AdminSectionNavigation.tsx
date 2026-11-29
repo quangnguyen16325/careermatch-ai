@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import {
   Building2,
   ClipboardCheck,
@@ -25,11 +26,12 @@ type AdminSectionNavigationProps = {
 };
 
 function AdminSectionNavigation({ activeSection, onNavigate, variant }: AdminSectionNavigationProps) {
+  const ui = useUiCopy();
   const isSidebar = variant === "sidebar";
   const listClassName = isSidebar ? "mt-3 space-y-1" : "grid grid-cols-2 gap-2 border-t border-slate-100 p-3 sm:grid-cols-3 lg:hidden";
 
   return (
-    <div aria-label="Admin sections" className={listClassName} role="group">
+    <div aria-label={ui("Admin sections")} className={listClassName} role="group">
       {navigation.map(({ icon: Icon, label }) => {
         const isActive = activeSection === label;
         const buttonClassName = isSidebar
@@ -45,7 +47,7 @@ function AdminSectionNavigation({ activeSection, onNavigate, variant }: AdminSec
             type="button"
           >
             <Icon aria-hidden="true" className={isActive && isSidebar ? "text-emerald-700" : isSidebar ? "text-slate-400" : undefined} size={isSidebar ? 18 : 16} />
-            {label}
+            {ui(label)}
           </button>
         );
       })}

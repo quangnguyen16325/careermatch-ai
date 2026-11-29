@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowCounterClockwise,
@@ -48,6 +49,7 @@ export function StudentProfilePage({
 }: {
   onNavigate?: (href: string) => void;
 }) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [form, setForm] = useState(createEmptyStudentProfileForm);
@@ -370,7 +372,7 @@ export function StudentProfilePage({
               {error && (
                 <p role="alert" className="cm-form-alert">
                   <WarningCircle size={18} weight="duotone" aria-hidden="true" />
-                  {error}
+                  {ui(error)}
                 </p>
               )}
 
@@ -594,7 +596,7 @@ export function StudentProfilePage({
                           variant="ghost"
                           icon={<Trash size={14} weight="duotone" aria-hidden="true" />}
                           disabled={busy}
-                          aria-label={`Remove education ${index + 1}`}
+                          aria-label={ui("Remove education {0}", index + 1)}
                           onClick={() =>
                             setForm((current) => ({
                               ...current,
@@ -755,7 +757,7 @@ export function StudentProfilePage({
                           variant="ghost"
                           icon={<Trash size={14} weight="duotone" aria-hidden="true" />}
                           disabled={busy}
-                          aria-label={`Remove experience ${index + 1}`}
+                          aria-label={ui("Remove experience {0}", index + 1)}
                           onClick={() =>
                             setForm((current) => ({
                               ...current,
@@ -881,7 +883,7 @@ export function StudentProfilePage({
                           variant="ghost"
                           icon={<Trash size={14} weight="duotone" aria-hidden="true" />}
                           disabled={busy}
-                          aria-label={`Remove project ${index + 1}`}
+                          aria-label={ui("Remove project {0}", index + 1)}
                           onClick={() =>
                             setForm((current) => ({
                               ...current,

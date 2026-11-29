@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { ApiError } from "../../shared/api/apiError";
@@ -14,6 +15,7 @@ export function SavedJobButton({
   onSavedChange?: (isSaved: boolean) => void;
   size?: "sm" | "md";
 }) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const [isSaved, setIsSaved] = useState<boolean | null>(null);
   const [checking, setChecking] = useState(true);
@@ -139,7 +141,7 @@ export function SavedJobButton({
       </Button>
       {error && (
         <p className="mt-2 text-xs text-rose-700" role="alert">
-          {error}
+          {ui(error)}
         </p>
       )}
       {isSaved === null && !checking && (

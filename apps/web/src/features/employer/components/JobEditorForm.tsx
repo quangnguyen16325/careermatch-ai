@@ -1,4 +1,6 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useI18n } from "../../../shared/i18n";
 import { Save, X } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -39,6 +41,8 @@ function JobEditorForm({
   onCancel,
   onSubmitDraft,
 }: JobEditorFormProps) {
+  const ui = useUiCopy();
+  const { tx } = useI18n();
   const [catalogCategories, setCatalogCategories] = useState(categories);
   const [categoryError, setCategoryError] = useState("");
   useEffect(() => {
@@ -55,6 +59,12 @@ function JobEditorForm({
   const [form, setForm] = useState<CreateJobDraftInput>(() => ({
     title: job?.title ?? "",
     description: job?.description ?? "",
+    employmentType: job?.employmentType,
+    salary: job?.salary,
+    experienceLevel: job?.experienceLevel,
+    requirements: job?.requirements,
+    benefits: job?.benefits,
+
     location: job?.location || undefined,
     workMode: job?.workMode ?? undefined,
     categoryId: job?.categoryId ?? undefined,
@@ -158,17 +168,16 @@ function JobEditorForm({
       <form noValidate onSubmit={submitDraft} ref={formRef}>
         <div className="mb-6 flex flex-col gap-1 border-b border-slate-100 pb-4">
           <h3 className="text-lg font-semibold text-slate-950">
-            {job ? "Edit job draft" : "Create a job draft"}
+            {job ? ui("Edit job draft") : ui("Create a job draft")}
           </h3>
           <p className="text-sm leading-6 text-slate-600">
-            Title and description are required to create a draft. Other fields
-            are optional.
+            {ui("Title and description are required to create a draft. Other fields are optional.")}
           </p>
         </div>
 
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <label className="block min-w-0 text-sm font-medium text-slate-700">
-            Job title{" "}
+            {ui("Job title")}{" "}
             <span aria-hidden="true" className="text-rose-700">
               *
             </span>
@@ -184,13 +193,13 @@ function JobEditorForm({
             />
             {renderError("title")}
             <span className="mt-1 block text-xs font-normal text-slate-500">
-              3–255 characters
+              {ui("3–255 characters")}
             </span>
           </label>
 
           <label className="block min-w-0 text-sm font-medium text-slate-700">
-            Location{" "}
-            <span className="font-normal text-slate-500">(optional)</span>
+            {ui("Location")}{" "}
+            <span className="font-normal text-slate-500">{ui("(optional)")}</span>
             <input
               aria-describedby={errors.location ? "location-error" : undefined}
               aria-invalid={Boolean(errors.location)}
@@ -204,8 +213,8 @@ function JobEditorForm({
           </label>
 
           <label className="block min-w-0 text-sm font-medium text-slate-700">
-            Work mode{" "}
-            <span className="font-normal text-slate-500">(optional)</span>
+            {ui("Work mode")}{" "}
+            <span className="font-normal text-slate-500">{ui("(optional)")}</span>
             <select
               aria-describedby={errors.workMode ? "workMode-error" : undefined}
               aria-invalid={Boolean(errors.workMode)}
@@ -221,7 +230,7 @@ function JobEditorForm({
               }
               value={form.workMode ?? ""}
             >
-              <option value="">Choose a work mode</option>
+              <option value="">{ui("Choose a work mode")}</option>
               {JOB_WORK_MODES.map((mode) => (
                 <option key={mode} value={mode}>
                   {WORK_MODE_LABELS[mode]}
@@ -232,8 +241,8 @@ function JobEditorForm({
           </label>
 
           <label className="block min-w-0 text-sm font-medium text-slate-700">
-            Career category{" "}
-            <span className="font-normal text-slate-500">(optional)</span>
+            {ui("Career category")}{" "}
+            <span className="font-normal text-slate-500">{ui("(optional)")}</span>
             <select
               aria-describedby={
                 errors.categoryId ? "categoryId-error" : "category-help"
@@ -246,7 +255,7 @@ function JobEditorForm({
               }
               value={form.categoryId ?? ""}
             >
-              <option value="">No category selected</option>
+              <option value="">{ui("No category selected")}</option>
               {catalogCategories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
@@ -259,13 +268,13 @@ function JobEditorForm({
                 className="mt-1 block text-xs font-normal text-slate-500"
                 id="category-help"
               >
-                {categoryError || "No career categories are available."}
+                {categoryError || ui("No career categories are available.")}
               </span>
             ) : null}
           </label>
 
           <label className="block min-w-0 text-sm font-medium text-slate-700 sm:col-span-2">
-            Job description{" "}
+            {ui("Job description")}{" "}
             <span aria-hidden="true" className="text-rose-700">
               *
             </span>
@@ -288,10 +297,39 @@ function JobEditorForm({
               className="mt-1 block text-xs font-normal text-slate-500"
               id="description-help"
             >
-              10–10,000 characters
+              {ui("10–10,000 characters")}
             </span>
           </label>
 
+          <label className="text-sm font-semibold">
+            {tx("Employment type", "Loại hợp đồng")}
+            <select className={inputClass(false)} disabled={saving} value={form.employmentType ?? ""}
+              onChange={event => updateField("employmentType", event.target.value as CreateJobDraftInput["employmentType"] || null)}>
+              <option value="">{tx("Select type", "Chọn loại hợp đồng")}</option>
+              {([["Full-time", "Toàn thời gian"], ["Part-time", "Bán thời gian"], ["Internship", "Thực tập"], ["Contract", "Hợp đồng"]] as const).map(([en, vi]) =>
+                <option key={en} value={en}>{tx(en, vi)}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            {tx("Salary or stipend (include currency and pay period)", "Lương hoặc trợ cấp (ghi đơn vị tiền và kỳ trả)")}
+            <input className={inputClass(false)} disabled={saving} maxLength={180} value={form.salary ?? ""}
+              onChange={event => updateField("salary", event.target.value || null)} />
+          </label>
+          <label className="text-sm font-semibold">
+            {tx("Experience required", "Kinh nghiệm yêu cầu")}
+            <input className={inputClass(false)} disabled={saving} maxLength={160} value={form.experienceLevel ?? ""}
+              onChange={event => updateField("experienceLevel", event.target.value || null)} />
+          </label>
+          <label className="text-sm font-semibold sm:col-span-2">
+            {tx("Qualifications and requirements", "Yêu cầu ứng viên")}
+            <textarea className={inputClass(false)} disabled={saving} maxLength={4000} value={form.requirements ?? ""}
+              onChange={event => updateField("requirements", event.target.value || null)} />
+          </label>
+          <label className="text-sm font-semibold sm:col-span-2">
+            {tx("Benefits and allowances", "Quyền lợi và phụ cấp")}
+            <textarea className={inputClass(false)} disabled={saving} maxLength={4000} value={form.benefits ?? ""}
+              onChange={event => updateField("benefits", event.target.value || null)} />
+          </label>
           <fieldset
             aria-describedby={errors.skills ? "skills-error" : undefined}
             aria-invalid={Boolean(errors.skills)}
@@ -299,8 +337,8 @@ function JobEditorForm({
             tabIndex={errors.skills ? -1 : undefined}
           >
             <legend className="px-1 text-sm font-semibold text-slate-800">
-              Required skills{" "}
-              <span className="font-normal text-slate-500">(optional)</span>
+              {ui("Required skills")}{" "}
+              <span className="font-normal text-slate-500">{ui("(optional)")}</span>
             </legend>
             <RequiredSkillSelector
               disabled={saving}
@@ -326,7 +364,7 @@ function JobEditorForm({
             className="mt-5 rounded-xl bg-sky-50 p-3 text-sm leading-6 text-sky-900"
             role="status"
           >
-            {submitNotice}
+            {ui(submitNotice)}
           </p>
         ) : null}
         {submitError ? (
@@ -334,7 +372,7 @@ function JobEditorForm({
             className="mt-5 rounded-xl bg-rose-50 p-3 text-sm leading-6 text-rose-800"
             role="alert"
           >
-            {submitError}
+            {ui(submitError)}
           </p>
         ) : null}
 
@@ -346,10 +384,10 @@ function JobEditorForm({
             type="button"
             variant="ghost"
           >
-            Cancel
+            {ui("Cancel")}
           </Button>
           <Button disabled={saving} icon={<Save size={16} />} type="submit">
-            {saving ? "Saving..." : "Save draft"}
+            {saving ? ui("Saving...") : ui("Save draft")}
           </Button>
         </div>
       </form>

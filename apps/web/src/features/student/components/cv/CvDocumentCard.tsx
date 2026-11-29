@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import { CalendarDays, CheckCircle2, Download, Eye, FileText, Sparkles, Trash2 } from "lucide-react";
 import type { CvMetadata } from "../../api";
 import { Button } from "../../../../components/ui/Button";
@@ -23,6 +24,7 @@ export function CvDocumentCard({
   onViewAnalysis,
   onDelete,
 }: CvDocumentCardProps) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const kind = getCvFileKind(cv);
   const latest = cv.latestAnalysis ?? null;
@@ -83,8 +85,8 @@ export function CvDocumentCard({
               variant="ghost"
               className="cm-cv-delete-action"
               disabled={busy}
-              aria-label={`Delete ${cv.originalName}`}
-              title={`Delete ${cv.originalName}`}
+              aria-label={ui("Delete {0}", cv.originalName)}
+              title={ui("Delete {0}", cv.originalName)}
               onClick={onDelete}
             >
               <Trash2 size={15} aria-hidden="true" />

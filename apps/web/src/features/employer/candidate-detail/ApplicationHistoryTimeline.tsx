@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { Card } from "../../../components/ui/Card";
 import { getHistoryItems } from "./historyView";
 import type { CandidateApplicationHistoryEntry } from "./types";
@@ -9,10 +10,11 @@ type ApplicationHistoryTimelineProps = {
 function ApplicationHistoryTimeline({
   entries,
 }: ApplicationHistoryTimelineProps) {
+  const ui = useUiCopy();
   const items = getHistoryItems(entries);
   return (
     <Card>
-      <h3 className="font-semibold">Application status history</h3>
+      <h3 className="font-semibold">{ui("Application status history")}</h3>
       {items.length ? (
         <ol className="mt-4 space-y-4">
           {items.map((item) => (
@@ -27,7 +29,7 @@ function ApplicationHistoryTimeline({
         </ol>
       ) : (
         <p className="mt-3 text-sm text-slate-600">
-          No status history is available.
+          {ui("No status history is available.")}
         </p>
       )}
     </Card>

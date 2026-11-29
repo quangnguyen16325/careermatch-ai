@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import type { HTMLAttributes } from "react";
 
 type StatusTone = "success" | "warning" | "danger" | "info" | "neutral" | "ai";
@@ -21,6 +22,7 @@ function StatusBadge({
   tone = "neutral",
   ...props
 }: StatusBadgeProps) {
+  const ui = useUiCopy();
   return (
     <span
       className={`cm-badge cm-badge--${tone} ${className}`}
@@ -30,7 +32,7 @@ function StatusBadge({
         aria-hidden="true"
         className={`size-1.5 shrink-0 rounded-full ${dotClasses[tone]}`}
       />
-      <span>{children}</span>
+      <span>{typeof children === "string" ? ui(children) : children}</span>
     </span>
   );
 }

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -119,6 +120,7 @@ function Message({
  * Calls POST /auth/resend-verification.
  */
 export function StudentResendVerificationPage() {
+  const ui = useUiCopy();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -156,16 +158,15 @@ export function StudentResendVerificationPage() {
       <section style={styles.card}>
         <div style={styles.logo}>CareerMatch AI</div>
 
-        <h1 style={styles.title}>Resend verification email</h1>
+        <h1 style={styles.title}>{ui("Resend verification email")}</h1>
 
         <p style={styles.description}>
-          Enter the email address you used to register. If your account is
-          eligible, we will send you a new verification link.
+          {ui("Enter the email address you used to register. If your account is eligible, we will send you a new verification link.")}
         </p>
 
         <form onSubmit={handleSubmit}>
           <label htmlFor="verification-email" style={styles.label}>
-            Email address
+            {ui("Email address")}
           </label>
 
           <input
@@ -177,23 +178,21 @@ export function StudentResendVerificationPage() {
             maxLength={254}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="Enter your email address"
+            placeholder={ui("Enter your email address")}
             style={styles.input}
             disabled={loading}
           />
 
           <button type="submit" style={styles.button} disabled={loading}>
-            {loading ? "Sending..." : "Resend Verification Email"}
+            {loading ? ui("Sending...") : ui("Resend Verification Email")}
           </button>
         </form>
 
-        {error && <Message type="error">{error}</Message>}
+        {error && <Message type="error">{ui(error)}</Message>}
 
         {submitted && (
           <Message type="success">
-            If an eligible account exists for this email address, a new
-            verification email will be sent. Please check your inbox and spam
-            folder.
+            {ui("If an eligible account exists for this email address, a new verification email will be sent. Please check your inbox and spam folder.")}
           </Message>
         )}
 
@@ -206,7 +205,7 @@ export function StudentResendVerificationPage() {
           }}
         >
           <a href="/sign-in.html" style={styles.link}>
-            Back to Sign In
+            {ui("Back to Sign In")}
           </a>
         </div>
       </section>

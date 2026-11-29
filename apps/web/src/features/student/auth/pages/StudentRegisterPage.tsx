@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import type { StudentRegistrationResult } from "../studentAuthService";
 
 import {
@@ -522,6 +523,7 @@ export default function StudentRegisterPage({
   onNavigateToLogin,
   onNavigateToHome,
 }: StudentRegisterPageProps) {
+  const ui = useUiCopy();
   const id = useId();
 
   const [fullName, setFullName] = useState("");
@@ -716,7 +718,7 @@ export default function StudentRegisterPage({
                   margin: "0 0 12px",
                 }}
               >
-                Đăng ký thành công!
+                {ui("Đăng ký thành công!")}
               </h1>
 
               <p
@@ -726,17 +728,15 @@ export default function StudentRegisterPage({
                   color: COLORS.text,
                 }}
               >
-                Tài khoản CareerMatch AI của bạn đã được
-                tạo. Vui lòng kiểm tra email để xác minh
-                tài khoản trước khi đăng nhập.
+                {ui("Tài khoản CareerMatch AI của bạn đã được tạo. Vui lòng kiểm tra email để xác minh tài khoản trước khi đăng nhập.")}
               </p>
 
               {!verificationRequested ? (
                 <p role="alert" style={styles.errorText}>
-                  Tài khoản đã được tạo nhưng chưa yêu cầu gửi được email xác minh. Vui lòng gửi lại bên dưới.
+                  {ui("Tài khoản đã được tạo nhưng chưa yêu cầu gửi được email xác minh. Vui lòng gửi lại bên dưới.")}
                 </p>
               ) : null}
-              <a href="/resend-verification" style={styles.link}>Gửi lại email xác minh</a>
+              <a href="/resend-verification" style={styles.link}>{ui("Gửi lại email xác minh")}</a>
 
               <p
                 style={{
@@ -755,9 +755,7 @@ export default function StudentRegisterPage({
                   lineHeight: 1.7,
                 }}
               >
-                Nếu không thấy email, hãy kiểm tra thư mục
-                Spam hoặc Junk. Không chia sẻ liên kết xác
-                minh với người khác.
+                {ui("Nếu không thấy email, hãy kiểm tra thư mục Spam hoặc Junk. Không chia sẻ liên kết xác minh với người khác.")}
               </p>
             </div>
 
@@ -770,7 +768,7 @@ export default function StudentRegisterPage({
               onClick={onNavigateToLogin}
               disabled={!onNavigateToLogin}
             >
-              Quay lại đăng nhập
+              {ui("Quay lại đăng nhập")}
             </button>
           </div>
         </section>
@@ -801,19 +799,17 @@ export default function StudentRegisterPage({
               letterSpacing: 2,
             }}
           >
-            YOUR CAREER STARTS HERE
+            {ui("YOUR CAREER STARTS HERE")}
           </span>
 
           <h1 style={styles.brandTitle}>
-            Khám phá tiềm năng.
+            {ui("Khám phá tiềm năng.")}
             <br />
-            Xây dựng sự nghiệp.
+            {ui("Xây dựng sự nghiệp.")}
           </h1>
 
           <p style={styles.brandDescription}>
-            Tạo tài khoản để khám phá cơ hội việc làm phù
-            hợp, đánh giá kỹ năng và từng bước xây dựng
-            con đường sự nghiệp của bạn.
+            {ui("Tạo tài khoản để khám phá cơ hội việc làm phù hợp, đánh giá kỹ năng và từng bước xây dựng con đường sự nghiệp của bạn.")}
           </p>
 
           <div style={styles.featureList}>
@@ -877,7 +873,7 @@ export default function StudentRegisterPage({
                 color: COLORS.muted,
               }}
             >
-              Dành cho ứng viên
+              {ui("Dành cho ứng viên")}
             </span>
 
             <button
@@ -891,17 +887,16 @@ export default function StudentRegisterPage({
                 fontSize: 12,
               }}
             >
-              Trang chủ
+              {ui("Trang chủ")}
             </button>
           </div>
 
           <h2 style={styles.formTitle}>
-            Tạo tài khoản
+            {ui("Tạo tài khoản")}
           </h2>
 
           <p style={styles.subtitle}>
-            Bắt đầu hành trình nghề nghiệp của bạn cùng
-            CareerMatch AI.
+            {ui("Bắt đầu hành trình nghề nghiệp của bạn cùng CareerMatch AI.")}
           </p>
 
           {serverError && (
@@ -910,7 +905,7 @@ export default function StudentRegisterPage({
               aria-live="assertive"
               style={styles.errorBanner}
             >
-              ⚠ {serverError}
+              ⚠ {ui(serverError)}
             </div>
           )}
 
@@ -922,14 +917,14 @@ export default function StudentRegisterPage({
                 htmlFor={`${id}-full-name`}
                 style={styles.label}
               >
-                Họ và tên <span style={{ color: COLORS.red }}>*</span>
+                {ui("Họ và tên")} <span style={{ color: COLORS.red }}>*</span>
               </label>
 
               <input
                 id={`${id}-full-name`}
                 type="text"
                 autoComplete="name"
-                placeholder="Nguyễn Văn A"
+                placeholder={ui("Nguyễn Văn A")}
                 maxLength={120}
                 value={fullName}
                 onChange={(event) =>
@@ -951,7 +946,7 @@ export default function StudentRegisterPage({
                   role="alert"
                   style={styles.errorText}
                 >
-                  {errors.fullName}
+                  {ui(errors.fullName)}
                 </div>
               )}
             </div>
@@ -963,7 +958,7 @@ export default function StudentRegisterPage({
                 htmlFor={`${id}-email`}
                 style={styles.label}
               >
-                Địa chỉ email{" "}
+                {ui("Địa chỉ email")}{" "}
                 <span style={{ color: COLORS.red }}>*</span>
               </label>
 
@@ -993,7 +988,7 @@ export default function StudentRegisterPage({
                   role="alert"
                   style={styles.errorText}
                 >
-                  {errors.email}
+                  {ui(errors.email)}
                 </div>
               )}
             </div>
@@ -1005,7 +1000,7 @@ export default function StudentRegisterPage({
                 htmlFor={`${id}-password`}
                 style={styles.label}
               >
-                Mật khẩu{" "}
+                {ui("Mật khẩu")}{" "}
                 <span style={{ color: COLORS.red }}>*</span>
               </label>
 
@@ -1014,7 +1009,7 @@ export default function StudentRegisterPage({
                   id={`${id}-password`}
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
-                  placeholder="Nhập mật khẩu"
+                  placeholder={ui("Nhập mật khẩu")}
                   maxLength={128}
                   value={password}
                   onChange={(event) =>
@@ -1038,22 +1033,22 @@ export default function StudentRegisterPage({
                   }
                   aria-label={
                     showPassword
-                      ? "Ẩn mật khẩu"
-                      : "Hiện mật khẩu"
+                      ? ui("Ẩn mật khẩu")
+                      : ui("Hiện mật khẩu")
                   }
                 >
-                  {showPassword ? "ẨN" : "HIỆN"}
+                  {showPassword ? ui("ẨN") : ui("HIỆN")}
                 </button>
               </div>
 
               {errors.password && (
                 <div role="alert" style={styles.errorText}>
-                  {errors.password}
+                  {ui(errors.password)}
                 </div>
               )}
 
               <div style={styles.helperText}>
-                Mật khẩu phải có từ 12 đến 128 ký tự.
+                {ui("Mật khẩu phải có từ 12 đến 128 ký tự.")}
               </div>
 
               <div style={styles.strengthContainer}>
@@ -1073,7 +1068,7 @@ export default function StudentRegisterPage({
                 </div>
 
                 <div style={styles.strengthLabel}>
-                  <span>Độ mạnh mật khẩu</span>
+                  <span>{ui("Độ mạnh mật khẩu")}</span>
                   <strong style={{ color: strength.color }}>
                     {strength.label}
                   </strong>
@@ -1088,7 +1083,7 @@ export default function StudentRegisterPage({
                 htmlFor={`${id}-confirm-password`}
                 style={styles.label}
               >
-                Xác nhận mật khẩu{" "}
+                {ui("Xác nhận mật khẩu")}{" "}
                 <span style={{ color: COLORS.red }}>*</span>
               </label>
 
@@ -1099,7 +1094,7 @@ export default function StudentRegisterPage({
                     showConfirmPassword ? "text" : "password"
                   }
                   autoComplete="new-password"
-                  placeholder="Nhập lại mật khẩu"
+                  placeholder={ui("Nhập lại mật khẩu")}
                   maxLength={128}
                   value={confirmPassword}
                   onChange={(event) =>
@@ -1127,17 +1122,17 @@ export default function StudentRegisterPage({
                   }
                   aria-label={
                     showConfirmPassword
-                      ? "Ẩn xác nhận mật khẩu"
-                      : "Hiện xác nhận mật khẩu"
+                      ? ui("Ẩn xác nhận mật khẩu")
+                      : ui("Hiện xác nhận mật khẩu")
                   }
                 >
-                  {showConfirmPassword ? "ẨN" : "HIỆN"}
+                  {showConfirmPassword ? ui("ẨN") : ui("HIỆN")}
                 </button>
               </div>
 
               {errors.confirmPassword && (
                 <div role="alert" style={styles.errorText}>
-                  {errors.confirmPassword}
+                  {ui(errors.confirmPassword)}
                 </div>
               )}
             </div>
@@ -1159,15 +1154,15 @@ export default function StudentRegisterPage({
                 />
 
                 <span>
-                  Tôi đã đọc{" "}
+                  {ui("Tôi đã đọc")}{" "}
                   <a href="/#principle" style={styles.link}>
-                    cách sử dụng AI
+                    {ui("cách sử dụng AI")}
                   </a>{" "}
                   và{" "}
                   <a href="/#faq" style={styles.link}>
-                    thông tin bảo vệ CV
+                    {ui("thông tin bảo vệ CV")}
                   </a>{" "}
-                  của CareerMatch AI.
+                  {ui("của CareerMatch AI.")}
                 </span>
               </label>
 
@@ -1180,7 +1175,7 @@ export default function StudentRegisterPage({
                     marginBottom: 16,
                   }}
                 >
-                  {errors.terms}
+                  {ui(errors.terms)}
                 </div>
               )}
             </div>
@@ -1196,19 +1191,19 @@ export default function StudentRegisterPage({
               }}
             >
               {loading
-                ? "Đang tạo tài khoản..."
-                : "Tạo tài khoản Student →"}
+                ? ui("Đang tạo tài khoản...")
+                : ui("Tạo tài khoản Student →")}
             </button>
           </form>
 
           <div style={styles.divider}>
             <span style={styles.dividerLine} />
-            <span>ĐÃ CÓ TÀI KHOẢN?</span>
+            <span>{ui("ĐÃ CÓ TÀI KHOẢN?")}</span>
             <span style={styles.dividerLine} />
           </div>
 
           <p style={styles.bottomText}>
-            Bạn đã có tài khoản?{" "}
+            {ui("Bạn đã có tài khoản?")}{" "}
             <button
               type="button"
               onClick={onNavigateToLogin}
@@ -1219,7 +1214,7 @@ export default function StudentRegisterPage({
                 padding: 0,
               }}
             >
-              Đăng nhập ngay
+              {ui("Đăng nhập ngay")}
             </button>
           </p>
 
@@ -1231,7 +1226,7 @@ export default function StudentRegisterPage({
               marginTop: 30,
             }}
           >
-            Bảo mật thông tin · Quyền riêng tư · CareerMatch AI
+            {ui("Bảo mật thông tin · Quyền riêng tư · CareerMatch AI")}
           </p>
         </div>
       </section>

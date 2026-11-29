@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 import { Check, Circle, LoaderCircle, X } from "lucide-react";
 import { useI18n } from "../../../../shared/i18n";
 import type { CvAnalysisStatus } from "../../api/analysisApi";
@@ -23,6 +24,7 @@ function StepIcon({ state }: { state: string }) {
 }
 
 export function AnalysisProgressSteps({ status }: AnalysisProgressStepsProps) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const failed = status === "FAILED";
   const steps = [
@@ -44,7 +46,7 @@ export function AnalysisProgressSteps({ status }: AnalysisProgressStepsProps) {
   ] as const;
 
   return (
-    <ol className={`cm-analysis-steps${failed ? " cm-analysis-steps--failed" : ""}`} aria-label="Analysis stages">
+    <ol className={`cm-analysis-steps${failed ? " cm-analysis-steps--failed" : ""}`} aria-label={ui("Analysis stages")}>
       {steps.map((step, index) => {
         const state = stepState(status, index);
         const message =

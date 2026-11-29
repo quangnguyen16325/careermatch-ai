@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import type { ReactNode } from "react";
 import {
   ArrowLeft,
@@ -86,6 +87,7 @@ export function AuthSpatialShell({
   children,
   footnote,
 }: AuthSpatialShellProps) {
+  const ui = useUiCopy();
   const { tx } = useI18n();
   const copy = showcaseContent[variant];
   const BadgeIcon =
@@ -101,7 +103,7 @@ export function AuthSpatialShell({
         <div className="auth-header-inner">
           <a
             href="/"
-            aria-label="CareerMatch AI home"
+            aria-label={ui("CareerMatch AI home")}
             className="inline-flex min-h-11 items-center"
           >
             <BrandLogo compact />
@@ -123,15 +125,15 @@ export function AuthSpatialShell({
       <main className="auth-main">
         <div className="auth-floor-grid" aria-hidden="true" />
         <div className="auth-grid">
-          <aside className="auth-showcase" aria-label="Platform highlights">
+          <aside className="auth-showcase" aria-label={ui("Platform highlights")}>
             <div className="auth-showcase-grid" aria-hidden="true" />
             <div>
               <span className="auth-showcase-kicker">
                 <Sparkles aria-hidden="true" size={13} />
-                {copy.kicker}
+                {ui(copy.kicker)}
               </span>
-              <h2>{copy.heading}</h2>
-              <p className="auth-showcase-desc">{copy.description}</p>
+              <h2>{ui(copy.heading)}</h2>
+              <p className="auth-showcase-desc">{ui(copy.description)}</p>
             </div>
 
             <div className="auth-diorama" aria-hidden="true">
@@ -142,14 +144,14 @@ export function AuthSpatialShell({
                 <div className="auth-slab auth-slab--mid" />
                 <div className="auth-slab auth-slab--front">
                   <div className="auth-slab-top">
-                    <span>{copy.cardTag}</span>
+                    <span>{ui(copy.cardTag)}</span>
                     <span className="auth-slab-badge">
                       <BadgeIcon size={17} />
                     </span>
                   </div>
                   <div>
-                    <div className="auth-slab-title">{copy.cardTitle}</div>
-                    <div className="auth-slab-sub">{copy.cardSub}</div>
+                    <div className="auth-slab-title">{ui(copy.cardTitle)}</div>
+                    <div className="auth-slab-sub">{ui(copy.cardSub)}</div>
                     <div className="auth-slab-bars">
                       <span />
                       <span />
@@ -159,7 +161,7 @@ export function AuthSpatialShell({
                 </div>
                 <div className="auth-float-chip">
                   <Check size={13} />
-                  {copy.chipText}
+                  {ui(copy.chipText)}
                 </div>
               </div>
             </div>
@@ -168,7 +170,7 @@ export function AuthSpatialShell({
               {copy.points.map((point) => (
                 <li key={point}>
                   <Check aria-hidden="true" size={15} />
-                  <span>{point}</span>
+                  <span>{ui(point)}</span>
                 </li>
               ))}
             </ul>
@@ -176,7 +178,7 @@ export function AuthSpatialShell({
 
           <div className="auth-card-wrap">
             <section className="auth-card">{children}</section>
-            {footnote ? <p className="auth-card-footnote">{footnote}</p> : null}
+            {footnote ? <p className="auth-card-footnote">{ui(footnote)}</p> : null}
           </div>
         </div>
       </main>

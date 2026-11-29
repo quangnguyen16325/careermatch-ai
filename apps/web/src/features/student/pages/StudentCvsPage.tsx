@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CheckCircle,
@@ -67,7 +68,8 @@ export function StudentCvsPage({
 }: {
   onNavigate?: (href: string) => void;
 }) {
-  const { tx } = useI18n();
+  const ui = useUiCopy();
+  const { tx, locale } = useI18n();
   const [list, setList] = useState<CvListResponse | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [aiStatus, setAiStatus] = useState<AiEngineStatus | null>(null);
@@ -96,7 +98,7 @@ export function StudentCvsPage({
   const [applySkillsError, setApplySkillsError] = useState("");
   const [applyingGoal, setApplyingGoal] = useState(false);
   const [applyGoalMessage, setApplyGoalMessage] = useState("");
-  const [cvReview, setCvReview] = useState<CvReviewResult | null>(null);
+  const [cvReview, setCvReview] = useState<(CvReviewResult & { locale: string }) | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewError, setReviewError] = useState("");
 
@@ -380,15 +382,15 @@ export function StudentCvsPage({
     if (!analysis || reviewLoading) return;
     if (aiStatus?.requiresExternalConsent && !consent) {
       setReviewError(
-        `Please enable "Allow external AI processing (${aiStatus.provider})" above to generate a live AI review.`,
+        tx(`Please enable "Allow external AI processing (${aiStatus.provider})" above to generate a live AI review.`, `Hãy bật quyền xử lý AI (${aiStatus.provider}) để nhận đánh giá CV.`),
       );
       return;
     }
     setReviewLoading(true);
     setReviewError("");
     try {
-      const review = await requestCvReview(analysis.cvId, analysis.id, consent);
-      setCvReview(review);
+      const review = await requestCvReview(analysis.cvId, analysis.id, consent, locale);
+      setCvReview({ ...review, locale });
     } catch (cause) {
       setReviewError(studentError(cause));
     } finally {
@@ -523,7 +525,7 @@ export function StudentCvsPage({
 
       {error && (
         <div className="cm-cv-operation-error" role="alert">
-          <span>{error}</span>
+          <span>{ui(error)}</span>
           <button
             type="button"
             onClick={() => setError("")}
@@ -596,7 +598,7 @@ export function StudentCvsPage({
             onApplyCareerGoal={applyCareerGoalToProfile}
             applyingGoal={applyingGoal}
             applyGoalMessage={applyGoalMessage}
-            cvReview={cvReview}
+            cvReview={cvReview?.locale === locale ? cvReview : null}
             reviewLoading={reviewLoading}
             reviewError={reviewError}
             onRequestReview={() => void generateCvReview()}

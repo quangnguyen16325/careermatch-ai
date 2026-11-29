@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Plus, Save, Sparkles, X } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
@@ -104,6 +105,7 @@ function TagChipEditor({
   disabled?: boolean;
   onChange: (next: string[]) => void;
 }) {
+  const ui = useUiCopy();
   const [draft, setDraft] = useState("");
 
   function addItem(raw: string) {
@@ -143,7 +145,7 @@ function TagChipEditor({
     <div className="space-y-2.5 sm:col-span-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <label className="text-sm font-semibold text-slate-800" htmlFor={id}>
-          {label}
+          {ui(label)}
         </label>
         <span className="text-xs text-slate-500">
           {values.length}/{maxItems}
@@ -172,7 +174,7 @@ function TagChipEditor({
           onClick={() => addItem(draft)}
           icon={<Plus aria-hidden="true" size={16} />}
         >
-          Add
+          {ui("Add")}
         </Button>
       </div>
 
@@ -187,7 +189,7 @@ function TagChipEditor({
               <button
                 type="button"
                 disabled={disabled}
-                aria-label={`Remove ${item}`}
+                aria-label={ui("Remove {0}", item)}
                 onClick={() => removeItem(item)}
                 className="inline-flex size-5 items-center justify-center rounded-full text-emerald-700 transition hover:bg-emerald-200/70 hover:text-emerald-950"
               >
@@ -202,7 +204,7 @@ function TagChipEditor({
         <div className="pt-1">
           <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-slate-500">
             <Sparkles aria-hidden="true" size={12} className="text-emerald-600" />
-            Quick add suggestions:
+            {ui("Quick add suggestions:")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {unusedSuggestions.slice(0, 7).map((suggestion) => (
@@ -231,6 +233,7 @@ function CompanyProfileForm({
   onCancel,
   onSave,
 }: CompanyProfileFormProps) {
+  const ui = useUiCopy();
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const initialValues = getFormValues(profile);
@@ -306,7 +309,7 @@ function CompanyProfileForm({
       >
         {saving ? (
           <FeedbackMessage tone="loading">
-            Saving company profile…
+            {ui("Saving company profile…")}
           </FeedbackMessage>
         ) : null}
         {apiFailurePresentation && !dismissedApiValidation ? (
@@ -322,12 +325,11 @@ function CompanyProfileForm({
               className="text-lg font-bold tracking-tight text-slate-950"
             >
               {mode === "create"
-                ? "Create your company profile"
-                : "Edit company profile"}
+                ? ui("Create your company profile")
+                : ui("Edit company profile")}
             </h3>
             <p className="mt-1 text-sm text-slate-600">
-              Complete company details help students understand your culture,
-              tech stack, and benefits before applying.
+              {ui("Complete company details help students understand your culture, tech stack, and benefits before applying.")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -339,7 +341,7 @@ function CompanyProfileForm({
             ) : null}
             {isDirty ? (
               <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
-                Unsaved changes
+                {ui("Unsaved changes")}
               </span>
             ) : null}
           </div>
@@ -348,7 +350,7 @@ function CompanyProfileForm({
         {/* Section 1: Brand Identity */}
         <fieldset className="space-y-4">
           <legend className="text-sm font-bold uppercase tracking-wider text-emerald-800">
-            1. Brand identity & overview
+            {ui("1. Brand identity & overview")}
           </legend>
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
@@ -356,7 +358,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("name")}
               >
-                Company name
+                {ui("Company name")}
                 {mode === "create" && (
                   <span aria-hidden="true" className="text-rose-600">
                     {" "}
@@ -380,7 +382,7 @@ function CompanyProfileForm({
                     : `${fieldId("name")}-help`
                 }
                 className={inputClass}
-                placeholder="e.g. TechCorp Vietnam"
+                placeholder={ui("e.g. TechCorp Vietnam")}
                 value={form.name}
                 onChange={(e) => updateField("name", e.target.value)}
                 onBlur={() => validateSingleField("name")}
@@ -398,7 +400,7 @@ function CompanyProfileForm({
                   id={`${fieldId("name")}-help`}
                   className="mt-1 block text-xs text-slate-500"
                 >
-                  Official business name (2–255 characters).
+                  {ui("Official business name (2–255 characters).")}
                 </span>
               )}
             </div>
@@ -408,7 +410,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("tagline")}
               >
-                Short tagline
+                {ui("Short tagline")}
               </label>
               <input
                 id={fieldId("tagline")}
@@ -423,7 +425,7 @@ function CompanyProfileForm({
                     : `${fieldId("tagline")}-help`
                 }
                 className={inputClass}
-                placeholder="e.g. Building cloud-native fintech for Southeast Asia"
+                placeholder={ui("e.g. Building cloud-native fintech for Southeast Asia")}
                 value={form.tagline ?? ""}
                 onChange={(e) => updateField("tagline", e.target.value)}
                 onBlur={() => validateSingleField("tagline")}
@@ -441,7 +443,7 @@ function CompanyProfileForm({
                   id={`${fieldId("tagline")}-help`}
                   className="mt-1 block text-xs text-slate-500"
                 >
-                  One-line mission shown right under your company name.
+                  {ui("One-line mission shown right under your company name.")}
                 </span>
               )}
             </div>
@@ -451,7 +453,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("industry")}
               >
-                Industry
+                {ui("Industry")}
               </label>
               <input
                 id={fieldId("industry")}
@@ -467,7 +469,7 @@ function CompanyProfileForm({
                     : undefined
                 }
                 className={inputClass}
-                placeholder="e.g. Information Technology & Software"
+                placeholder={ui("e.g. Information Technology & Software")}
                 value={form.industry ?? ""}
                 onChange={(e) => updateField("industry", e.target.value)}
                 onBlur={() => validateSingleField("industry")}
@@ -493,7 +495,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("companySize")}
               >
-                Company size
+                {ui("Company size")}
               </label>
               <select
                 id={fieldId("companySize")}
@@ -504,10 +506,10 @@ function CompanyProfileForm({
                 value={form.companySize ?? ""}
                 onChange={(e) => updateField("companySize", e.target.value)}
               >
-                <option value="">Select company size</option>
+                <option value="">{ui("Select company size")}</option>
                 {COMPANY_SIZE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {ui(option.label)}
                   </option>
                 ))}
               </select>
@@ -518,7 +520,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("foundedYear")}
               >
-                Founded year
+                {ui("Founded year")}
               </label>
               <input
                 id={fieldId("foundedYear")}
@@ -535,7 +537,7 @@ function CompanyProfileForm({
                     : undefined
                 }
                 className={inputClass}
-                placeholder="e.g. 2019"
+                placeholder={ui("e.g. 2019")}
                 value={form.foundedYear ?? ""}
                 onChange={(e) => updateField("foundedYear", e.target.value)}
                 onBlur={() => validateSingleField("foundedYear")}
@@ -556,7 +558,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("taxCode")}
               >
-                Tax code (private for verification)
+                {ui("Tax code (private for verification)")}
               </label>
               <input
                 id={fieldId("taxCode")}
@@ -576,7 +578,7 @@ function CompanyProfileForm({
                     : `${fieldId("taxCode")}-help`
                 }
                 className={inputClass}
-                placeholder="e.g. 0312345678"
+                placeholder={ui("e.g. 0312345678")}
                 value={form.taxCode}
                 onChange={(e) => updateField("taxCode", e.target.value)}
                 onBlur={() => validateSingleField("taxCode")}
@@ -594,8 +596,7 @@ function CompanyProfileForm({
                   id={`${fieldId("taxCode")}-help`}
                   className="mt-1 block text-xs text-slate-500"
                 >
-                  Optional (6–50 chars). Only visible to admins for verification,
-                  never shown publicly to students.
+                  {ui("Optional (6–50 chars). Only visible to admins for verification, never shown publicly to students.")}
                 </span>
               )}
             </div>
@@ -605,7 +606,7 @@ function CompanyProfileForm({
         {/* Section 2: Story, Tech Stack & Perks */}
         <fieldset className="space-y-5 border-t border-slate-100 pt-6">
           <legend className="text-sm font-bold uppercase tracking-wider text-emerald-800">
-            2. Story, tech stack & benefits
+            {ui("2. Story, tech stack & benefits")}
           </legend>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -613,7 +614,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("description")}
               >
-                About the company
+                {ui("About the company")}
               </label>
               <textarea
                 id={fieldId("description")}
@@ -627,7 +628,7 @@ function CompanyProfileForm({
                     ? `${fieldId("description")}-error`
                     : undefined
                 }
-                placeholder="Tell students about your products, engineering culture, growth opportunities, and what makes your team special..."
+                placeholder={ui("Tell students about your products, engineering culture, growth opportunities, and what makes your team special...")}
                 value={form.description}
                 onChange={(e) => updateField("description", e.target.value)}
                 onBlur={() => validateSingleField("description")}
@@ -643,7 +644,7 @@ function CompanyProfileForm({
                   </span>
                 ) : (
                   <span className="text-xs text-slate-500">
-                    Paragraphs and line breaks are preserved on your public page.
+                    {ui("Paragraphs and line breaks are preserved on your public page.")}
                   </span>
                 )}
                 <span className="text-xs text-slate-500">
@@ -654,9 +655,9 @@ function CompanyProfileForm({
 
             <TagChipEditor
               id={fieldId("techStack")}
-              label="Tech stack & tools"
+              label={ui("Tech stack & tools")}
               hint="Highlight the technologies your team uses every day so tech students can evaluate fit."
-              placeholder="e.g. TypeScript, NestJS, Docker..."
+              placeholder={ui("e.g. TypeScript, NestJS, Docker...")}
               values={form.techStack ?? []}
               suggestions={TECH_STACK_SUGGESTIONS}
               maxItems={20}
@@ -667,9 +668,9 @@ function CompanyProfileForm({
 
             <TagChipEditor
               id={fieldId("benefits")}
-              label="Perks & benefits"
+              label={ui("Perks & benefits")}
               hint="Share salary policies, learning support, mentorship, and work-life perks."
-              placeholder="e.g. Paid internship with full-time conversion path"
+              placeholder={ui("e.g. Paid internship with full-time conversion path")}
               values={form.benefits ?? []}
               suggestions={BENEFIT_SUGGESTIONS}
               maxItems={12}
@@ -683,7 +684,7 @@ function CompanyProfileForm({
         {/* Section 3: Location, Contact & Social Links */}
         <fieldset className="space-y-4 border-t border-slate-100 pt-6">
           <legend className="text-sm font-bold uppercase tracking-wider text-emerald-800">
-            3. Location, contact & social links
+            {ui("3. Location, contact & social links")}
           </legend>
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
@@ -691,7 +692,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("location")}
               >
-                City / Region
+                {ui("City / Region")}
               </label>
               <input
                 id={fieldId("location")}
@@ -702,7 +703,7 @@ function CompanyProfileForm({
                 disabled={saving}
                 aria-invalid={Boolean(getFieldError("location"))}
                 className={inputClass}
-                placeholder="e.g. Da Nang, Vietnam"
+                placeholder={ui("e.g. Da Nang, Vietnam")}
                 value={form.location}
                 onChange={(e) => updateField("location", e.target.value)}
                 onBlur={() => validateSingleField("location")}
@@ -723,7 +724,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("website")}
               >
-                Official website
+                {ui("Official website")}
               </label>
               <input
                 id={fieldId("website")}
@@ -758,7 +759,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("address")}
               >
-                Headquarters / Office address
+                {ui("Headquarters / Office address")}
               </label>
               <input
                 id={fieldId("address")}
@@ -769,7 +770,7 @@ function CompanyProfileForm({
                 disabled={saving}
                 aria-invalid={Boolean(getFieldError("address"))}
                 className={inputClass}
-                placeholder="e.g. Floor 8, Software Park No. 2, Hai Chau District, Da Nang"
+                placeholder={ui("e.g. Floor 8, Software Park No. 2, Hai Chau District, Da Nang")}
                 value={form.address ?? ""}
                 onChange={(e) => updateField("address", e.target.value)}
                 onBlur={() => validateSingleField("address")}
@@ -790,7 +791,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("contactEmail")}
               >
-                Recruitment email
+                {ui("Recruitment email")}
               </label>
               <input
                 id={fieldId("contactEmail")}
@@ -830,7 +831,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("contactPhone")}
               >
-                Contact phone / HR hotline
+                {ui("Contact phone / HR hotline")}
               </label>
               <input
                 id={fieldId("contactPhone")}
@@ -862,7 +863,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("linkedin")}
               >
-                LinkedIn URL
+                {ui("LinkedIn URL")}
               </label>
               <input
                 id={fieldId("linkedin")}
@@ -901,7 +902,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("github")}
               >
-                GitHub URL
+                {ui("GitHub URL")}
               </label>
               <input
                 id={fieldId("github")}
@@ -940,7 +941,7 @@ function CompanyProfileForm({
                 className="block text-sm font-semibold text-slate-800"
                 htmlFor={fieldId("facebook")}
               >
-                Facebook / Fan page URL
+                {ui("Facebook / Fan page URL")}
               </label>
               <input
                 id={fieldId("facebook")}
@@ -979,8 +980,8 @@ function CompanyProfileForm({
         <div className="flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500">
             {mode === "create"
-              ? "After saving, you can upload your company logo and cover banner."
-              : "Changes appear immediately on your public company showcase."}
+              ? ui("After saving, you can upload your company logo and cover banner.")
+              : ui("Changes appear immediately on your public company showcase.")}
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button
@@ -991,7 +992,7 @@ function CompanyProfileForm({
               variant="secondary"
               icon={<X aria-hidden="true" size={16} />}
             >
-              Cancel
+              {ui("Cancel")}
             </Button>
             <Button
               className="w-full sm:w-auto"
@@ -1000,10 +1001,10 @@ function CompanyProfileForm({
               icon={<Save aria-hidden="true" size={16} />}
             >
               {saving
-                ? "Saving…"
+                ? ui("Saving…")
                 : mode === "create"
-                  ? "Create company profile"
-                  : "Save changes"}
+                  ? ui("Create company profile")
+                  : ui("Save changes")}
             </Button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, Shapes } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
@@ -12,6 +13,7 @@ import type { CareerCategory } from "../catalog/types";
 type LoadState = "loading" | "success" | "empty" | "error";
 
 function CareerCategoriesPage() {
+  const ui = useUiCopy();
   const [categories, setCategories] = useState<CareerCategory[]>([]);
   const [query, setQuery] = useState("");
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -66,14 +68,14 @@ function CareerCategoriesPage() {
             }}
           />
         }
-        description="Browse and search the career categories available to job listings."
+        description={ui("Browse and search the career categories available to job listings.")}
         eyebrow="Catalog administration"
-        title="Career categories"
+        title={ui("Career categories")}
       />
       {notice ? <AdminNotice tone="success">{notice}</AdminNotice> : null}
       <Card as="div" padding="sm">
         <label className="relative block min-w-0">
-          <span className="sr-only">Search career categories</span>
+          <span className="sr-only">{ui("Search career categories")}</span>
           <Search
             aria-hidden="true"
             className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
@@ -81,33 +83,33 @@ function CareerCategoriesPage() {
           <input
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search categories"
+            placeholder={ui("Search categories")}
             type="search"
             value={query}
           />
         </label>
       </Card>
       <div>
-        <h2 className="font-semibold text-slate-950">Career categories</h2>
+        <h2 className="font-semibold text-slate-950">{ui("Career categories")}</h2>
         <p className="mt-1 text-sm text-slate-500">
           {loadState === "success"
-            ? `${filtered.length} of ${categories.length} categories`
+            ? ui("{0} of {1} categories", filtered.length, categories.length)
             : loadState === "loading"
-              ? "Loading categories…"
+              ? ui("Loading categories…")
               : ""}
         </p>
       </div>
       {loadState === "loading" ? (
-        <AdminNotice tone="loading">Loading career categories…</AdminNotice>
+        <AdminNotice tone="loading">{ui("Loading career categories…")}</AdminNotice>
       ) : loadState === "error" ? (
         <Card className="space-y-4">
-          <AdminNotice tone="error">{error}</AdminNotice>
+          <AdminNotice tone="error">{ui(error)}</AdminNotice>
           <Button
             icon={<RefreshCw aria-hidden="true" size={16} />}
             onClick={retry}
             variant="secondary"
           >
-            Retry
+            {ui("Retry")}
           </Button>
         </Card>
       ) : !filtered.length ? (
@@ -118,19 +120,19 @@ function CareerCategoriesPage() {
           />
           <h3 className="mt-4 text-lg font-semibold text-slate-950">
             {categories.length
-              ? "No categories match your search"
-              : "No career categories"}
+              ? ui("No categories match your search")
+              : ui("No career categories")}
           </h3>
           <p className="mt-2 text-sm text-slate-600">
             {categories.length
-              ? "Try a different search term."
-              : "There are no categories in the catalog yet."}
+              ? ui("Try a different search term.")
+              : ui("There are no categories in the catalog yet.")}
           </p>
         </Card>
       ) : (
         <Card as="div" padding="sm" className="overflow-hidden">
           <ul
-            aria-label="Career category results"
+            aria-label={ui("Career category results")}
             className="divide-y divide-slate-100"
           >
             {filtered.map((category) => (
@@ -143,12 +145,12 @@ function CareerCategoriesPage() {
                     {category.name}
                   </h3>
                   <p className="mt-1 text-sm text-slate-600">
-                    {category.description || "No description"}
+                    {category.description || ui("No description")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                   <span className="mr-auto text-xs text-slate-500 sm:mr-2">
-                    {category._count?.jobs ?? 0} linked jobs
+                    {category._count?.jobs ?? 0} {ui("linked jobs")}
                   </span>
                   <CareerCategoryActions
                     category={category}

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { StatusBadge, type StatusTone } from "../../../components/ui/StatusBadge";
 import {
   getCompanyVerificationDescription,
@@ -20,15 +21,16 @@ function CompanyVerificationStatus({
   status,
   compact = false,
 }: CompanyVerificationStatusProps) {
+  const ui = useUiCopy();
   return (
     <div
-      aria-label="Company verification status"
+      aria-label={ui("Company verification status")}
       className={`w-full min-w-0 rounded-xl border border-slate-200 bg-white ${compact ? "p-3" : "p-4 sm:p-5"}`}
       role="group"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-semibold text-slate-800">
-          Verification status
+          {ui("Verification status")}
         </span>
         <StatusBadge tone={tones[status]}>
           {getCompanyVerificationLabel(status)}

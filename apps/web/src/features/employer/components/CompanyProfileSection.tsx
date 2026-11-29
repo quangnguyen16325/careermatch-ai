@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useRef, useState, type ChangeEvent } from "react";
 import {
   Briefcase,
@@ -74,6 +75,7 @@ function CompanyProfileSection({
   onUploadMedia,
   onDeleteMedia,
 }: CompanyProfileSectionProps) {
+  const ui = useUiCopy();
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -151,7 +153,7 @@ function CompanyProfileSection({
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-800"
               >
                 <ExternalLink aria-hidden="true" size={15} />
-                Preview as student
+                {ui("Preview as student")}
               </a>
               <Button
                 onClick={() => {
@@ -160,23 +162,23 @@ function CompanyProfileSection({
                 }}
                 icon={<Pencil aria-hidden="true" size={16} />}
               >
-                Edit profile
+                {ui("Edit profile")}
               </Button>
             </div>
           ) : undefined
         }
-        description="Build a standout employer brand with logo, banner, culture, tech stack, and perks visible to students."
+        description={ui("Build a standout employer brand with logo, banner, culture, tech stack, and perks visible to students.")}
         eyebrow="Employer workspace"
-        title="Company profile"
+        title={ui("Company profile")}
       />
       <h2 className="sr-only" id="company-profile-heading">
-        Company profile details
+        {ui("Company profile details")}
       </h2>
 
       {notice ? (
         <FeedbackMessage tone="success">{notice}</FeedbackMessage>
       ) : null}
-      {error ? <FeedbackMessage tone="error">{error}</FeedbackMessage> : null}
+      {error ? <FeedbackMessage tone="error">{ui(error)}</FeedbackMessage> : null}
       {!editing && apiFailurePresentation ? (
         <FeedbackMessage tone="error">
           {apiFailurePresentation.message}
@@ -184,7 +186,7 @@ function CompanyProfileSection({
       ) : null}
       {loading ? (
         <FeedbackMessage tone="loading">
-          Loading company profile…
+          {ui("Loading company profile…")}
         </FeedbackMessage>
       ) : null}
 
@@ -207,7 +209,7 @@ function CompanyProfileSection({
             type="file"
             accept="image/png,image/jpeg,image/webp"
             className="sr-only"
-            aria-label="Upload company logo"
+            aria-label={ui("Upload company logo")}
             onChange={(e) => void handleFileSelected("logo", e)}
           />
           <input
@@ -215,7 +217,7 @@ function CompanyProfileSection({
             type="file"
             accept="image/png,image/jpeg,image/webp"
             className="sr-only"
-            aria-label="Upload company cover banner"
+            aria-label={ui("Upload company cover banner")}
             onChange={(e) => void handleFileSelected("cover", e)}
           />
 
@@ -237,16 +239,16 @@ function CompanyProfileSection({
                   >
                     <ImagePlus aria-hidden="true" size={14} />
                     {mediaBusy === "cover"
-                      ? "Uploading…"
+                      ? ui("Uploading…")
                       : initialProfile.coverUrl
-                        ? "Change cover"
-                        : "Upload cover"}
+                        ? ui("Change cover")
+                        : ui("Upload cover")}
                   </button>
                   {initialProfile.coverUrl && onDeleteMedia && (
                     <button
                       type="button"
                       disabled={Boolean(mediaBusy)}
-                      aria-label="Remove cover banner"
+                      aria-label={ui("Remove cover banner")}
                       onClick={() => void handleRemoveMedia("cover")}
                       className="inline-flex size-9 items-center justify-center rounded-lg bg-slate-950/65 text-white backdrop-blur-xs transition hover:bg-rose-600 disabled:opacity-60"
                     >
@@ -277,13 +279,13 @@ function CompanyProfileSection({
                           className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-emerald-300 hover:text-emerald-800 disabled:opacity-60"
                         >
                           <Camera aria-hidden="true" size={13} />
-                          {mediaBusy === "logo" ? "Saving…" : "Logo"}
+                          {mediaBusy === "logo" ? ui("Saving…") : "Logo"}
                         </button>
                         {initialProfile.logoUrl && onDeleteMedia && (
                           <button
                             type="button"
                             disabled={Boolean(mediaBusy)}
-                            aria-label="Remove logo"
+                            aria-label={ui("Remove logo")}
                             onClick={() => void handleRemoveMedia("logo")}
                             className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
                           >
@@ -309,8 +311,7 @@ function CompanyProfileSection({
                       </p>
                     ) : (
                       <p className="mt-1 text-sm italic text-slate-400">
-                        Add a tagline to make a strong first impression on
-                        candidates.
+                        {ui("Add a tagline to make a strong first impression on candidates.")}
                       </p>
                     )}
                   </div>
@@ -325,7 +326,7 @@ function CompanyProfileSection({
                     size={13}
                     className="text-emerald-700"
                   />
-                  {initialProfile.industry || "Industry not set"}
+                  {initialProfile.industry || ui("Industry not set")}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
                   <Users
@@ -334,7 +335,7 @@ function CompanyProfileSection({
                     className="text-emerald-700"
                   />
                   {formatCompanySize(initialProfile.companySize) ||
-                    "Company size not set"}
+                    ui("Company size not set")}
                 </span>
                 {initialProfile.foundedYear && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
@@ -343,7 +344,7 @@ function CompanyProfileSection({
                       size={13}
                       className="text-emerald-700"
                     />
-                    Founded {initialProfile.foundedYear}
+                    {ui("Founded")} {initialProfile.foundedYear}
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
@@ -352,7 +353,7 @@ function CompanyProfileSection({
                     size={13}
                     className="text-emerald-700"
                   />
-                  {initialProfile.location || "Location not set"}
+                  {initialProfile.location || ui("Location not set")}
                 </span>
               </div>
             </div>
@@ -364,7 +365,7 @@ function CompanyProfileSection({
             <div className="space-y-5 lg:col-span-2">
               <Card>
                 <h4 className="text-base font-bold text-slate-950">
-                  About the company
+                  {ui("About the company")}
                 </h4>
                 {initialProfile.description ? (
                   <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
@@ -372,8 +373,7 @@ function CompanyProfileSection({
                   </p>
                 ) : (
                   <p className="mt-3 text-sm text-slate-500">
-                    No company story added yet. Tell students about your
-                    mission, team, and products.
+                    {ui("No company story added yet. Tell students about your mission, team, and products.")}
                   </p>
                 )}
               </Card>
@@ -384,7 +384,7 @@ function CompanyProfileSection({
                     <Gift size={17} />
                   </span>
                   <h4 className="text-base font-bold text-slate-950">
-                    Perks & benefits
+                    {ui("Perks & benefits")}
                   </h4>
                 </div>
                 {initialProfile.benefits &&
@@ -406,8 +406,7 @@ function CompanyProfileSection({
                   </ul>
                 ) : (
                   <p className="mt-3 text-sm text-slate-500">
-                    Add perks & benefits (e.g., mentorship, flexible hours,
-                    salary bonuses) to boost student applications.
+                    {ui("Add perks & benefits (e.g., mentorship, flexible hours, salary bonuses) to boost student applications.")}
                   </p>
                 )}
               </Card>
@@ -418,7 +417,7 @@ function CompanyProfileSection({
                     <Code2 size={17} />
                   </span>
                   <h4 className="text-base font-bold text-slate-950">
-                    Tech stack & tools
+                    {ui("Tech stack & tools")}
                   </h4>
                 </div>
                 {initialProfile.techStack &&
@@ -435,7 +434,7 @@ function CompanyProfileSection({
                   </ul>
                 ) : (
                   <p className="mt-3 text-sm text-slate-500">
-                    List your main programming languages, frameworks, and tools.
+                    {ui("List your main programming languages, frameworks, and tools.")}
                   </p>
                 )}
               </Card>
@@ -447,7 +446,7 @@ function CompanyProfileSection({
                 <Card>
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-sm font-bold text-slate-950">
-                      Profile strength
+                      {ui("Profile strength")}
                     </h4>
                     <span className="text-sm font-bold text-emerald-700">
                       {completeness.percent}%
@@ -458,7 +457,7 @@ function CompanyProfileSection({
                     aria-valuenow={completeness.percent}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-label="Company profile completeness"
+                    aria-label={ui("Company profile completeness")}
                     className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
                   >
                     <div
@@ -468,7 +467,7 @@ function CompanyProfileSection({
                   </div>
                   {completeness.missing.length > 0 ? (
                     <p className="mt-3 text-xs leading-5 text-slate-600">
-                      Complete to attract more applicants:{" "}
+                      {ui("Complete to attract more applicants:")}{" "}
                       <span className="font-medium text-slate-800">
                         {completeness.missing.slice(0, 4).join(", ")}
                         {completeness.missing.length > 4 ? "…" : ""}
@@ -476,7 +475,7 @@ function CompanyProfileSection({
                     </p>
                   ) : (
                     <p className="mt-3 text-xs font-medium text-emerald-800">
-                      Great job! Your company showcase is 100% complete.
+                      {ui("Great job! Your company showcase is 100% complete.")}
                     </p>
                   )}
                 </Card>
@@ -484,7 +483,7 @@ function CompanyProfileSection({
 
               <Card className="space-y-4">
                 <h4 className="text-sm font-bold text-slate-950">
-                  Verification & compliance
+                  {ui("Verification & compliance")}
                 </h4>
                 <CompanyVerificationStatus
                   status={initialProfile.verificationStatus}
@@ -492,17 +491,17 @@ function CompanyProfileSection({
                 <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5">
                   <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     <Shield aria-hidden="true" size={12} />
-                    Tax code (private)
+                    {ui("Tax code (private)")}
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-slate-900">
-                    {initialProfile.taxCode || "Not provided"}
+                    {initialProfile.taxCode || ui("Not provided")}
                   </p>
                 </div>
               </Card>
 
               <Card className="space-y-3.5">
                 <h4 className="text-sm font-bold text-slate-950">
-                  Contact & office
+                  {ui("Contact & office")}
                 </h4>
                 <dl className="space-y-3 text-sm">
                   <div className="flex items-start gap-2.5">
@@ -512,7 +511,7 @@ function CompanyProfileSection({
                       className="mt-0.5 shrink-0 text-slate-400"
                     />
                     <div className="min-w-0">
-                      <dt className="text-xs text-slate-500">Website</dt>
+                      <dt className="text-xs text-slate-500">{ui("Website")}</dt>
                       <dd className="break-all font-medium text-slate-800">
                         {websiteHref && initialProfile.website ? (
                           <a
@@ -524,7 +523,7 @@ function CompanyProfileSection({
                             {initialProfile.website}
                           </a>
                         ) : (
-                          "Not provided"
+                          ui("Not provided")
                         )}
                       </dd>
                     </div>
@@ -538,10 +537,10 @@ function CompanyProfileSection({
                     />
                     <div className="min-w-0">
                       <dt className="text-xs text-slate-500">
-                        Recruitment email
+                        {ui("Recruitment email")}
                       </dt>
                       <dd className="break-all font-medium text-slate-800">
-                        {initialProfile.contactEmail || "Not provided"}
+                        {initialProfile.contactEmail || ui("Not provided")}
                       </dd>
                     </div>
                   </div>
@@ -555,7 +554,7 @@ function CompanyProfileSection({
                     <div className="min-w-0">
                       <dt className="text-xs text-slate-500">Hotline</dt>
                       <dd className="font-medium text-slate-800">
-                        {initialProfile.contactPhone || "Not provided"}
+                        {initialProfile.contactPhone || ui("Not provided")}
                       </dd>
                     </div>
                   </div>
@@ -567,11 +566,11 @@ function CompanyProfileSection({
                       className="mt-0.5 shrink-0 text-slate-400"
                     />
                     <div className="min-w-0">
-                      <dt className="text-xs text-slate-500">Office address</dt>
+                      <dt className="text-xs text-slate-500">{ui("Office address")}</dt>
                       <dd className="break-words font-medium text-slate-800">
                         {initialProfile.address ||
                           initialProfile.location ||
-                          "Not provided"}
+                          ui("Not provided")}
                       </dd>
                     </div>
                   </div>
@@ -623,11 +622,10 @@ function CompanyProfileSection({
             <Building2 className="size-7" aria-hidden="true" />
           </div>
           <h3 className="mt-4 text-xl font-bold text-slate-950">
-            Set up your company profile
+            {ui("Set up your company profile")}
           </h3>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
-            Showcase your brand, engineering culture, tech stack, and perks so
-            students feel confident applying to your roles.
+            {ui("Showcase your brand, engineering culture, tech stack, and perks so students feel confident applying to your roles.")}
           </p>
           <Button
             className="mt-6"
@@ -637,7 +635,7 @@ function CompanyProfileSection({
             }}
             icon={<Pencil aria-hidden="true" size={16} />}
           >
-            Create company profile
+            {ui("Create company profile")}
           </Button>
         </Card>
       ) : null}
@@ -648,7 +646,7 @@ function CompanyProfileSection({
           onClick={onRetry}
           variant="secondary"
         >
-          Retry loading
+          {ui("Retry loading")}
         </Button>
       ) : null}
     </section>

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../../shared/i18n/uiCopy";
 
 import {
   useEffect,
@@ -257,6 +258,7 @@ function AuthLinks({ children }: AuthShellProps) {
 export function StudentRecoveryPage({
   mode,
 }: StudentRecoveryPageProps) {
+  const ui = useUiCopy();
   const isResend = mode === "resend";
 
   const [email, setEmail] = useState("");
@@ -298,20 +300,20 @@ export function StudentRecoveryPage({
     <AuthShell>
       <p className="cm-auth-eyebrow">
         {isResend
-          ? "Email Verification"
-          : "Account Recovery"}
+          ? ui("Email Verification")
+          : ui("Account Recovery")}
       </p>
 
       <h1 className="cm-auth-title">
         {isResend
-          ? "Gửi lại email xác minh"
-          : "Quên mật khẩu?"}
+          ? ui("Gửi lại email xác minh")
+          : ui("Quên mật khẩu?")}
       </h1>
 
       <p className="cm-auth-description">
         {isResend
-          ? "Nhập địa chỉ email đã đăng ký. Chúng tôi sẽ gửi lại hướng dẫn xác minh nếu tài khoản đủ điều kiện."
-          : "Nhập email liên kết với tài khoản CareerMatch AI để nhận hướng dẫn đặt lại mật khẩu."}
+          ? ui("Nhập địa chỉ email đã đăng ký. Chúng tôi sẽ gửi lại hướng dẫn xác minh nếu tài khoản đủ điều kiện.")
+          : ui("Nhập email liên kết với tài khoản CareerMatch AI để nhận hướng dẫn đặt lại mật khẩu.")}
       </p>
 
       {error && (
@@ -319,7 +321,7 @@ export function StudentRecoveryPage({
           className="cm-auth-message cm-auth-error"
           role="alert"
         >
-          {error}
+          {ui(error)}
         </p>
       )}
 
@@ -337,7 +339,7 @@ export function StudentRecoveryPage({
           className="cm-auth-label"
           htmlFor="recovery-email"
         >
-          Địa chỉ email
+          {ui("Địa chỉ email")}
         </label>
 
         <input
@@ -360,23 +362,23 @@ export function StudentRecoveryPage({
           disabled={busy}
         >
           {busy
-            ? "Đang xử lý..."
+            ? ui("Đang xử lý...")
             : isResend
-              ? "Gửi lại email xác minh"
-              : "Gửi hướng dẫn đặt lại mật khẩu"}
+              ? ui("Gửi lại email xác minh")
+              : ui("Gửi hướng dẫn đặt lại mật khẩu")}
         </button>
       </form>
 
       <AuthLinks>
         <a href="/sign-in?workspace=student">
-          Quay lại đăng nhập
+          {ui("Quay lại đăng nhập")}
         </a>
 
         {!isResend && (
           <>
             <span>·</span>
             <a href="/resend-verification?workspace=student">
-              Chưa xác minh email?
+              {ui("Chưa xác minh email?")}
             </a>
           </>
         )}
@@ -385,7 +387,7 @@ export function StudentRecoveryPage({
           <>
             <span>·</span>
             <a href="/forgot-password?workspace=student">
-              Quên mật khẩu?
+              {ui("Quên mật khẩu?")}
             </a>
           </>
         )}
@@ -414,6 +416,7 @@ export function StudentTokenPage({
   mode,
   token,
 }: StudentTokenPageProps) {
+  const ui = useUiCopy();
 
   const [busy, setBusy] = useState(
     mode === "verify",
@@ -553,15 +556,15 @@ export function StudentTokenPage({
     return (
       <AuthShell>
         <p className="cm-auth-eyebrow">
-          Email Verification
+          {ui("Email Verification")}
         </p>
 
         <h1 className="cm-auth-title">
-          Xác minh địa chỉ email
+          {ui("Xác minh địa chỉ email")}
         </h1>
 
         <p className="cm-auth-description">
-          CareerMatch AI đang xác minh địa chỉ email của bạn.
+          {ui("CareerMatch AI đang xác minh địa chỉ email của bạn.")}
         </p>
 
         {busy && (
@@ -569,7 +572,7 @@ export function StudentTokenPage({
             className="cm-auth-status"
             role="status"
           >
-            Đang xác minh email, vui lòng chờ...
+            {ui("Đang xác minh email, vui lòng chờ...")}
           </div>
         )}
 
@@ -578,7 +581,7 @@ export function StudentTokenPage({
             className="cm-auth-message cm-auth-error"
             role="alert"
           >
-            {error}
+            {ui(error)}
           </p>
         )}
 
@@ -593,14 +596,14 @@ export function StudentTokenPage({
 
         <AuthLinks>
           <a href="/sign-in?workspace=student">
-            Đi đến đăng nhập
+            {ui("Đi đến đăng nhập")}
           </a>
 
           {error && (
             <>
               <span>·</span>
               <a href="/resend-verification?workspace=student">
-                Gửi lại email xác minh
+                {ui("Gửi lại email xác minh")}
               </a>
             </>
           )}
@@ -616,16 +619,15 @@ export function StudentTokenPage({
   return (
     <AuthShell>
       <p className="cm-auth-eyebrow">
-        Password Reset
+        {ui("Password Reset")}
       </p>
 
       <h1 className="cm-auth-title">
-        Đặt lại mật khẩu
+        {ui("Đặt lại mật khẩu")}
       </h1>
 
       <p className="cm-auth-description">
-        Tạo mật khẩu mới cho tài khoản CareerMatch AI.
-        Mật khẩu cần có từ 12 đến 128 ký tự.
+        {ui("Tạo mật khẩu mới cho tài khoản CareerMatch AI. Mật khẩu cần có từ 12 đến 128 ký tự.")}
       </p>
 
       {error && (
@@ -633,7 +635,7 @@ export function StudentTokenPage({
           className="cm-auth-message cm-auth-error"
           role="alert"
         >
-          {error}
+          {ui(error)}
         </p>
       )}
 
@@ -652,7 +654,7 @@ export function StudentTokenPage({
             className="cm-auth-label"
             htmlFor="new-password"
           >
-            Mật khẩu mới
+            {ui("Mật khẩu mới")}
           </label>
 
           <input
@@ -675,7 +677,7 @@ export function StudentTokenPage({
             className="cm-auth-label"
             htmlFor="confirm-password"
           >
-            Xác nhận mật khẩu mới
+            {ui("Xác nhận mật khẩu mới")}
           </label>
 
           <input
@@ -700,15 +702,15 @@ export function StudentTokenPage({
             disabled={busy || !token}
           >
             {busy
-              ? "Đang cập nhật..."
-              : "Đặt lại mật khẩu"}
+              ? ui("Đang cập nhật...")
+              : ui("Đặt lại mật khẩu")}
           </button>
         </form>
       )}
 
       <AuthLinks>
         <a href="/sign-in?workspace=student">
-          Quay lại đăng nhập
+          {ui("Quay lại đăng nhập")}
         </a>
       </AuthLinks>
     </AuthShell>

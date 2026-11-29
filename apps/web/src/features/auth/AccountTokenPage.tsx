@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -19,6 +20,7 @@ type PageState =
   | { status: "error"; message: string };
 
 function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
+  const ui = useUiCopy();
   const isVerification = mode === "verify-email";
   const tokenError = token
     ? validateAccountToken(token)
@@ -108,10 +110,10 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
   return (
     <AuthSpatialShell variant="recovery">
       <p className="text-sm font-semibold text-[#007c5a]">
-        {isVerification ? "Email verification" : "Password update"}
+        {isVerification ? ui("Email verification") : ui("Password update")}
       </p>
       <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#17212c] sm:text-3xl">
-        {title}
+        {ui(title)}
       </h1>
 
       {pageState.status === "loading" ? (
@@ -126,8 +128,8 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
             size={20}
           />
           {isVerification
-            ? "Verifying your single-use link..."
-            : "Updating your password..."}
+            ? ui("Verifying your single-use link...")
+            : ui("Updating your password...")}
         </div>
       ) : null}
       {pageState.status === "error" ? (
@@ -136,7 +138,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
           className="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800"
           role="alert"
         >
-          {pageState.message}
+          {ui(pageState.message)}
         </div>
       ) : null}
       {pageState.status === "success" ? (
@@ -146,9 +148,9 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
           role="status"
         >
           <span className="mb-2 flex items-center gap-2 font-semibold text-[#006b4e]">
-            <MailCheck aria-hidden="true" size={18} /> Complete
+            <MailCheck aria-hidden="true" size={18} /> {ui("Complete")}
           </span>
-          {pageState.message}
+          {ui(pageState.message)}
         </div>
       ) : null}
 
@@ -163,7 +165,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
               className="mb-2 block text-sm font-semibold text-slate-800"
               htmlFor="new-password"
             >
-              New password
+              {ui("New password")}
             </label>
             <div className="relative">
               <input
@@ -186,7 +188,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
                 required
               />
               <button
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? ui("Hide password") : ui("Show password")}
                 aria-pressed={showPassword}
                 className="absolute inset-y-1 right-1 inline-grid min-h-10 min-w-10 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
                 onClick={() => setShowPassword((visible) => !visible)}
@@ -200,14 +202,14 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
               </button>
             </div>
             <p className="mt-2 text-xs text-slate-500">
-              Use 12 to 128 characters.
+              {ui("Use 12 to 128 characters.")}
             </p>
             {fieldErrors.password ? (
               <p
                 className="mt-2 text-sm font-medium text-rose-700"
                 id="new-password-error"
               >
-                {fieldErrors.password}
+                {ui(fieldErrors.password)}
               </p>
             ) : null}
           </div>
@@ -216,7 +218,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
               className="mb-2 block text-sm font-semibold text-slate-800"
               htmlFor="confirm-password"
             >
-              Confirm new password
+              {ui("Confirm new password")}
             </label>
             <input
               autoComplete="new-password"
@@ -242,7 +244,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
                 className="mt-2 text-sm font-medium text-rose-700"
                 id="confirm-password-error"
               >
-                {confirmError}
+                {ui(confirmError)}
               </p>
             ) : null}
           </div>
@@ -259,7 +261,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
                 size={18}
               />
             ) : null}
-            {isSubmitting ? "Saving password..." : "Reset password"}
+            {isSubmitting ? ui("Saving password...") : ui("Reset password")}
           </Button>
         </form>
       ) : null}
@@ -269,7 +271,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
           className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg font-semibold text-[#006b4e] underline-offset-4 hover:underline"
           href="/sign-in"
         >
-          <ArrowLeft aria-hidden="true" size={16} /> Go to sign in
+          <ArrowLeft aria-hidden="true" size={16} /> {ui("Go to sign in")}
         </a>
       ) : null}
       {!isVerification && !isSuccess && tokenError ? (
@@ -277,7 +279,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
           className="mt-4 block text-sm font-semibold text-[#006b4e] underline-offset-4 hover:underline"
           href="/forgot-password"
         >
-          Request a new reset link
+          {ui("Request a new reset link")}
         </a>
       ) : null}
       {pageState.status === "error" && isVerification ? (
@@ -285,7 +287,7 @@ function AccountTokenPage({ mode, token }: AccountTokenPageProps) {
           className="mt-4 block text-sm font-semibold text-[#006b4e] underline-offset-4 hover:underline"
           href="/resend-verification"
         >
-          Request a new verification link
+          {ui("Request a new verification link")}
         </a>
       ) : null}
     </AuthSpatialShell>

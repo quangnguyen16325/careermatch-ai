@@ -1,3 +1,4 @@
+import { useUiCopy } from "../i18n/uiCopy";
 import type { ReactNode } from "react";
 import { WorkspaceShell } from "../../shared/components/WorkspaceShell";
 
@@ -8,10 +9,11 @@ type StudentWorkspaceShellProps = {
 function StudentWorkspaceShell({
   children,
 }: StudentWorkspaceShellProps) {
+  const ui = useUiCopy();
   return (
     <WorkspaceShell
-      title="Student Workspace"
-      description="Manage your career profile and discover opportunities."
+      title={ui("Student Workspace")}
+      description={ui("Manage your career profile and discover opportunities.")}
     >
       {children}
     </WorkspaceShell>

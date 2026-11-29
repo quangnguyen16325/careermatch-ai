@@ -21,6 +21,12 @@ export type AdminModerationJob = {
   id: string;
   title: string;
   description: string;
+  salary?: string | null;
+  employmentType?: string | null;
+  experienceLevel?: string | null;
+  requirements?: string | null;
+  benefits?: string | null;
+
   location: string | null;
   workMode: string | null;
   status: AdminJobStatus;

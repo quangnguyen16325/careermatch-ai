@@ -2835,3 +2835,38 @@
 .product-step-control button {
   font-size: 12px;
 }
+
+/* The illustration keeps its paper and glass materials in both themes. */
+.product-home[data-appearance="dark"] {
+  --product-paper: #101a23;
+  --product-ink: #edf5fa;
+  --product-muted: #b4c2cd;
+  --product-accent: #72dbb8;
+  --product-line: #34454e;
+  background: #101a23;
+}
+.product-home[data-appearance="dark"] :is(.product-header, .product-footer, .product-nav.is-open .product-nav-list, .product-skip) {
+  background: #121e28;
+  border-color: var(--product-line);
+}
+.product-home[data-appearance="dark"] :is(.product-hero, .product-story-stage, .product-finale-card) {
+  background: radial-gradient(ellipse at 78% 36%, #214137, transparent 62%), #14232c;
+}
+.product-home[data-appearance="dark"] :is(.product-trust-item, .product-capability-card, .product-role-card, .product-faq-item, .product-step-control, .product-button--secondary, .product-chapter-detail, .product-menu-toggle, .product-step-control button[aria-pressed="true"]) {
+  color: var(--product-ink);
+  background: #1c2c37;
+  border-color: var(--product-line);
+}
+.product-home[data-appearance="dark"] :is(.product-nav-list a,.product-faq-answer,.product-capability-list,.product-preview-status,.product-preview-note,.product-footer p,.product-footer li a,.product-step-control button,.product-scene-caption) {
+  color: var(--product-muted);
+}
+.product-home[data-appearance="dark"] :is(.product-trust-icon,.product-capability-tag,.product-role-number,.product-footer-badges span) {
+  color: var(--product-accent);
+  background: #203d37;
+}
+.product-home[data-appearance="dark"] .product-scene {
+  --product-ink: #17212c;
+  --product-muted: #5c6672;
+  --product-accent: #007c5a;
+}
+.product-home[data-appearance="dark"] .product-finale { background: var(--product-paper); }

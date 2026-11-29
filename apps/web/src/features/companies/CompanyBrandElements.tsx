@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import { useState } from "react";
 import { BadgeCheck } from "lucide-react";
 
@@ -24,6 +25,7 @@ export function CompanyAvatar({
   priority?: boolean;
   className?: string;
 }) {
+  const ui = useUiCopy();
   const [failed, setFailed] = useState(false);
 
   const sizeStyles = {
@@ -43,7 +45,7 @@ export function CompanyAvatar({
       >
         <img
           src={logoUrl}
-          alt={`${name} logo`}
+          alt={ui("{0} logo", name)}
           className="h-full w-full object-contain p-1"
           loading={priority ? undefined : "lazy"}
           decoding="async"
@@ -76,6 +78,7 @@ export function CompanyCoverBanner({
   className?: string;
   children?: React.ReactNode;
 }) {
+  const ui = useUiCopy();
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(coverUrl) && !failed;
 
@@ -87,7 +90,7 @@ export function CompanyCoverBanner({
         <>
           <img
             src={coverUrl}
-            alt={`${name} cover banner`}
+            alt={ui("{0} cover banner", name)}
             className="h-full w-full object-cover"
             {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
             decoding="async"
@@ -120,6 +123,7 @@ export function CompanyVerifiedBadge({
   status?: string | null;
   compact?: boolean;
 }) {
+  const ui = useUiCopy();
   if (status !== "VERIFIED") return null;
   return (
     <span
@@ -132,7 +136,7 @@ export function CompanyVerifiedBadge({
         size={compact ? 12 : 14}
         className="text-emerald-600"
       />
-      <span>Verified</span>
+      <span>{ui("Verified")}</span>
     </span>
   );
 }

@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../shared/i18n/uiCopy";
 import {
   ArrowUpRight,
   Check,
@@ -15,6 +16,7 @@ export function ProductScene({
   phase?: ProductPhase;
   hero?: boolean;
 }) {
+  const ui = useUiCopy();
   return (
     <div
       className={`product-scene ${hero ? "product-scene--hero" : "product-scene--story"}`}
@@ -43,7 +45,7 @@ export function ProductScene({
           <div className="scene-sheen" />
           <div className="cv-document-top">
             <span>
-              <FileText size={13} /> Career profile
+              <FileText size={13} /> {ui("Career profile")}
             </span>
             <span className="cv-doc-badge">CV / 01</span>
           </div>
@@ -51,30 +53,29 @@ export function ProductScene({
             <div className="cv-avatar">AN</div>
             <div>
               <div className="cv-name">Alex Nguyen</div>
-              <div className="cv-headline">Aspiring backend developer</div>
+              <div className="cv-headline">{ui("Aspiring backend developer")}</div>
             </div>
           </div>
           <div className="cv-rule" />
-          <div className="cv-section-title">A little about me</div>
+          <div className="cv-section-title">{ui("A little about me")}</div>
           <p className="cv-bio">
-            Turning ideas into thoughtful, reliable software. Curious about what
-            comes next.
+            {ui("Turning ideas into thoughtful, reliable software. Curious about what comes next.")}
           </p>
-          <div className="cv-section-title">Experience</div>
-          <div className="cv-role">Backend developer intern</div>
+          <div className="cv-section-title">{ui("Experience")}</div>
+          <div className="cv-role">{ui("Backend developer intern")}</div>
           <div className="cv-highlight-band">
             <div className="cv-line cv-line--long" />
             <div className="cv-line" />
             <div className="cv-line cv-line--short" />
           </div>
-          <div className="cv-section-title">Built with</div>
+          <div className="cv-section-title">{ui("Built with")}</div>
           <div className="cv-tags">
             <span>Node.js</span>
             <span>PostgreSQL</span>
             <span>REST APIs</span>
           </div>
           <div className="cv-document-footer">
-            <span>Potential, made visible.</span>
+            <span>{ui("Potential, made visible.")}</span>
             <Sparkles size={15} />
           </div>
         </div>
@@ -84,7 +85,7 @@ export function ProductScene({
           </span>
           <div>
             <strong>Node.js</strong>
-            <span>Found in your experience</span>
+            <span>{ui("Found in your experience")}</span>
           </div>
         </div>
         <div className="scene-skill scene-skill--two">
@@ -93,7 +94,7 @@ export function ProductScene({
           </span>
           <div>
             <strong>PostgreSQL</strong>
-            <span>Supported by your CV</span>
+            <span>{ui("Supported by your CV")}</span>
           </div>
         </div>
         <div className="scene-chip-lens">
@@ -101,20 +102,20 @@ export function ProductScene({
             <Layers size={14} />
           </span>
           <div>
-            <strong>3D Skill Graph</strong>
-            <span>Evidence-linked</span>
+            <strong>{ui("3D Skill Graph")}</strong>
+            <span>{ui("Evidence-linked")}</span>
           </div>
         </div>
         <div className="scene-evidence">
           <div className="scene-sheen" />
           <div className="scene-evidence-label">
-            <Sparkles size={14} /> Evidence, not guesswork
+            <Sparkles size={14} /> {ui("Evidence, not guesswork")}
           </div>
-          <p>“Built REST APIs with Node.js and PostgreSQL.”</p>
+          <p>{ui("“Built REST APIs with Node.js and PostgreSQL.”")}</p>
           <div className="scene-evidence-bar">
             <span />
           </div>
-          <span>Illustrative CV excerpt</span>
+          <span>{ui("Illustrative CV excerpt")}</span>
         </div>
         <div className="scene-job">
           <div className="scene-sheen" />
@@ -122,32 +123,32 @@ export function ProductScene({
             <span className="scene-company">
               T<span />
             </span>
-            <span>Example opportunity</span>
+            <span>{ui("Example opportunity")}</span>
             <ArrowUpRight size={18} />
           </div>
           <p className="scene-job-company">TechCorp Solutions</p>
           <strong className="scene-job-title">
-            Backend Developer
+            {ui("Backend Developer")}
             <br />
-            Intern
+            {ui("Intern")}
           </strong>
-          <p className="scene-job-location">Hybrid · Early career</p>
+          <p className="scene-job-location">{ui("Hybrid · Early career")}</p>
           <div className="scene-job-divider" />
-          <p className="scene-job-skill-title">Skills in common</p>
+          <p className="scene-job-skill-title">{ui("Skills in common")}</p>
           <div className="cv-tags">
             <span>Node.js</span>
             <span>PostgreSQL</span>
           </div>
-          <p className="scene-job-note">A starting point for your decision.</p>
+          <p className="scene-job-note">{ui("A starting point for your decision.")}</p>
         </div>
         <div className="scene-seal">
           <span className="scene-seal-gem">
             <Sparkles size={14} />
           </span>
           <span>
-            Human potential.
+            {ui("Human potential.")}
             <br />
-            <strong>A clearer picture.</strong>
+            <strong>{ui("A clearer picture.")}</strong>
           </span>
         </div>
       </div>

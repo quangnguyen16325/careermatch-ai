@@ -1,3 +1,4 @@
+import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import {
   Bell,
   BriefcaseBusiness,
@@ -139,6 +140,7 @@ function NotificationCard({
   onMarkAsRead: (id: string) => void;
   onNavigate?: (href: string) => void;
 }) {
+  const ui = useUiCopy();
   const unread = notification.readAt === null;
   const details = getTypeDetails(notification);
   const Icon = details.Icon;
@@ -146,7 +148,7 @@ function NotificationCard({
   return (
     <Card
       as="article"
-      aria-label={`Notification: ${notification.title}, ${unread ? "unread" : "read"}`}
+      aria-label={ui("Notification: {0}, {1}", notification.title, unread ? "unread" : "read")}
       className={`min-w-0 border ${unread ? "border-[#b7dccb] bg-[#f1f8f4]" : "border-slate-200 bg-white"}`}
     >
       <div className="flex items-start gap-4">
@@ -164,7 +166,7 @@ function NotificationCard({
             <span
               className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${unread ? "bg-[#007c5a] text-white" : "bg-slate-100 text-slate-600"}`}
             >
-              {unread ? "Unread" : "Read"}
+              {unread ? ui("Unread") : ui("Read")}
             </span>
           </div>
           <h2 className="mt-2.5 break-words text-base font-semibold leading-6 text-[#17212c]">
@@ -199,12 +201,12 @@ function NotificationCard({
                   }
                 }}
               >
-                Open{" "}
+                {ui("Open")}{" "}
                 {details.destination.includes("applications")
-                  ? "applications"
+                  ? ui("applications")
                   : details.destination.includes("cvs")
-                    ? "CV analysis"
-                    : "AI matches"}
+                    ? ui("CV analysis")
+                    : ui("AI matches")}
               </a>
             )}
             {unread && (
@@ -215,7 +217,7 @@ function NotificationCard({
                 onClick={() => onMarkAsRead(notification.id)}
               >
                 <Check aria-hidden="true" size={15} />
-                {pending ? "Marking as read…" : "Mark as read"}
+                {pending ? ui("Marking as read…") : ui("Mark as read")}
               </Button>
             )}
           </div>
@@ -247,6 +249,7 @@ export function NotificationInboxPage({
   markAllAsRead,
   onNavigate,
 }: StudentNotificationsController & { onNavigate?: (href: string) => void }) {
+  const ui = useUiCopy();
   const connectionText =
     realtimeStatus === "connected"
       ? "Live updates connected"
@@ -259,16 +262,16 @@ export function NotificationInboxPage({
       <header className="flex flex-col gap-5 rounded-2xl border border-[#d9e3ec] bg-white p-5 shadow-xs sm:flex-row sm:items-end sm:justify-between sm:p-7">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#007c5a]">
-            Career workspace / Notifications
+            {ui("Career workspace / Notifications")}
           </p>
           <h1
             id="student-notifications-title"
             className="mt-1.5 text-3xl font-bold tracking-tight text-[#17212c]"
           >
-            Notifications
+            {ui("Notifications")}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5c6672]">
-            Application, interview, AI CV analysis, and job updates in one place.
+            {ui("Application, interview, AI CV analysis, and job updates in one place.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -278,14 +281,14 @@ export function NotificationInboxPage({
             onClick={() => void refresh()}
           >
             <RefreshCw aria-hidden="true" size={16} />
-            Refresh
+            {ui("Refresh")}
           </Button>
           <Button
             disabled={unreadCount === 0 || markAllPending}
             onClick={() => void markAllAsRead()}
           >
             <Check aria-hidden="true" size={16} />
-            {markAllPending ? "Marking all as read…" : "Mark all as read"}
+            {markAllPending ? ui("Marking all as read…") : ui("Mark all as read")}
           </Button>
         </div>
       </header>
@@ -293,8 +296,8 @@ export function NotificationInboxPage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p aria-live="polite" className="text-sm font-semibold text-[#17212c]">
           {unreadCount === 0
-            ? "You’re all caught up."
-            : `${unreadCount} unread ${unreadCount === 1 ? "notification" : "notifications"}`}
+            ? ui("You’re all caught up.")
+            : ui("{0} unread {1}", unreadCount, unreadCount === 1 ? "notification" : "notifications")}
           {total > 0 && ` · ${total} ${total === 1 ? "item" : "items"}`}
         </p>
         <p
@@ -307,12 +310,12 @@ export function NotificationInboxPage({
       </div>
       {realtimeMessage && (
         <p role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {realtimeMessage}
+          {ui(realtimeMessage)}
         </p>
       )}
 
       <div
-        aria-label="Notification filters"
+        aria-label={ui("Notification filters")}
         className="flex flex-wrap gap-2"
         role="group"
       >
@@ -322,7 +325,7 @@ export function NotificationInboxPage({
           aria-pressed={!unreadOnly}
           onClick={() => setUnreadOnly(false)}
         >
-          All notifications
+          {ui("All notifications")}
         </Button>
         <Button
           variant={unreadOnly ? "primary" : "secondary"}
@@ -330,14 +333,14 @@ export function NotificationInboxPage({
           aria-pressed={unreadOnly}
           onClick={() => setUnreadOnly(true)}
         >
-          Unread
+          {ui("Unread")}
         </Button>
       </div>
 
       {error && (
         <Card>
           <p role="alert" className="font-medium text-rose-800">
-            {error}
+            {ui(error)}
           </p>
           <Button
             className="mt-4"
@@ -345,30 +348,30 @@ export function NotificationInboxPage({
             disabled={loading}
             onClick={() => void refresh()}
           >
-            Try again
+            {ui("Try again")}
           </Button>
         </Card>
       )}
       {actionError && (
         <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {actionError}
+          {ui(actionError)}
         </p>
       )}
       {actionMessage && (
         <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {actionMessage}
+          {ui(actionMessage)}
         </p>
       )}
 
       {loading && items.length === 0 && (
-        <div aria-label="Loading notifications" role="status" className="space-y-3">
+        <div aria-label={ui("Loading notifications")} role="status" className="space-y-3">
           {[1, 2, 3].map((skeleton) => (
             <div
               key={skeleton}
               className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-slate-100"
             />
           ))}
-          <span className="sr-only">Loading notifications…</span>
+          <span className="sr-only">{ui("Loading notifications…")}</span>
         </div>
       )}
 
@@ -378,18 +381,18 @@ export function NotificationInboxPage({
             <Bell aria-hidden="true" size={24} />
           </span>
           <h2 className="mt-4 text-lg font-semibold text-[#17212c]">
-            {unreadOnly ? "No unread notifications" : "No notifications yet"}
+            {unreadOnly ? ui("No unread notifications") : ui("No notifications yet")}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#5c6672]">
             {unreadOnly
-              ? "You’ve read all your updates. New notifications will appear here."
-              : "Updates about your applications, interviews, and AI CV analyses will appear here."}
+              ? ui("You’ve read all your updates. New notifications will appear here.")
+              : ui("Updates about your applications, interviews, and AI CV analyses will appear here.")}
           </p>
         </Card>
       )}
 
       {items.length > 0 && (
-        <div aria-label="Notifications" className="space-y-3">
+        <div aria-label={ui("Notifications")} className="space-y-3">
           {items.map((notification) => (
             <NotificationCard
               key={notification.id}
@@ -404,7 +407,7 @@ export function NotificationInboxPage({
 
       {totalPages > 1 && (
         <nav
-          aria-label="Notification pages"
+          aria-label={ui("Notification pages")}
           className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"
         >
           <Button
@@ -412,17 +415,17 @@ export function NotificationInboxPage({
             disabled={loading || page <= 1}
             onClick={() => goToPage(page - 1)}
           >
-            Previous
+            {ui("Previous")}
           </Button>
           <span className="text-sm font-medium text-slate-600">
-            Page {page} of {totalPages}
+            {ui("Page")} {page} {ui("of")} {totalPages}
           </span>
           <Button
             variant="secondary"
             disabled={loading || page >= totalPages}
             onClick={() => goToPage(page + 1)}
           >
-            Next
+            {ui("Next")}
           </Button>
         </nav>
       )}
