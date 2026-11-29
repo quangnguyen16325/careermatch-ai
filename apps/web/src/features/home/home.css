@@ -144,6 +144,10 @@
   align-items: center;
   gap: 7px;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   font-size: 13px;
   font-weight: 600;
   color: var(--product-ink);
@@ -157,6 +161,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   min-height: 38px;
   padding: 8px 16px;
   border-radius: 999px;

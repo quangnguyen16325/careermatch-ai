@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { useI18n } from "../../shared/i18n";
 import { AuthSpatialShell } from "./AuthSpatialShell";
@@ -8,6 +8,13 @@ import type { LoginRequest } from "./authTypes";
 import type { AuthValidationErrors } from "./authValidation";
 import { validateLoginRequest } from "./authValidation";
 import { completeSignIn, requestedSignInWorkspace } from "./signInFlow";
+import { getWorkspaceSession } from "./workspaceSession";
+
+const ROLE_DESTINATION: Record<string, { href: string; en: string; vi: string }> = {
+  STUDENT: { href: "/student", en: "Student workspace", vi: "Không gian Sinh viên" },
+  EMPLOYER: { href: "/employer", en: "Employer workspace", vi: "Không gian Nhà tuyển dụng" },
+  ADMIN: { href: "/admin", en: "Admin workspace", vi: "Không gian Quản trị" },
+};
 
 function SignInPage() {
   const { tx } = useI18n();
@@ -18,8 +25,10 @@ function SignInPage() {
   const submitLock = useRef(false);
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
   const [formError, setFormError] = useState("");
+  const [actualWorkspace, setActualWorkspace] = useState<{ href: string; en: string; vi: string } | null>(null);
   const [showVerificationLink, setShowVerificationLink] = useState(false);
   const requestedWorkspace = requestedSignInWorkspace(window.location.search);
+  const requestedMeta = requestedWorkspace ? ROLE_DESTINATION[requestedWorkspace] : null;
   const logoutWasUnconfirmed =
     new URLSearchParams(window.location.search).get("signout") ===
     "unconfirmed";
@@ -28,6 +37,7 @@ function SignInPage() {
     setEmail(value);
     setFieldErrors((current) => ({ ...current, email: undefined }));
     setFormError("");
+    setActualWorkspace(null);
     setShowVerificationLink(false);
   }
 
@@ -35,6 +45,7 @@ function SignInPage() {
     setPassword(value);
     setFieldErrors((current) => ({ ...current, password: undefined }));
     setFormError("");
+    setActualWorkspace(null);
     setShowVerificationLink(false);
   }
 
@@ -47,11 +58,13 @@ function SignInPage() {
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setFormError("");
+      setActualWorkspace(null);
       return;
     }
 
     setFieldErrors({});
     setFormError("");
+    setActualWorkspace(null);
     submitLock.current = true;
     setIsSubmitting(true);
     try {
@@ -62,13 +75,28 @@ function SignInPage() {
       }
       if (result.status === "forbidden") {
         setFormError(
-          "This account does not have access to the requested workspace.",
+          tx(
+            "This account does not have access to the requested workspace.",
+            "Tài khoản này không thuộc không gian làm việc bạn đang chọn.",
+          ),
         );
+        const session = await getWorkspaceSession().catch(() => null);
+        if (session?.status === "authenticated" && ROLE_DESTINATION[session.role]) {
+          setActualWorkspace(ROLE_DESTINATION[session.role]);
+        }
       } else if (result.status === "unauthenticated") {
-        setFormError("Sign-in could not be verified. Please try again.");
+        setFormError(
+          tx(
+            "Sign-in could not be verified. Please try again.",
+            "Không thể xác minh phiên đăng nhập. Vui lòng thử lại.",
+          ),
+        );
       } else {
         setFormError(
-          "We could not verify your account right now. Check your connection and try again.",
+          tx(
+            "We could not verify your account right now. Check your connection and try again.",
+            "Hiện không thể xác minh tài khoản. Hãy kiểm tra kết nối mạng và thử lại.",
+          ),
         );
       }
     } catch (error) {
@@ -78,7 +106,7 @@ function SignInPage() {
       );
       setFormError(
         mapped.retryAfterSeconds
-          ? `${mapped.message} Try again in ${mapped.retryAfterSeconds} seconds.`
+          ? `${mapped.message} ${tx(`Try again in ${mapped.retryAfterSeconds} seconds.`, `Thử lại sau ${mapped.retryAfterSeconds} giây.`)}`
           : mapped.message,
       );
     } finally {
@@ -124,6 +152,23 @@ function SignInPage() {
         </div>
       ) : null}
 
+      {requestedMeta ? (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--cm-muted)]">
+          <span>
+            {tx("Target workspace:", "Không gian đích:")}{" "}
+            <strong className="text-[var(--cm-ink)]">
+              {tx(requestedMeta.en, requestedMeta.vi)}
+            </strong>
+          </span>
+          <a
+            className="font-semibold text-[var(--cm-accent)] hover:underline"
+            href="/sign-in"
+          >
+            {tx("Sign in with any role", "Đăng nhập tự động theo vai trò")}
+          </a>
+        </div>
+      ) : null}
+
       <form
         className="space-y-5"
         onSubmit={(event) => void handleSubmit(event)}
@@ -131,10 +176,10 @@ function SignInPage() {
       >
         <div>
           <label
-            className="mb-2 block text-sm font-semibold text-slate-800"
+            className="mb-2 block text-sm font-semibold text-[var(--cm-ink-secondary)]"
             htmlFor="sign-in-email"
           >
-            Email address
+            {tx("Email address", "Địa chỉ email")}
           </label>
           <input
             autoComplete="username"
@@ -165,16 +210,16 @@ function SignInPage() {
         <div>
           <div className="mb-2 flex items-center justify-between gap-3">
             <label
-              className="text-sm font-semibold text-slate-800"
+              className="text-sm font-semibold text-[var(--cm-ink-secondary)]"
               htmlFor="sign-in-password"
             >
-              Password
+              {tx("Password", "Mật khẩu")}
             </label>
             <a
-              className="rounded text-sm font-semibold text-[#007c5a] underline-offset-4 hover:underline"
+              className="rounded text-sm font-semibold text-[var(--cm-accent)] underline-offset-4 hover:underline"
               href="/forgot-password"
             >
-              Forgot password?
+              {tx("Forgot password?", "Quên mật khẩu?")}
             </a>
           </div>
           <div className="relative">
@@ -194,9 +239,13 @@ function SignInPage() {
               required
             />
             <button
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={
+                showPassword
+                  ? tx("Hide password", "Ẩn mật khẩu")
+                  : tx("Show password", "Hiện mật khẩu")
+              }
               aria-pressed={showPassword}
-              className="absolute inset-y-1 right-1 inline-grid min-h-10 min-w-10 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
+              className="absolute inset-y-1 right-1 inline-grid min-h-10 min-w-10 cursor-pointer place-items-center rounded-lg text-[var(--cm-muted)] hover:bg-[var(--cm-surface-subtle)]"
               onClick={() => setShowPassword((visible) => !visible)}
               type="button"
             >
@@ -226,12 +275,29 @@ function SignInPage() {
             {formError}
           </div>
         ) : null}
+        {actualWorkspace ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-950">
+            <span>
+              {tx(
+                `Your account is signed in to ${actualWorkspace.en}.`,
+                `Tài khoản của bạn đã đăng nhập vào ${actualWorkspace.vi}.`,
+              )}
+            </span>
+            <a
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800"
+              href={actualWorkspace.href}
+            >
+              {tx(`Open ${actualWorkspace.en}`, `Mở ${actualWorkspace.vi}`)}
+              <ArrowRight aria-hidden="true" size={14} />
+            </a>
+          </div>
+        ) : null}
         {showVerificationLink ? (
           <a
-            className="-mt-3 inline-flex min-h-10 items-center rounded-lg text-sm font-semibold text-[#006b4e] underline-offset-4 hover:underline"
+            className="-mt-3 inline-flex min-h-10 items-center rounded-lg text-sm font-semibold text-[var(--cm-accent)] underline-offset-4 hover:underline"
             href="/resend-verification"
           >
-            Resend verification email
+            {tx("Resend verification email", "Gửi lại email xác minh")}
           </a>
         ) : null}
 
@@ -239,23 +305,25 @@ function SignInPage() {
           {isSubmitting ? (
             <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
           ) : null}
-          {isSubmitting ? "Verifying account..." : "Sign in"}
+          {isSubmitting
+            ? tx("Verifying account...", "Đang xác minh tài khoản...")
+            : tx("Sign in", "Đăng nhập")}
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-[#5c6672]">
-        New to CareerMatch?{" "}
+      <p className="mt-6 text-center text-sm text-[var(--cm-muted)]">
+        {tx("New to CareerMatch?", "Chưa có tài khoản CareerMatch?")}{" "}
         <a
-          className="font-semibold text-[#006b4e] underline underline-offset-4 hover:text-[#004f39]"
+          className="font-semibold text-[var(--cm-accent)] underline underline-offset-4 hover:opacity-80"
           href={`/register${requestedWorkspace === "EMPLOYER" ? "?role=EMPLOYER" : ""}`}
         >
-          Create an account
+          {tx("Create an account", "Tạo tài khoản mới")}
         </a>
       </p>
       {requestedWorkspace === "STUDENT" ? (
         <p className="mt-4 text-center text-sm">
-          <a className="font-semibold text-[#006b4e] underline" href="/student?auth=login">
-            Open Student sign-in
+          <a className="font-semibold text-[var(--cm-accent)] underline" href="/student?auth=login">
+            {tx("Open Student sign-in", "Mở trang đăng nhập Sinh viên")}
           </a>
         </p>
       ) : null}

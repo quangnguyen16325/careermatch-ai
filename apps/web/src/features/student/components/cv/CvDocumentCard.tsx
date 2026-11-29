@@ -1,6 +1,7 @@
 import { CalendarDays, CheckCircle2, Download, Eye, FileText, Sparkles, Trash2 } from "lucide-react";
 import type { CvMetadata } from "../../api";
 import { Button } from "../../../../components/ui/Button";
+import { useI18n } from "../../../../shared/i18n";
 import { formatCvDate, formatCvSize, getCvFileKind } from "./cvPresentation";
 
 type CvDocumentCardProps = {
@@ -22,6 +23,7 @@ export function CvDocumentCard({
   onViewAnalysis,
   onDelete,
 }: CvDocumentCardProps) {
+  const { tx } = useI18n();
   const kind = getCvFileKind(cv);
   const latest = cv.latestAnalysis ?? null;
   const hasAnalysis = Boolean(latest);
@@ -41,14 +43,17 @@ export function CvDocumentCard({
             {isCompleted ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-[#b7dccb] bg-[#e9f6ef] px-2.5 py-0.5 text-xs font-semibold text-[#06573f]">
                 <CheckCircle2 size={12} aria-hidden="true" />
-                Analyzed · {latest.skillCount} {latest.skillCount === 1 ? "skill" : "skills"}
+                {tx(
+                  `Analyzed · ${latest.skillCount} ${latest.skillCount === 1 ? "skill" : "skills"}`,
+                  `Đã phân tích · ${latest.skillCount} kỹ năng`,
+                )}
               </span>
             ) : isInProgress ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                Analyzing…
+                {tx("Analyzing…", "Đang phân tích…")}
               </span>
             ) : (
-              <span className="cm-cv-document-status"><span /> Uploaded</span>
+              <span className="cm-cv-document-status"><span /> {tx("Uploaded", "Đã tải lên")}</span>
             )}
           </div>
           <div className="cm-cv-document-meta">
@@ -61,14 +66,17 @@ export function CvDocumentCard({
           <div className="cm-cv-document-actions">
             {hasAnalysis && onViewAnalysis && (
               <Button size="sm" variant="secondary" disabled={busy} onClick={onViewAnalysis}>
-                <Eye size={15} aria-hidden="true" /> View analysis
+                <Eye size={15} aria-hidden="true" /> {tx("View analysis", "Xem kết quả")}
               </Button>
             )}
             <Button size="sm" disabled={busy || analyzing} onClick={onAnalyze}>
-              <Sparkles size={15} aria-hidden="true" /> {isCompleted ? "Re-analyze CV" : "Analyze CV"}
+              <Sparkles size={15} aria-hidden="true" />{" "}
+              {isCompleted
+                ? tx("Re-analyze CV", "Phân tích lại CV")
+                : tx("Analyze CV", "Phân tích CV")}
             </Button>
             <Button size="sm" variant="secondary" disabled={busy} onClick={onDownload}>
-              <Download size={15} aria-hidden="true" /> Download
+              <Download size={15} aria-hidden="true" /> {tx("Download", "Tải xuống")}
             </Button>
             <Button
               size="sm"
@@ -80,7 +88,7 @@ export function CvDocumentCard({
               onClick={onDelete}
             >
               <Trash2 size={15} aria-hidden="true" />
-              <span>Delete</span>
+              <span>{tx("Delete", "Xóa")}</span>
             </Button>
           </div>
         </div>

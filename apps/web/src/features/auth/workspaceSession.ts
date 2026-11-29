@@ -53,6 +53,49 @@ const apiBaseUrl = (
   import.meta.env.VITE_API_URL || "/api/v1"
 ).replace(/\/+$/, "");
 
+const WORKSPACE_HINT_KEY = "cm_workspace_hint";
+
+export type WorkspaceHintRole = "STUDENT" | "EMPLOYER" | "ADMIN";
+
+function isWorkspaceHintRole(value: unknown): value is WorkspaceHintRole {
+  return value === "STUDENT" || value === "EMPLOYER" || value === "ADMIN";
+}
+
+/**
+ * Non-secret UI hint used only by public pages (like /) to decide whether
+ * to verify an existing cookie-backed session without triggering extra API
+ * requests for anonymous visitors. Never stores tokens or credentials.
+ */
+export function getStoredWorkspaceHint(): WorkspaceHintRole | null {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(WORKSPACE_HINT_KEY);
+    return isWorkspaceHintRole(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function setStoredWorkspaceHint(role: string): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    if (isWorkspaceHintRole(role)) {
+      window.localStorage.setItem(WORKSPACE_HINT_KEY, role);
+    }
+  } catch {
+    // Ignore storage errors (private mode / disabled storage).
+  }
+}
+
+function clearStoredWorkspaceHint(): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.removeItem(WORKSPACE_HINT_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 /* =========================================================
    SESSION STATE
 ========================================================= */
@@ -101,6 +144,7 @@ export function clearWorkspaceSession(): void {
   sessionGeneration += 1;
   cachedToken = null;
   pendingSession = null;
+  clearStoredWorkspaceHint();
 }
 
 /* =========================================================
@@ -121,6 +165,7 @@ export function clearWorkspaceSession(): void {
 export function establishWorkspaceSession(
   accessToken: string,
   expiresIn: number,
+  role?: string,
 ): void {
   if (
     typeof accessToken !== "string" ||
@@ -142,6 +187,9 @@ export function establishWorkspaceSession(
       Date.now() +
       Math.max(expiresIn - 30, 1) * 1000,
   };
+  if (role) {
+    setStoredWorkspaceHint(role);
+  }
 }
 
 /* =========================================================
@@ -301,6 +349,8 @@ async function resolveWorkspaceAccess(
         status: "unavailable",
       };
     }
+
+    setStoredWorkspaceHint(userPayload.role);
 
     return {
       status: "authenticated",

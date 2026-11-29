@@ -2,15 +2,19 @@ import { useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { ApiError } from "../../shared/api/apiError";
 import { Button } from "../../components/ui/Button";
+import { useI18n } from "../../shared/i18n";
 import { getSavedJobStatus, saveJob, unsaveJob } from "./savedJobsApi";
 
 export function SavedJobButton({
   jobId,
   onSavedChange,
+  size = "sm",
 }: {
   jobId: string;
   onSavedChange?: (isSaved: boolean) => void;
+  size?: "sm" | "md";
 }) {
+  const { tx } = useI18n();
   const [isSaved, setIsSaved] = useState<boolean | null>(null);
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -112,28 +116,29 @@ export function SavedJobButton({
   }
 
   return (
-    <div>
+    <div className="inline-flex flex-col items-start">
       <Button
         type="button"
-        variant="secondary"
+        size={size}
+        variant={isSaved ? "soft" : "secondary"}
         disabled={checking || busy || isSaved === null}
         onClick={() => void toggleSaved()}
         icon={
           isSaved ? (
-            <BookmarkCheck aria-hidden="true" size={16} />
+            <BookmarkCheck aria-hidden="true" size={15} />
           ) : (
-            <Bookmark aria-hidden="true" size={16} />
+            <Bookmark aria-hidden="true" size={15} />
           )
         }
       >
         {checking
-          ? "Checking saved status…"
+          ? tx("Checking saved status…", "Đang kiểm tra…")
           : isSaved
-            ? "Remove saved job"
-            : "Save job"}
+            ? tx("Remove saved job", "Bỏ lưu")
+            : tx("Save job", "Lưu việc")}
       </Button>
       {error && (
-        <p className="mt-2 text-sm text-rose-800" role="alert">
+        <p className="mt-2 text-xs text-rose-700" role="alert">
           {error}
         </p>
       )}
@@ -144,7 +149,7 @@ export function SavedJobButton({
           variant="secondary"
           onClick={() => void retryStatus()}
         >
-          Retry saved status
+          {tx("Retry saved status", "Thử lại")}
         </Button>
       )}
     </div>

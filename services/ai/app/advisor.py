@@ -9,7 +9,14 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .config import Settings
-from .provider import MAX_RESPONSE_BYTES, PROVIDER_HOST, ProviderFailure, minimize_contacts
+from .provider import (
+    MAX_RESPONSE_BYTES,
+    PROVIDER_HOST,
+    ProviderFailure,
+    is_groq_reasoning_model,
+    minimize_contacts,
+    strip_json_fences,
+)
 from .schemas import CorrelationId
 
 ShortLine = Annotated[str, Field(min_length=1, max_length=400)]
@@ -222,8 +229,10 @@ class CareerAdvisor:
                     {"role": "user", "content": user_text},
                 ],
                 "response_format": {"type": "json_object"},
-                "max_completion_tokens": min(self.config.llm_max_output_tokens, 2048),
+                "max_completion_tokens": min(self.config.llm_max_output_tokens, 3072),
             }
+            if is_groq_reasoning_model(self.config.llm_model):
+                body["reasoning_effort"] = "low"
         else:
             host = PROVIDER_HOST
             path = f"/v1beta/models/{self.config.llm_model}:generateContent"
@@ -267,7 +276,10 @@ class CareerAdvisor:
                 choices = data["choices"]
                 if not isinstance(choices, list) or len(choices) != 1:
                     raise ValueError("Invalid choices")
-                return choices[0]["message"]["content"]
+                content = choices[0]["message"].get("content")
+                if not isinstance(content, str) or not content.strip():
+                    raise ValueError("Empty content")
+                return strip_json_fences(content)
             candidates = data["candidates"]
             if not isinstance(candidates, list) or len(candidates) != 1:
                 raise ValueError("Invalid candidates")
