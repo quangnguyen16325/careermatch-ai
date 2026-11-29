@@ -20,6 +20,9 @@ test("Student manages private CV documents with upload feedback and delete confi
   await loginAsBao(page);
   await page.goto("/student?section=cvs");
   await expect(page.getByRole("heading", { name: "My CVs" })).toBeVisible();
+  if (!(await page.locator("#cv-file").count())) {
+    await page.getByRole("button", { name: "Upload a CV", exact: true }).click();
+  }
   await page.locator("#cv-file").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a CV") });
   await page.getByRole("button", { name: "Upload CV", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("Choose a PDF or DOCX file.");

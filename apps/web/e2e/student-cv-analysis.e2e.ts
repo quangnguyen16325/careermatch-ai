@@ -66,6 +66,9 @@ test("Student reviews real API-shaped CV analysis states and extracted skills", 
 
   await page.goto("/student?section=cvs");
   await expect(page.getByRole("heading", { name: "My CVs" })).toBeVisible();
+  if (!(await page.locator("#cv-file").count())) {
+    await page.getByRole("button", { name: "Upload a CV", exact: true }).click();
+  }
   const fileName = `cv-analysis-review-${randomUUID()}.pdf`;
   const bytes = await readFile("../api/test/fixtures/analysis-readable.pdf");
   await page.locator("#cv-file").setInputFiles({ name: fileName, mimeType: "application/pdf", buffer: bytes });
@@ -91,7 +94,7 @@ test("Student reviews real API-shaped CV analysis states and extracted skills", 
   await expect(page.getByText("Mentoring", { exact: true })).toBeVisible();
   await expect(page.getByText("Matched skill")).toBeVisible();
   await expect(page.getByText("Extracted suggestion")).toBeVisible();
-  await expect(page.getByText("do not change your saved skills or profile.")).toBeVisible();
+  await expect(page.getByText("do not change your saved skills until you explicitly confirm and add them.")).toBeVisible();
 
   await page.screenshot({ path: "test-results/student-cv-analysis-desktop.png", fullPage: true });
   for (const width of [1440, 1280, 820, 768, 600, 430, 390, 360]) {

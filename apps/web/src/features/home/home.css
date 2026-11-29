@@ -2447,6 +2447,9 @@
   .product-header-cta {
     display: none;
   }
+  .product-header-actions .cm-prefs-bar {
+    display: none;
+  }
   .product-signin {
     font-size: 12px;
   }
