@@ -1,12 +1,14 @@
 import { listEmployerJobs } from "../job-management/jobManagementApi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  RotateCw,
-  Search,
-} from "lucide-react";
+  ArrowsClockwise,
+  CaretLeft,
+  CaretRight,
+  MagnifyingGlass,
+  ShieldCheck,
+  UsersThree,
+  WarningCircle,
+} from "@phosphor-icons/react";
 import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -175,16 +177,21 @@ function ApplicantRankingPage() {
   return (
     <WorkspaceLayout className="space-y-6" header={<EmployerWorkspaceHeader />}>
       <PageHeader
-        eyebrow="Employer workspace / Hiring"
+        eyebrow="Hiring pipeline"
+        eyebrowIcon={<UsersThree size={13} weight="duotone" aria-hidden="true" />}
+        tone="violet"
         title="Applicants and ranking"
         description="Review applicants for a specific job. Ranking information is shown only when supplied by the selected data source."
       />
-      <label className="block text-sm font-semibold">Select job
-        <select className="mt-2 block w-full max-w-xl rounded-xl border border-slate-300 p-3 sm:ml-3 sm:mt-0 sm:inline-block" disabled={jobsLoading || Boolean(jobsError)} value={jobId} onChange={event => {setJobId(event.target.value);setPage(1);}}>
-          <option value="">Choose a job</option>{jobOptions.map(job=><option key={job.id} value={job.id}>{job.title}</option>)}
-        </select>
-      </label>
-      {jobsLoading ? <p role="status">Loading your jobs…</p> : null}
+      <Card padding="sm" className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="flex w-full flex-col gap-2 text-sm font-bold text-slate-800 sm:flex-row sm:items-center">
+          <span className="shrink-0">Select job</span>
+          <select className="field max-w-xl" disabled={jobsLoading || Boolean(jobsError)} value={jobId} onChange={event => {setJobId(event.target.value);setPage(1);}}>
+            <option value="">Choose a job</option>{jobOptions.map(job=><option key={job.id} value={job.id}>{job.title}</option>)}
+          </select>
+        </label>
+      </Card>
+      {jobsLoading ? <p role="status" className="text-sm font-medium text-slate-600">Loading your jobs…</p> : null}
       {jobsError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-800"><p>{jobsError}</p><Button onClick={()=>{setJobsLoading(true);setJobsError("");setJobRetry((attempt)=>attempt+1);}} variant="secondary">Retry jobs</Button></div> : null}
       {!jobsLoading && !jobsError && jobOptions.length === 0 ? <Card className="py-8 text-center"><h2 className="font-semibold">No jobs available</h2><p className="mt-2 text-sm text-slate-600">Create a job before reviewing applicants.</p></Card> : null}
       {state.status === "loading" ? (
@@ -196,13 +203,13 @@ function ApplicantRankingPage() {
             aria-live="assertive"
             className="flex items-center gap-2 text-sm text-rose-800"
           >
-            <AlertCircle aria-hidden="true" size={18} />
+            <WarningCircle aria-hidden="true" size={18} weight="duotone" />
             {state.message}
           </p>
           <Button
             onClick={() => void loadApplicants()}
             variant="secondary"
-            icon={<RotateCw size={16} />}
+            icon={<ArrowsClockwise size={16} weight="bold" />}
           >
             Retry
           </Button>
@@ -221,14 +228,19 @@ function ApplicantRankingPage() {
           aria-labelledby="applicants-list-heading"
           className="space-y-4"
         >
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            <strong>Human review required.</strong> Scores and evidence are supplied by the backend and do not determine hiring decisions. No score is shown when no match has been calculated.
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50/90 to-orange-50/50 p-4 text-sm text-amber-950">
+            <span className="cm-icon-badge cm-icon-badge--amber size-9 shrink-0" aria-hidden="true">
+              <ShieldCheck size={18} weight="duotone" />
+            </span>
+            <p className="leading-6">
+              <strong>Human review required.</strong> Scores and evidence are supplied by the backend and do not determine hiring decisions. No score is shown when no match has been calculated.
+            </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/70 via-white to-emerald-50/60 p-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
               Selected job
             </p>
-            <h2 className="mt-1 text-lg font-semibold text-slate-950">
+            <h2 className="mt-1 text-lg font-extrabold text-slate-950">
               {state.data.job.title}
             </h2>
           </div>
@@ -236,7 +248,7 @@ function ApplicantRankingPage() {
             <div>
               <h2
                 id="applicants-list-heading"
-                className="text-lg font-semibold"
+                className="text-lg font-bold text-slate-950"
               >
                 Applicant list
               </h2>
@@ -254,10 +266,11 @@ function ApplicantRankingPage() {
               <span className="sr-only">
                 Search applicants by name or email
               </span>
-              <Search
+              <MagnifyingGlass
                 aria-hidden="true"
+                weight="duotone"
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={16}
+                size={17}
               />
               <input
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
@@ -343,7 +356,7 @@ function ApplicantRankingPage() {
                   onClick={() => setPage(pageResult.page - 1)}
                   size="sm"
                   variant="secondary"
-                  icon={<ChevronLeft size={16} />}
+                  icon={<CaretLeft size={16} weight="bold" />}
                 >
                   Previous
                 </Button>
@@ -353,7 +366,7 @@ function ApplicantRankingPage() {
                   onClick={() => setPage(pageResult.page + 1)}
                   size="sm"
                   variant="secondary"
-                  icon={<ChevronRight size={16} />}
+                  icon={<CaretRight size={16} weight="bold" />}
                 >
                   Next
                 </Button>

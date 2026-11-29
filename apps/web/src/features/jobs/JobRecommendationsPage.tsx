@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowUpRight,
-  CheckCircle2,
+  CheckCircle,
+  CircleNotch,
   Lightbulb,
-  LoaderCircle,
   MapPin,
   ShieldCheck,
-  Sparkles,
+  Sparkle,
   Target,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { SavedJobButton } from "./SavedJobButton";
@@ -133,7 +133,7 @@ function RecommendationCard({
   }
 
   return (
-    <Card as="article" className="flex min-w-0 flex-col gap-5">
+    <Card as="article" interactive className="flex min-w-0 flex-col gap-5">
       <div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -142,56 +142,65 @@ function RecommendationCard({
               logoUrl={job.company.logoUrl}
               size="xs"
             />
-            <p className="truncate text-xs font-semibold text-[#007c5a]">
-              Rank #{job.rank} ·{" "}
+            <p className="truncate text-xs font-bold text-indigo-700">
+              <span className="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-extrabold text-indigo-700">
+                #{job.rank}
+              </span>{" "}
               {job.company.id ? (
                 <a
                   href={companyProfileUrl(job.company.id, true)}
-                  className="hover:underline"
+                  className="text-emerald-700 hover:underline"
                 >
                   {job.company.name}
                 </a>
               ) : (
-                job.company.name
+                <span className="text-emerald-700">{job.company.name}</span>
               )}
             </p>
           </div>
           {job.category && (
-            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+            <span className="shrink-0 rounded-full border border-sky-200/80 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">
               {job.category.name}
             </span>
           )}
         </div>
-        <h2 className="mt-2 break-words text-lg font-bold tracking-tight text-[#17212c]">
-          <a className="transition hover:text-[#007c5a]" href={href}>
+        <h2 className="mt-2.5 break-words text-lg font-bold tracking-tight text-slate-950">
+          <a className="transition hover:text-indigo-700" href={href}>
             {job.title}
           </a>
         </h2>
-        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[#5c6672]">
-          <MapPin aria-hidden="true" size={13} />
+        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-600">
+          <MapPin aria-hidden="true" size={14} weight="duotone" className="text-sky-600" />
           {job.location || job.company.location || "Location not specified"}
           {job.workMode ? ` · ${job.workMode}` : ""}
         </p>
       </div>
 
-      <div className="rounded-xl border border-[#cfe6da] bg-[#f1f8f4] p-3.5">
+      <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/90 via-violet-50/60 to-emerald-50/80 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#315d4d]">
-            Advisory match
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-900">
+            <Sparkle size={14} weight="duotone" className="text-indigo-600" aria-hidden="true" />
+            Hybrid AI Match
           </p>
           <p
             aria-label={`Advisory match score ${score}%`}
-            className="text-2xl font-bold text-[#06573f]"
+            className="text-2xl font-extrabold tracking-tight text-indigo-950"
           >
             {score}%
           </p>
         </div>
-        <div className="mt-2 flex flex-wrap gap-2 text-xs font-medium text-[#315d4d]">
-          <span className="rounded-md bg-white/80 px-2 py-0.5">
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-indigo-100">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500"
+            style={{ width: `${Math.min(100, Math.max(4, Math.round(job.match.score)))}%` }}
+          />
+        </div>
+        <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-semibold">
+          <span className="rounded-lg border border-emerald-200/80 bg-white/90 px-2.5 py-0.5 text-emerald-800">
             Skills: {skillScore}%
           </span>
           {semanticScore !== null && (
-            <span className="rounded-md bg-white/80 px-2 py-0.5">
+            <span className="rounded-lg border border-indigo-200/80 bg-white/90 px-2.5 py-0.5 text-indigo-800">
               Profile fit: {semanticScore}%
             </span>
           )}
@@ -211,7 +220,7 @@ function RecommendationCard({
           emptyText="All required skills covered!"
           tone="missing"
         />
-        <p className="break-words text-xs leading-5 text-[#5c6672]">
+        <p className="break-words text-xs leading-5 text-slate-600">
           {job.match.explanation}
         </p>
       </div>
@@ -219,7 +228,7 @@ function RecommendationCard({
       {adviceError && (
         <p
           role="alert"
-          className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
         >
           {adviceError}
         </p>
@@ -228,19 +237,19 @@ function RecommendationCard({
       {advice && adviceOpen && (
         <section
           aria-label={`AI fit advice for ${job.title}`}
-          className="space-y-3 rounded-xl border border-[#c7e3d6] bg-white p-3.5 text-xs leading-5"
+          className="space-y-3 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-emerald-50/50 p-4 text-xs leading-5 shadow-xs"
         >
-          <div className="flex items-center gap-1.5 font-bold text-[#06573f]">
-            <Sparkles size={14} aria-hidden="true" />
+          <div className="flex items-center gap-1.5 font-extrabold text-indigo-800">
+            <Sparkle size={15} weight="duotone" className="text-indigo-600" aria-hidden="true" />
             <span>AI Career Coach ({advice.provider})</span>
           </div>
-          <p className="text-[#17212c]">{advice.summary}</p>
+          <p className="text-slate-800">{advice.summary}</p>
           {advice.strengths.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 font-semibold text-[#06573f]">
-                <CheckCircle2 size={13} aria-hidden="true" /> Why you fit
+              <p className="flex items-center gap-1.5 font-bold text-emerald-800">
+                <CheckCircle size={14} weight="duotone" className="text-emerald-600" aria-hidden="true" /> Why you fit
               </p>
-              <ul className="mt-1 space-y-1 text-[#334155]">
+              <ul className="mt-1 space-y-1 text-slate-700">
                 {advice.strengths.map((item, idx) => (
                   <li key={idx}>• {item}</li>
                 ))}
@@ -249,10 +258,10 @@ function RecommendationCard({
           )}
           {advice.gaps.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 font-semibold text-amber-900">
-                <Target size={13} aria-hidden="true" /> Gaps to address
+              <p className="flex items-center gap-1.5 font-bold text-amber-900">
+                <Target size={14} weight="duotone" className="text-amber-600" aria-hidden="true" /> Gaps to address
               </p>
-              <ul className="mt-1 space-y-1 text-[#334155]">
+              <ul className="mt-1 space-y-1 text-slate-700">
                 {advice.gaps.map((item, idx) => (
                   <li key={idx}>• {item}</li>
                 ))}
@@ -261,10 +270,10 @@ function RecommendationCard({
           )}
           {advice.actionPlan.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 font-semibold text-[#17212c]">
-                <Lightbulb size={13} aria-hidden="true" /> Action plan before applying
+              <p className="flex items-center gap-1.5 font-bold text-indigo-950">
+                <Lightbulb size={14} weight="duotone" className="text-indigo-600" aria-hidden="true" /> Action plan before applying
               </p>
-              <ol className="mt-1 list-decimal space-y-1 pl-4 text-[#334155]">
+              <ol className="mt-1 list-decimal space-y-1 pl-4 text-slate-700">
                 {advice.actionPlan.map((step, idx) => (
                   <li key={idx}>{step}</li>
                 ))}
@@ -277,24 +286,24 @@ function RecommendationCard({
       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
         <Button
           size="sm"
-          variant={adviceOpen ? "secondary" : "primary"}
+          variant={adviceOpen ? "secondary" : "ai"}
           disabled={adviceLoading}
           onClick={() => void handleAdviceClick()}
         >
           {adviceLoading ? (
             <>
-              <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
+              <CircleNotch size={15} weight="bold" className="animate-spin" aria-hidden="true" />
               Thinking…
             </>
           ) : (
             <>
-              <Sparkles size={14} aria-hidden="true" />
+              <Sparkle size={15} weight="duotone" aria-hidden="true" />
               {advice ? (adviceOpen ? "Hide AI advice" : "Show AI advice") : "AI Fit Advice"}
             </>
           )}
         </Button>
         <a className="action-link text-xs" href={href}>
-          Details <ArrowUpRight aria-hidden="true" size={14} />
+          Details <ArrowUpRight aria-hidden="true" size={14} weight="bold" />
         </a>
         <SavedJobButton jobId={job.id} />
       </div>
@@ -389,36 +398,37 @@ export function JobRecommendationsPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 rounded-2xl border border-[#d9e3ec] bg-white p-5 shadow-xs sm:flex-row sm:items-end sm:justify-between sm:p-7">
+      <header className="flex flex-col gap-4 rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/95 via-white to-emerald-50/85 p-5 shadow-xs sm:flex-row sm:items-end sm:justify-between sm:p-7">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#007c5a]">
-            Career workspace / AI Job Matches
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700">
+            <Sparkle size={13} weight="duotone" aria-hidden="true" />
+            AI Matching Studio
           </p>
-          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#17212c]">
+          <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-950">
             AI Job Matches
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5c6672]">
-            Published jobs ranked by hybrid skill coverage and profile fit. Click{" "}
-            <strong>AI Fit Advice</strong> on any role for tailored preparation tips.
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+            Published jobs ranked by hybrid skill coverage and semantic profile fit. Click{" "}
+            <strong className="text-indigo-800">AI Fit Advice</strong> on any role for tailored coaching.
           </p>
         </div>
 
         {aiStatus?.requiresExternalConsent && (
           <label
             id="recommendations-ai-consent"
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold shadow-2xs transition ${
               consent
-                ? "border-[#b7dccb] bg-[#eef7f3] text-[#06573f]"
-                : "border-amber-200 bg-amber-50 text-amber-900"
+                ? "border-indigo-300 bg-indigo-50 text-indigo-900"
+                : "border-amber-300 bg-amber-50 text-amber-900"
             }`}
           >
             <input
               type="checkbox"
-              className="size-4 accent-[#007c5a]"
+              className="size-4 accent-indigo-600"
               checked={consent}
               onChange={(event) => setConsent(event.target.checked)}
             />
-            <ShieldCheck size={15} aria-hidden="true" />
+            <ShieldCheck size={16} weight="duotone" aria-hidden="true" />
             <span>Allow external AI coaching ({aiStatus.provider})</span>
           </label>
         )}
@@ -467,7 +477,7 @@ export function JobRecommendationsPage({
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button onClick={() => navTo("/student?section=cvs")}>
-              Extract skills from CV <Sparkles aria-hidden="true" size={15} />
+              Extract skills from CV <Sparkle aria-hidden="true" size={15} weight="duotone" />
             </Button>
             <Button variant="secondary" onClick={() => navTo("/student?section=profile")}>
               Update skills manually

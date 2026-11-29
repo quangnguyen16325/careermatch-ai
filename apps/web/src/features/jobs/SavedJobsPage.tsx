@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowUpRight, BookmarkSimple, MapPin } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { SavedJobButton } from "./SavedJobButton";
@@ -86,13 +86,14 @@ export function SavedJobsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#007c5a]">
-          Career workspace / Saved jobs
+        <p className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800">
+          <BookmarkSimple size={13} weight="duotone" aria-hidden="true" />
+          Saved shortlist
         </p>
-        <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#17212c]">
+        <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-950">
           Saved jobs
         </h1>
-        <p className="mt-3 leading-7 text-[#5c6672]">
+        <p className="mt-2.5 leading-7 text-slate-600">
           Keep track of published opportunities you may want to apply for.
         </p>
       </div>
