@@ -15,10 +15,16 @@ export function endWorkspaceSession(
   if (logoutRequest) return logoutRequest;
 
   clearSession();
-  const request = requestLogout()
+  let timeout: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<boolean>((resolve) => {
+    timeout = setTimeout(() => resolve(false), 4000);
+  });
+  // Keep revocation running if the UI deadline expires.
+  const serverResult = requestLogout()
     .then(() => true)
-    .catch(() => false)
-    .finally(() => {
+    .catch(() => false);
+  const request = Promise.race([serverResult, deadline]).finally(() => {
+      clearTimeout(timeout);
       clearSession();
       logoutRequest = null;
     });

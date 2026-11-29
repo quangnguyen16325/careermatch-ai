@@ -31,4 +31,23 @@ describe("workspace logout lifecycle", () => {
     finishLogout();
     await expect(first).resolves.toBe(true);
   });
+  it("releases the UI after four seconds while the server request remains pending", async () => {
+    vi.useFakeTimers();
+    try {
+      let finish!: () => void;
+      const clear = vi.fn();
+      const pending = endWorkspaceSession(
+        () => new Promise<void>((resolve) => { finish = resolve; }), clear,
+      );
+      await vi.advanceTimersByTimeAsync(4000);
+      await expect(pending).resolves.toBe(false);
+      expect(clear).toHaveBeenCalledTimes(2);
+      finish();
+      await Promise.resolve();
+      await expect(endWorkspaceSession(async () => {}, clear)).resolves.toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
 });
