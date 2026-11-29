@@ -69,6 +69,7 @@ export interface CvReviewRequest {
   projects: string[];
   certificates: string[];
   careerGoal: string | null;
+  locale?: 'vi' | 'en';
   consentToExternalProcessing: boolean;
   correlationId?: string;
 }
@@ -96,6 +97,7 @@ export interface JobFitAdviceRequest {
   matchedSkills: string[];
   missingSkills: string[];
   matchScore: number;
+  locale?: 'vi' | 'en';
   consentToExternalProcessing: boolean;
   correlationId?: string;
 }
@@ -392,6 +394,7 @@ export class CvAnalysisClient {
         projects: request.projects,
         certificates: request.certificates,
         career_goal: request.careerGoal,
+        locale: request.locale ?? 'en',
         consent_to_external_processing: request.consentToExternalProcessing,
         ...(request.correlationId ? { correlation_id: request.correlationId } : {}),
       }),
@@ -443,6 +446,7 @@ export class CvAnalysisClient {
         matched_skills: request.matchedSkills,
         missing_skills: request.missingSkills,
         match_score: request.matchScore,
+        locale: request.locale ?? 'en',
         consent_to_external_processing: request.consentToExternalProcessing,
         ...(request.correlationId ? { correlation_id: request.correlationId } : {}),
       }),

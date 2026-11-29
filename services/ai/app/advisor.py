@@ -30,6 +30,7 @@ class CvReviewRequest(BaseModel):
     projects: list[str] = Field(default_factory=list, max_length=20)
     certificates: list[str] = Field(default_factory=list, max_length=20)
     career_goal: str | None = Field(default=None, max_length=2000)
+    locale: Literal["vi", "en"] = "en"
     consent_to_external_processing: bool = Field(default=False, strict=True)
     correlation_id: CorrelationId | None = None
 
@@ -63,6 +64,7 @@ class JobFitAdviceRequest(BaseModel):
     matched_skills: list[str] = Field(default_factory=list, max_length=100)
     missing_skills: list[str] = Field(default_factory=list, max_length=100)
     match_score: float = Field(ge=0, le=100)
+    locale: Literal["vi", "en"] = "en"
     consent_to_external_processing: bool = Field(default=False, strict=True)
     correlation_id: CorrelationId | None = None
 
@@ -80,6 +82,11 @@ class JobFitAdviceResponse(JobFitAdvicePayload):
     model: str
     advisory_only: Literal[True] = True
     correlation_id: str | None = None
+
+
+def output_language(locale: str) -> str:
+    language = "Vietnamese" if locale == "vi" else "English"
+    return f" Write all user-facing text in {language}. Preserve proper names and technology names."
 
 
 CV_REVIEW_SYSTEM = (
@@ -128,7 +135,7 @@ class CareerAdvisor:
             "career_goal": minimize_contacts(request.career_goal) if request.career_goal else None,
         }
         raw = await self._call_llm(
-            CV_REVIEW_SYSTEM,
+            CV_REVIEW_SYSTEM + output_language(request.locale),
             json.dumps(user_payload, ensure_ascii=False),
             CvReviewPayload.model_json_schema(),
         )
@@ -180,7 +187,7 @@ class CareerAdvisor:
             },
         }
         raw = await self._call_llm(
-            JOB_FIT_SYSTEM,
+            JOB_FIT_SYSTEM + output_language(request.locale),
             json.dumps(user_payload, ensure_ascii=False),
             JobFitAdvicePayload.model_json_schema(),
         )
@@ -289,9 +296,8 @@ class CareerAdvisor:
             raise ProviderFailure("AI_INVALID_RESPONSE", 502) from None
 
     @staticmethod
-    def _mock_cv_review(
-        request: CvReviewRequest, correlation_id: str | None
-    ) -> CvReviewResponse:
+    def _mock_cv_review(request: CvReviewRequest, correlation_id: str | None) -> CvReviewResponse:
+        vi = request.locale == "vi"
         score = 35
         strengths: list[str] = []
         improvements: list[str] = []
@@ -299,68 +305,137 @@ class CareerAdvisor:
         if request.skills:
             score += min(len(request.skills) * 4, 25)
             top = ", ".join(request.skills[:5])
-            strengths.append(f"Clear technical skill set identified ({top}).")
+            strengths.append(
+                (
+                    f"Đã ghi rõ các kỹ năng chuyên môn ({top})."
+                    if vi
+                    else f"Clear technical skill set identified ({top})."
+                )
+            )
         else:
             improvements.append(
-                "Add a dedicated Technical Skills section with concrete tools and frameworks."
+                (
+                    "Thêm mục kỹ năng chuyên môn và nêu các công cụ cụ thể."
+                    if vi
+                    else "Add a dedicated Technical Skills section with concrete tools and frameworks."
+                )
             )
 
         if request.projects:
             score += 15
             strengths.append(
-                f"Includes {len(request.projects)} project highlight(s) showing hands-on work."
+                (
+                    f"Có {len(request.projects)} dự án minh họa kinh nghiệm thực hành."
+                    if vi
+                    else f"Includes {len(request.projects)} project highlight(s) showing hands-on work."
+                )
             )
         else:
             improvements.append(
-                "Include 2-3 hands-on projects with measurable outcomes and tech stack."
+                (
+                    "Bổ sung 2–3 dự án, công nghệ sử dụng và kết quả đo được."
+                    if vi
+                    else "Include 2-3 hands-on projects with measurable outcomes and tech stack."
+                )
             )
 
         if request.experience:
             score += 15
-            strengths.append("Lists practical work or internship experience.")
+            strengths.append(
+                (
+                    "Có mô tả kinh nghiệm làm việc hoặc thực tập."
+                    if vi
+                    else "Lists practical work or internship experience."
+                )
+            )
         else:
             improvements.append(
-                "Highlight internships, part-time engineering roles, or capstone projects."
+                (
+                    "Nêu kinh nghiệm thực tập, làm thêm hoặc đồ án tốt nghiệp."
+                    if vi
+                    else "Highlight internships, part-time engineering roles, or capstone projects."
+                )
             )
 
         if request.education:
             score += 5
-            strengths.append("Education background is clearly presented.")
+            strengths.append(
+                (
+                    "Phần học vấn được trình bày rõ."
+                    if vi
+                    else "Education background is clearly presented."
+                )
+            )
         else:
-            improvements.append("Include your degree, university, and expected graduation year.")
+            improvements.append(
+                (
+                    "Bổ sung bằng cấp, trường và năm tốt nghiệp dự kiến."
+                    if vi
+                    else "Include your degree, university, and expected graduation year."
+                )
+            )
 
         if request.career_goal:
             score += 5
         else:
             improvements.append(
-                "Add a concise 1-2 sentence Career Objective tailored to your target role."
+                (
+                    "Viết 1–2 câu về mục tiêu nghề nghiệp phù hợp với vị trí ứng tuyển."
+                    if vi
+                    else "Add a concise 1-2 sentence Career Objective tailored to your target role."
+                )
             )
 
         if not improvements:
             improvements.append(
-                "Quantify impact in project and experience bullets (metrics, latency, scale)."
+                (
+                    "Bổ sung số liệu về kết quả thực hiện dự án, như thời gian xử lý hoặc quy mô."
+                    if vi
+                    else "Quantify impact in project and experience bullets (metrics, latency, scale)."
+                )
             )
 
         skill_set = {s.lower() for s in request.skills}
         roles: list[str] = []
         if {"react", "typescript", "javascript", "tailwind css"} & skill_set:
-            roles.append("Frontend Developer Intern")
+            roles.append(
+                ("Thực tập sinh lập trình giao diện" if vi else "Frontend Developer Intern")
+            )
         if {"node.js", "nestjs", "express", "python", "fastapi", "postgresql"} & skill_set:
-            roles.append("Backend Developer Intern")
+            roles.append(("Thực tập sinh lập trình backend" if vi else "Backend Developer Intern"))
         if len(roles) == 2:
-            roles.insert(0, "Full-Stack Software Engineer Intern")
+            roles.insert(
+                0,
+                (
+                    "Thực tập sinh lập trình toàn diện"
+                    if vi
+                    else "Full-Stack Software Engineer Intern"
+                ),
+            )
         if not roles:
-            roles = ["Software Engineering Intern", "Junior Developer"]
+            roles = [
+                ("Thực tập sinh kỹ thuật phần mềm" if vi else "Software Engineering Intern"),
+                ("Lập trình viên mới vào nghề" if vi else "Junior Developer"),
+            ]
 
         entries = len(request.projects) + len(request.experience)
         return CvReviewResponse(
             readiness_score=min(100, score),
             summary=(
-                f"Your CV shows {len(request.skills)} detected skill(s) and "
+                f"CV có {len(request.skills)} kỹ năng và {entries} mục dự án hoặc kinh nghiệm. Hãy xác nhận kỹ năng để nhận gợi ý việc làm."
+                if vi
+                else f"Your CV shows {len(request.skills)} detected skill(s) and "
                 f"{entries} practical experience/project entry(s). "
                 "Confirm matched skills into your profile to unlock stronger job matches."
             ),
-            strengths=strengths[:5] or ["Document text was cleanly extracted and structured."],
+            strengths=strengths[:5]
+            or [
+                (
+                    "Đã đọc và phân loại được nội dung CV."
+                    if vi
+                    else "Document text was cleanly extracted and structured."
+                )
+            ],
             improvements=improvements[:5],
             recommended_roles=roles[:4],
             provider="mock",
@@ -372,48 +447,111 @@ class CareerAdvisor:
     def _mock_job_fit(
         request: JobFitAdviceRequest, correlation_id: str | None
     ) -> JobFitAdviceResponse:
+        vi = request.locale == "vi"
         matched = request.matched_skills
         missing = request.missing_skills
 
         strengths = (
-            [f"You already cover key skills for {request.job_title}: {', '.join(matched[:6])}."]
+            [
+                (
+                    f"Bạn có các kỹ năng phù hợp với {request.job_title}: {', '.join(matched[:6])}."
+                    if vi
+                    else f"You already cover key skills for {request.job_title}: {', '.join(matched[:6])}."
+                )
+            ]
             if matched
-            else ["Your career profile is active and ready to be tailored for this role."]
+            else [
+                (
+                    "Bạn có thể điều chỉnh hồ sơ cho vị trí này."
+                    if vi
+                    else "Your career profile is active and ready to be tailored for this role."
+                )
+            ]
         )
         if request.student_career_goal:
-            strengths.append("Your stated career goal helps recruiters understand your motivation.")
+            strengths.append(
+                (
+                    "Mục tiêu nghề nghiệp giúp nhà tuyển dụng hiểu động lực của bạn."
+                    if vi
+                    else "Your stated career goal helps recruiters understand your motivation."
+                )
+            )
 
         gaps = (
-            [f"Missing required skills to address: {', '.join(missing[:6])}."]
+            [
+                (
+                    f"Các kỹ năng cần bổ sung: {', '.join(missing[:6])}."
+                    if vi
+                    else f"Missing required skills to address: {', '.join(missing[:6])}."
+                )
+            ]
             if missing
-            else ["You meet all listed required skills for this position."]
+            else [
+                (
+                    "Bạn đáp ứng đủ các kỹ năng bắt buộc."
+                    if vi
+                    else "You meet all listed required skills for this position."
+                )
+            ]
         )
 
         first_step = (
-            f"Highlight projects using {', '.join(matched[:4])} at the top of your CV."
+            (
+                f"Đưa các dự án dùng {', '.join(matched[:4])} lên đầu CV."
+                if vi
+                else f"Highlight projects using {', '.join(matched[:4])} at the top of your CV."
+            )
             if matched
-            else f"Update your confirmed skills to reflect experience for {request.job_title}."
+            else (
+                f"Cập nhật các kỹ năng đã xác nhận cho vị trí {request.job_title}."
+                if vi
+                else f"Update your confirmed skills to reflect experience for {request.job_title}."
+            )
         )
         second_step = (
-            f"Review fundamentals and build a small demo covering {', '.join(missing[:3])}."
+            (
+                f"Ôn kiến thức nền và thực hiện một dự án nhỏ dùng {', '.join(missing[:3])}."
+                if vi
+                else f"Review fundamentals and build a small demo covering {', '.join(missing[:3])}."
+            )
             if missing
-            else "Prepare concrete STAR-method examples of your strongest technical projects."
+            else (
+                "Chuẩn bị ví dụ theo phương pháp STAR từ các dự án tiêu biểu."
+                if vi
+                else "Prepare concrete STAR-method examples of your strongest technical projects."
+            )
         )
         action_plan = [
             first_step,
             second_step,
-            f"Write a concise cover letter connecting your background to {request.job_title}.",
+            (
+                f"Viết thư ứng tuyển ngắn nêu kinh nghiệm phù hợp với {request.job_title}."
+                if vi
+                else f"Write a concise cover letter connecting your background to {request.job_title}."
+            ),
         ]
 
         detail = (
-            f"You match {len(matched)} skill(s) and have "
-            f"{len(missing)} required skill gap(s) to focus on."
+            (
+                f"Bạn có {len(matched)} kỹ năng phù hợp và còn thiếu {len(missing)} kỹ năng yêu cầu."
+                if vi
+                else f"You match {len(matched)} skill(s) and have "
+                f"{len(missing)} required skill gap(s) to focus on."
+            )
             if missing
-            else "You cover all required skills—focus on showcasing project impact."
+            else (
+                "Bạn đáp ứng đủ kỹ năng yêu cầu. Hãy làm rõ kết quả dự án."
+                if vi
+                else "You cover all required skills—focus on showcasing project impact."
+            )
         )
         return JobFitAdviceResponse(
             summary=(
-                f"Advisory match for {request.job_title} is {round(request.match_score)}%. "
+                (
+                    f"Mức độ phù hợp với {request.job_title} là {round(request.match_score)}%. "
+                    if vi
+                    else f"Advisory match for {request.job_title} is {round(request.match_score)}%. "
+                )
                 + detail
             ),
             strengths=strengths[:4],
