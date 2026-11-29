@@ -18,7 +18,7 @@ export type AdminUserRecord = {
   email: string;
   role: AdminUserRole;
   status: AdminUserAccountStatus;
-  emailVerified: boolean;
+  emailVerified: boolean | string | null;
   createdAt: string;
   updatedAt: string;
   student: {

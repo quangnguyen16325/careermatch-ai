@@ -42,4 +42,9 @@ describe("Admin users API contract", () => {
     const detail = { ...user, auditLogs: [{ id: "log-2", actorId: null, action: "USER_STATUS_UPDATED", entity: "User", entityId: null, metadata: null, createdAt: user.updatedAt }] };
     expect(isAdminUserDetails(detail)).toBe(true);
   });
+
+  it("accepts Prisma DateTime ISO string or null for emailVerified", () => {
+    expect(isAdminUserRecord({ ...user, emailVerified: "2026-11-29T13:32:18.418Z" })).toBe(true);
+    expect(isAdminUserRecord({ ...user, emailVerified: null })).toBe(true);
+  });
 });

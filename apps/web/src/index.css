@@ -376,61 +376,65 @@ a {
 
 /* ==========================================================================
    Native <dialog> Top-Layer Animation (@starting-style + allow-discrete)
+   Placed inside @layer base so Tailwind utilities (e.g. bg-white) win cleanly.
    ========================================================================== */
-dialog.cm-modal-dialog {
-  opacity: 0;
-  transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.24s;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  transition-behavior: allow-discrete;
-  background: transparent;
-
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(10px) scale(0.96);
-  }
-}
-
-dialog.cm-modal-dialog[open] {
-  opacity: 1;
-
-  @starting-style {
+@layer base {
+  dialog.cm-modal-dialog {
     opacity: 0;
-  }
+    background-color: var(--cm-surface);
+    color: var(--cm-ink);
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.24s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
 
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(0) scale(1);
-
-    @starting-style {
+    @media (prefers-reduced-motion: no-preference) {
       transform: translateY(10px) scale(0.96);
     }
   }
-}
 
-dialog.cm-modal-dialog::backdrop {
-  background-color: rgba(8, 15, 30, 0);
-  backdrop-filter: blur(0px);
-  transition-property: background-color, backdrop-filter, display, overlay;
-  transition-duration: 0.24s;
-  transition-timing-function: ease-out;
-  transition-behavior: allow-discrete;
-}
+  dialog.cm-modal-dialog[open] {
+    opacity: 1;
 
-dialog.cm-modal-dialog[open]::backdrop {
-  background-color: rgba(8, 15, 30, 0.56);
-  backdrop-filter: blur(6px);
+    @starting-style {
+      opacity: 0;
+    }
 
-  @starting-style {
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(0) scale(1);
+
+      @starting-style {
+        transform: translateY(10px) scale(0.96);
+      }
+    }
+  }
+
+  dialog.cm-modal-dialog::backdrop {
     background-color: rgba(8, 15, 30, 0);
     backdrop-filter: blur(0px);
+    transition-property: background-color, backdrop-filter, display, overlay;
+    transition-duration: 0.24s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  dialog.cm-modal-dialog {
-    transition-duration: 0.1s;
+  dialog.cm-modal-dialog[open]::backdrop {
+    background-color: rgba(8, 15, 30, 0.56);
+    backdrop-filter: blur(6px);
+
+    @starting-style {
+      background-color: rgba(8, 15, 30, 0);
+      backdrop-filter: blur(0px);
+    }
   }
-  dialog.cm-modal-dialog::backdrop {
-    transition-duration: 0.1s;
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog.cm-modal-dialog {
+      transition-duration: 0.1s;
+    }
+    dialog.cm-modal-dialog::backdrop {
+      transition-duration: 0.1s;
+    }
   }
 }
 
