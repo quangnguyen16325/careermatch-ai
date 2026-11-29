@@ -19,7 +19,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsBoolean, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, ValidateIf } from 'class-validator';
 import { AuthGuard } from '../common/guards/auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -39,6 +39,12 @@ class StartAnalysisDto {
   @ValidateIf((_object, value) => value !== undefined)
   @IsBoolean()
   consentToExternalProcessing?: boolean;
+}
+class ReviewDto extends StartAnalysisDto {
+  @ApiPropertyOptional({ enum: ['vi', 'en'], default: 'en' })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['vi', 'en'])
+  locale?: 'vi' | 'en';
 }
 const uuid = () =>
   new ParseUUIDPipe({
@@ -96,13 +102,14 @@ export class CvAnalysisController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('cvId', uuid()) cvId: string,
     @Param('analysisId', uuid()) id: string,
-    @Body() body?: StartAnalysisDto,
+    @Body() body?: ReviewDto,
   ) {
     return this.analyses.review(
       user.id,
       cvId,
       id,
       body?.consentToExternalProcessing === true,
+      body?.locale ?? 'en',
     );
   }
 }

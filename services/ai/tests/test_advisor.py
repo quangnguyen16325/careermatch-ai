@@ -153,3 +153,24 @@ def test_advisor_invalid_json_fails_closed():
                 )
             )
         )
+
+
+@pytest.mark.parametrize("locale,language", [("en", "English"), ("vi", "Vietnamese")])
+def test_advisor_uses_requested_language_for_both_prompts(monkeypatch, locale, language):
+    advisor = CareerAdvisor(groq_config())
+    prompts = []
+
+    async def fake_call(prompt, text, schema):
+        prompts.append(prompt)
+        if "readiness_score" in schema["properties"]:
+            return '{"readiness_score": 50, "summary": "OK"}'
+        return '{"summary":"OK"}'
+
+    monkeypatch.setattr(advisor, "_call_llm", fake_call)
+    shared = {"locale": locale, "consent_to_external_processing": True}
+    asyncio.run(advisor.review_cv(CvReviewRequest(**shared)))
+    asyncio.run(advisor.advise_job_fit(JobFitAdviceRequest(
+        **shared, job_title="Developer", job_description="Build APIs", match_score=50,
+    )))
+    assert len(prompts) == 2
+    assert all(f"all user-facing text in {language}" in prompt for prompt in prompts)

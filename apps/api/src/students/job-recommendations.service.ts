@@ -260,7 +260,7 @@ export class JobRecommendationsService {
     };
   }
 
-  async getJobFitAdvice(userId: string, jobId: string, consent: boolean) {
+  async getJobFitAdvice(userId: string, jobId: string, consent: boolean, locale: 'vi' | 'en' = 'en') {
     const provider = this.config?.get<string>('CV_ANALYSIS_PROVIDER', 'mock') ?? 'mock';
     if (provider !== 'mock' && !consent) {
       throw new BadRequestException({
@@ -334,6 +334,7 @@ export class JobRecommendationsService {
         missingSkills: match.missingSkills,
         matchScore: match.score,
         consentToExternalProcessing: consent,
+        locale,
       });
     } catch (error) {
       if (error instanceof AnalysisFailure) {

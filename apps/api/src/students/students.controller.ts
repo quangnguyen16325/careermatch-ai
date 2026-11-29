@@ -21,7 +21,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsBoolean, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, ValidateIf } from 'class-validator';
 import { AuthGuard } from '../common/guards/auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -39,6 +39,11 @@ import { QueryRecommendationsDto } from './dto/query-recommendations.dto.js';
 import { JobRecommendationsService } from './job-recommendations.service.js';
 import { StudentsService } from './students.service.js';
 class JobFitAdviceDto {
+  @ApiPropertyOptional({ enum: ['vi', 'en'], default: 'en' })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['vi', 'en'])
+  locale?: 'vi' | 'en';
+
   @ApiPropertyOptional({ type: Boolean, example: true })
   @ValidateIf((_object, value) => value !== undefined)
   @IsBoolean()
@@ -98,6 +103,7 @@ export class StudentsController {
       user.id,
       jobId,
       body?.consentToExternalProcessing === true,
+      body?.locale ?? 'en',
     );
   }
 

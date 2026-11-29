@@ -143,7 +143,7 @@ export class CvAnalysisService {
     if (!analysis) throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND' });
     return present(analysis);
   }
-  async review(userId: string, cvId: string, id: string, consent: boolean) {
+  async review(userId: string, cvId: string, id: string, consent: boolean, locale: 'vi' | 'en' = 'en') {
     const provider = this.config.get<string>('CV_ANALYSIS_PROVIDER', 'mock');
     if (provider !== 'mock' && !consent) {
       throw new BadRequestException({
@@ -179,6 +179,7 @@ export class CvAnalysisService {
         certificates: Array.isArray(summary.certificates) ? summary.certificates : [],
         careerGoal: typeof summary.careerGoal === 'string' ? summary.careerGoal : null,
         consentToExternalProcessing: consent,
+        locale,
         correlationId: analysis.id,
       });
     } catch (error) {
