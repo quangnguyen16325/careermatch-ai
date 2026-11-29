@@ -163,16 +163,16 @@ export function CompanyProfileView({
           priority
           className="h-44 sm:h-56"
         />
-        <div className="px-5 pb-6 sm:px-8 sm:pb-7">
+        <div className="relative px-5 pb-6 pt-4 sm:px-8 sm:pb-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <div className="-mt-12 sm:-mt-14">
+              <div className="relative z-10 -mt-14 w-fit sm:-mt-16">
                 <CompanyAvatar
                   name={company.name}
                   logoUrl={company.logoUrl}
                   size="xl"
                   priority
-                  className="ring-4 ring-white"
+                  className="shadow-md ring-4 ring-white"
                 />
               </div>
               <div className="min-w-0">

@@ -257,16 +257,16 @@ function CompanyProfileSection({
               )}
             </CompanyCoverBanner>
 
-            <div className="px-5 pb-6 sm:px-7">
+            <div className="relative px-5 pb-6 pt-4 sm:px-7">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-                  <div className="-mt-12 relative w-fit sm:-mt-14">
+                  <div className="relative z-10 -mt-14 w-fit sm:-mt-16">
                     <CompanyAvatar
                       name={initialProfile.name}
                       logoUrl={initialProfile.logoUrl}
                       size="xl"
                       priority
-                      className="ring-4 ring-white"
+                      className="shadow-md ring-4 ring-white"
                     />
                     {onUploadMedia && (
                       <div className="mt-2 flex items-center gap-1.5">
