@@ -215,10 +215,11 @@ test(
 
     await expect(
       page.getByText(
-        "Your email has been verified. Sign in to continue."
+        "Email đã được xác minh. Đăng nhập để tiếp tục."
       )
     ).toBeVisible();
 
+    await page.addInitScript(() => localStorage.setItem("cm-locale", "en"));
     // Sign in using the verified account.
     await page.goto("/student?auth=login");
 
