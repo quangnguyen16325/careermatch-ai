@@ -42,11 +42,21 @@ export type StudentInterview = {
   updatedAt: string;
 };
 
+export type StudentApplicationCv = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+};
+
 export type StudentApplication = {
   id: string;
   jobId: string;
   status: StudentApplicationStatus;
   submittedAt: string;
+  coverLetter?: string | null;
+  cv?: StudentApplicationCv | null;
   history?: StudentApplicationStatusHistory[];
   interviews?: StudentInterview[];
   job: {
@@ -55,6 +65,11 @@ export type StudentApplication = {
     location: string | null;
     company: { name: string };
   };
+};
+
+export type ApplyForJobOptions = {
+  cvId?: string | null;
+  coverLetter?: string | null;
 };
 
 type StudentApplicationsPage = {
@@ -232,10 +247,16 @@ function parseMutationResult(
 
 export async function applyForJob(
   jobId: string,
+  options?: ApplyForJobOptions,
 ): Promise<StudentApplication> {
+  const payload: Record<string, string> = {};
+  if (options?.cvId) payload.cvId = options.cvId;
+  if (options?.coverLetter?.trim()) {
+    payload.coverLetter = options.coverLetter.trim();
+  }
   const result = await apiClient.post<unknown>(
     `/jobs/${encodeURIComponent(jobId)}/apply`,
-    {},
+    payload,
   );
   return parseMutationResult(result, jobId, "SUBMITTED");
 }

@@ -231,6 +231,7 @@ model Cv {
   mimeType     String
   sizeBytes    Int
   analyses     CvAnalysis[]
+  applications Application[]
   createdAt    DateTime       @default(now())
 
   @@index([studentId, createdAt])
@@ -339,8 +340,10 @@ model Application {
   id          String                     @id @default(uuid()) @db.Uuid
   studentId   String                     @db.Uuid
   jobId       String                     @db.Uuid
+  cvId        String?                    @db.Uuid
   student     StudentProfile             @relation(fields: [studentId], references: [id])
   job         Job                        @relation(fields: [jobId], references: [id])
+  cv          Cv?                        @relation(fields: [cvId], references: [id], onDelete: SetNull)
   status      ApplicationStatus          @default(SUBMITTED)
   coverLetter String?
   history     ApplicationStatusHistory[]
@@ -350,6 +353,7 @@ model Application {
 
   @@unique([studentId, jobId])
   @@index([jobId, status])
+  @@index([cvId])
 }
 
 model ApplicationStatusHistory {

@@ -34,6 +34,9 @@ describe('ApplicationsService', () => {
         findMany: ReturnType<typeof vi.fn>;
         count: ReturnType<typeof vi.fn>;
       };
+      auditLog: {
+        create: ReturnType<typeof vi.fn>;
+      };
       $transaction: ReturnType<typeof vi.fn>;
     };
   };
@@ -83,6 +86,9 @@ describe('ApplicationsService', () => {
           findUnique: vi.fn(),
           findMany: vi.fn(),
           count: vi.fn(),
+        },
+        auditLog: {
+          create: vi.fn(),
         },
         $transaction: vi.fn(),
       },
@@ -242,6 +248,82 @@ describe('ApplicationsService', () => {
       });
 
       expect(result).toBe(mockCreatedApplication);
+    });
+
+    it('rejects a cvId that is missing, deleted, or owned by another student', async () => {
+      mockDb.client.studentProfile.findUnique.mockResolvedValue(mockStudentProfile);
+      mockDb.client.job.findUnique.mockResolvedValue(mockPublishedJob);
+      mockDb.client.application.findUnique.mockResolvedValue(null);
+
+      const mockTx = {
+        cv: { findFirst: vi.fn().mockResolvedValue(null) },
+        application: { create: vi.fn() },
+      };
+      mockDb.client.$transaction.mockImplementation(async (callback) => callback(mockTx));
+
+      await expect(
+        service.applyForJob(mockStudentUser.id, 'job-1', {
+          cvId: '11111111-1111-4111-8111-111111111111',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockTx.application.create).not.toHaveBeenCalled();
+    });
+
+    it('attaches an owned CV when cvId is provided', async () => {
+      mockDb.client.studentProfile.findUnique.mockResolvedValue(mockStudentProfile);
+      mockDb.client.job.findUnique.mockResolvedValue(mockPublishedJob);
+      mockDb.client.application.findUnique.mockResolvedValue(null);
+
+      const cvId = '11111111-1111-4111-8111-111111111111';
+      const createdWithCv = {
+        id: 'new-app-cv',
+        studentId: mockStudentProfile.id,
+        jobId: mockPublishedJob.id,
+        cvId,
+        status: ApplicationStatus.SUBMITTED,
+        cv: {
+          id: cvId,
+          originalName: 'Le_Quang_Tho_CV.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 20480,
+          createdAt: new Date('2026-11-29T00:00:00Z'),
+        },
+      };
+
+      const mockTx = {
+        cv: { findFirst: vi.fn().mockResolvedValue({ id: cvId }) },
+        application: { create: vi.fn().mockResolvedValue(createdWithCv) },
+        applicationStatusHistory: { create: vi.fn().mockResolvedValue({ id: 'h-1' }) },
+        notification: { create: vi.fn().mockResolvedValue({ id: 'n-1' }) },
+        auditLog: { create: vi.fn().mockResolvedValue({ id: 'a-1' }) },
+      };
+      mockDb.client.$transaction.mockImplementation(async (callback) => callback(mockTx));
+
+      const result = await service.applyForJob(mockStudentUser.id, 'job-1', {
+        cvId,
+      });
+
+      expect(mockTx.cv.findFirst).toHaveBeenCalledWith({
+        where: { id: cvId, studentId: mockStudentProfile.id, deletedAt: null },
+        select: { id: true },
+      });
+      expect(mockTx.application.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ cvId }),
+          include: expect.objectContaining({
+            cv: {
+              select: {
+                id: true,
+                originalName: true,
+                mimeType: true,
+                sizeBytes: true,
+                createdAt: true,
+              },
+            },
+          }),
+        }),
+      );
+      expect(result).toBe(createdWithCv);
     });
   });
 
@@ -1336,6 +1418,99 @@ describe('ApplicationsService', () => {
         { reason: 'Not selected' },
         UserRole.EMPLOYER,
       );
+    });
+  });
+
+  describe('downloadApplicationCv', () => {
+    const mockStorage = {
+      read: vi.fn(),
+    };
+    const appWithCv = {
+      id: 'app-1',
+      student: { userId: mockStudentUser.id },
+      job: {
+        company: {
+          employers: [{ userId: mockEmployerUser.id }],
+        },
+      },
+      cv: {
+        id: 'cv-1',
+        originalName: 'Le_Quang_Tho_CV.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 12,
+        storageKey: 'students/s1/cv-1.pdf',
+        deletedAt: null,
+      },
+    };
+
+    beforeEach(() => {
+      mockStorage.read.mockReset();
+      mockDb.client.auditLog.create.mockResolvedValue({ id: 'audit-cv-1' });
+      service = new ApplicationsService(
+        mockDb as unknown as DatabaseService,
+        undefined,
+        mockStorage as any,
+      );
+    });
+
+    it('streams attached CV bytes and writes an audit log for the owning employer', async () => {
+      const pdfBytes = Buffer.from('%PDF-1.4\n...');
+      mockDb.client.application.findUnique.mockResolvedValue(appWithCv);
+      mockStorage.read.mockResolvedValue(pdfBytes);
+
+      const res = await service.downloadApplicationCv(
+        mockEmployerUser.id,
+        'app-1',
+        UserRole.EMPLOYER,
+      );
+
+      expect(res).toEqual({
+        bytes: pdfBytes,
+        name: 'Le_Quang_Tho_CV.pdf',
+        mimeType: 'application/pdf',
+      });
+      expect(mockStorage.read).toHaveBeenCalledWith('students/s1/cv-1.pdf', 12);
+      expect(mockDb.client.auditLog.create).toHaveBeenCalledWith({
+        data: {
+          actorId: mockEmployerUser.id,
+          action: 'APPLICATION_CV_DOWNLOADED',
+          entity: 'Application',
+          entityId: 'app-1',
+          metadata: { cvId: 'cv-1', role: UserRole.EMPLOYER },
+        },
+      });
+    });
+
+    it('forbids unrelated employers and unrelated students', async () => {
+      mockDb.client.application.findUnique.mockResolvedValue(appWithCv);
+
+      await expect(
+        service.downloadApplicationCv('other-employer', 'app-1', UserRole.EMPLOYER),
+      ).rejects.toThrow(ForbiddenException);
+
+      await expect(
+        service.downloadApplicationCv('other-student', 'app-1', UserRole.STUDENT),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(mockStorage.read).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException when no CV is attached or the CV was soft-deleted', async () => {
+      mockDb.client.application.findUnique.mockResolvedValueOnce({
+        ...appWithCv,
+        cv: null,
+      });
+      await expect(
+        service.downloadApplicationCv(mockEmployerUser.id, 'app-1', UserRole.EMPLOYER),
+      ).rejects.toThrow(NotFoundException);
+
+      mockDb.client.application.findUnique.mockResolvedValueOnce({
+        ...appWithCv,
+        cv: { ...appWithCv.cv, deletedAt: new Date('2026-11-29T00:00:00Z') },
+      });
+      await expect(
+        service.downloadApplicationCv(mockEmployerUser.id, 'app-1', UserRole.EMPLOYER),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

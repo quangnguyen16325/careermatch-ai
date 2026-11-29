@@ -13,7 +13,10 @@ import {
   getMyApplications,
   withdrawApplication as withdrawJobApplication,
 } from "./studentApplicationApi";
-import type { StudentApplication } from "./studentApplicationApi";
+import type {
+  ApplyForJobOptions,
+  StudentApplication,
+} from "./studentApplicationApi";
 import {
   StudentApplicationsContext,
   type ApplicationFeedback,
@@ -193,7 +196,7 @@ export function StudentApplicationsProvider({
   );
 
   const apply = useCallback(
-    async (jobId: string) => {
+    async (jobId: string, options?: ApplyForJobOptions) => {
       if (
         loadState !== "ready" ||
         uncertainJobIds.has(jobId) ||
@@ -206,7 +209,7 @@ export function StudentApplicationsProvider({
       setPending(jobId, true);
       setFeedback(jobId, null);
       try {
-        const application = await submitJobApplication(jobId);
+        const application = await submitJobApplication(jobId, options);
         // A GET started before this acknowledgement cannot replace newer state.
         loadSequence.current += 1;
         setLoadState("ready");
