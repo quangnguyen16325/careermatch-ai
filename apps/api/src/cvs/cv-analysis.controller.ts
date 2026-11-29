@@ -34,7 +34,7 @@ class StartAnalysisDto {
     type: Boolean,
     example: true,
     description:
-      'Per-analysis permission for external AI processing; required true for Gemini.',
+      'Per-analysis permission for external AI processing; required true for Gemini or Groq.',
   })
   @ValidateIf((_object, value) => value !== undefined)
   @IsBoolean()
@@ -85,5 +85,24 @@ export class CvAnalysisController {
     @Param('analysisId', uuid()) id: string,
   ) {
     return this.analyses.get(user.id, cvId, id);
+  }
+  @Post(':analysisId/ai-review')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Generate actionable AI feedback and role suggestions for a completed CV analysis',
+  })
+  review(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('cvId', uuid()) cvId: string,
+    @Param('analysisId', uuid()) id: string,
+    @Body() body?: StartAnalysisDto,
+  ) {
+    return this.analyses.review(
+      user.id,
+      cvId,
+      id,
+      body?.consentToExternalProcessing === true,
+    );
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
-import { ArrowUpFromLine, FileUp, FolderOpen, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowUpFromLine, FileUp, FolderOpen, LockKeyhole } from "lucide-react";
 import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
 import { validateCvUpload } from "../../api/analysisApi";
@@ -13,8 +13,8 @@ type CvUploadPanelProps = {
   uploading: boolean;
   progress: UploadProgress | null;
   uploadError: string;
-  consent: boolean;
-  onConsentChange: (consent: boolean) => void;
+  consent?: boolean;
+  onConsentChange?: (consent: boolean) => void;
   onRetry: () => void;
 };
 
@@ -25,8 +25,6 @@ export function CvUploadPanel({
   uploading,
   progress,
   uploadError,
-  consent,
-  onConsentChange,
   onRetry,
 }: CvUploadPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -119,12 +117,6 @@ export function CvUploadPanel({
             {uploading ? <><span className="cm-cv-button-spinner" aria-hidden="true" /> Uploading CV…</> : <><ArrowUpFromLine size={17} aria-hidden="true" /> Upload CV</>}
           </Button>
         </div>
-
-        <label className="cm-cv-consent">
-          <input type="checkbox" checked={consent} onChange={(event) => onConsentChange(event.target.checked)} disabled={uploading} />
-          <span className="cm-cv-consent__box" aria-hidden="true"><ShieldCheck size={14} /></span>
-          <span><strong>External AI analysis</strong><span>Allow this CV text to be sent to the configured external AI provider. Without consent, an external-provider analysis cannot run. Local analysis requires the mock provider to be configured separately. Suggestions are never saved to your profile automatically.</span></span>
-        </label>
       </form>
     </Card>
   );

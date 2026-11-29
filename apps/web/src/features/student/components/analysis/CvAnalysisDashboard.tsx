@@ -1,11 +1,15 @@
 import {
   AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
   BadgeCheck,
   BookOpenCheck,
   BriefcaseBusiness,
+  CheckCircle2,
+  Compass,
   FileSearch,
   FolderKanban,
+  Lightbulb,
   LoaderCircle,
   RefreshCw,
   RotateCcw,
@@ -13,7 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
-import type { CvAnalysis } from "../../api/analysisApi";
+import type { CvAnalysis, CvReviewResult } from "../../api/analysisApi";
 import { AnalysisMetadata } from "./AnalysisMetadata";
 import { AnalysisProgressSteps } from "./AnalysisProgressSteps";
 import { ExtractedSkillsPanel } from "./ExtractedSkillsPanel";
@@ -25,6 +29,19 @@ type CvAnalysisDashboardProps = {
   error: string;
   onRefresh: () => void;
   onRetryAnalysis: () => void;
+  confirmedSkillIds?: ReadonlySet<string>;
+  onApplySkills?: (skillIds: string[]) => Promise<void>;
+  applyingSkills?: boolean;
+  applySkillsMessage?: string;
+  applySkillsError?: string;
+  onApplyCareerGoal?: (goal: string) => Promise<void>;
+  applyingGoal?: boolean;
+  applyGoalMessage?: string;
+  cvReview?: CvReviewResult | null;
+  reviewLoading?: boolean;
+  reviewError?: string;
+  onRequestReview?: () => void;
+  onExploreMatches?: () => void;
 };
 
 const resultSections = [
@@ -69,7 +86,177 @@ function AnalysisLoadError({ error, onRefresh }: { error: string; onRefresh: () 
   );
 }
 
-function AnalysisResults({ analysis }: { analysis: CvAnalysis }) {
+function AiCvReviewCard({
+  review,
+  loading,
+  error,
+  onRequestReview,
+  onExploreMatches,
+}: {
+  review: CvReviewResult | null;
+  loading: boolean;
+  error: string;
+  onRequestReview?: () => void;
+  onExploreMatches?: () => void;
+}) {
+  return (
+    <section
+      aria-labelledby="ai-cv-review-title"
+      className="rounded-2xl border border-[#cfe6da] bg-gradient-to-br from-[#f3faf6] via-white to-[#f6fafc] p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#dff2e8] text-[#06573f]">
+            <Lightbulb size={19} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="cm-analysis-overline">AI Career Coach</p>
+            <h3 id="ai-cv-review-title" className="text-lg font-bold text-[#17212c]">
+              AI CV Quality Review &amp; Role Suggestions
+            </h3>
+            <p className="mt-1 text-sm text-[#5c6672]">
+              Get an objective readiness score, concrete improvement tips, and recommended roles based on your extracted CV.
+            </p>
+          </div>
+        </div>
+        {onRequestReview && (
+          <Button
+            size="sm"
+            variant={review ? "secondary" : "primary"}
+            disabled={loading}
+            onClick={onRequestReview}
+          >
+            {loading ? (
+              <>
+                <LoaderCircle size={15} className="cm-analysis-spin" aria-hidden="true" />
+                Reviewing CV…
+              </>
+            ) : (
+              <>
+                <Sparkles size={15} aria-hidden="true" />
+                {review ? "Refresh AI review" : "Generate AI CV review"}
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {error}
+        </p>
+      )}
+
+      {review && (
+        <div className="mt-5 space-y-5 border-t border-[#d8eae0] pt-5">
+          <div className="flex flex-col gap-4 rounded-xl border border-[#d6e9df] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#007c5a]">
+                Overall CV impression
+              </p>
+              <p className="mt-1.5 text-sm leading-6 text-[#17212c]">{review.summary}</p>
+            </div>
+            <div className="flex shrink-0 flex-col items-center justify-center rounded-xl bg-[#eef7f3] px-5 py-3 text-center">
+              <span className="text-3xl font-bold text-[#06573f]">{review.readinessScore}</span>
+              <span className="text-xs font-semibold text-[#315d4d]">/ 100 readiness</span>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-[#dce6ee] bg-white p-4">
+              <h4 className="flex items-center gap-2 text-sm font-bold text-[#06573f]">
+                <CheckCircle2 size={16} aria-hidden="true" /> Key strengths
+              </h4>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-[#334155]">
+                {review.strengths.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#007c5a]" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-4">
+              <h4 className="flex items-center gap-2 text-sm font-bold text-amber-900">
+                <Lightbulb size={16} aria-hidden="true" /> Actionable improvements
+              </h4>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-[#334155]">
+                {review.improvements.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-2 size-1.5 shrink-0 rounded-full bg-amber-600" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {review.recommendedRoles.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce6ee] bg-white px-4 py-3.5">
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5c6672]">
+                  <Compass size={13} aria-hidden="true" /> Recommended target roles
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {review.recommendedRoles.map((role) => (
+                    <span
+                      key={role}
+                      className="rounded-full border border-[#cfe6da] bg-[#eef7f3] px-3 py-1 text-xs font-semibold text-[#06573f]"
+                    >
+                      {role}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {onExploreMatches && (
+                <Button size="sm" variant="secondary" onClick={onExploreMatches}>
+                  See AI job matches <ArrowRight size={14} aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          )}
+
+          <p className="text-xs text-[#64748b]">
+            Advisory AI review generated by {review.provider} ({review.model}) — reference guidance only.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AnalysisResults({
+  analysis,
+  confirmedSkillIds,
+  onApplySkills,
+  applyingSkills,
+  applySkillsMessage,
+  applySkillsError,
+  onApplyCareerGoal,
+  applyingGoal,
+  applyGoalMessage,
+  cvReview,
+  reviewLoading,
+  reviewError,
+  onRequestReview,
+  onExploreMatches,
+}: {
+  analysis: CvAnalysis;
+  confirmedSkillIds?: ReadonlySet<string>;
+  onApplySkills?: (skillIds: string[]) => Promise<void>;
+  applyingSkills?: boolean;
+  applySkillsMessage?: string;
+  applySkillsError?: string;
+  onApplyCareerGoal?: (goal: string) => Promise<void>;
+  applyingGoal?: boolean;
+  applyGoalMessage?: string;
+  cvReview?: CvReviewResult | null;
+  reviewLoading?: boolean;
+  reviewError?: string;
+  onRequestReview?: () => void;
+  onExploreMatches?: () => void;
+}) {
   const result = analysis.result;
   if (!result) {
     return (
@@ -84,11 +271,23 @@ function AnalysisResults({ analysis }: { analysis: CvAnalysis }) {
 
   return (
     <div className="cm-analysis-results">
-      <div className="cm-analysis-results__advisory">
-        <span><FileSearch size={16} aria-hidden="true" /></span>
-        <p>Review the evidence below before using it. Analysis suggestions never update your confirmed profile automatically.</p>
-      </div>
-      <ExtractedSkillsPanel skills={result.skills} catalogSkills={analysis.catalogSkills} />
+      <AiCvReviewCard
+        review={cvReview ?? null}
+        loading={reviewLoading ?? false}
+        error={reviewError ?? ""}
+        onRequestReview={onRequestReview}
+        onExploreMatches={onExploreMatches}
+      />
+
+      <ExtractedSkillsPanel
+        skills={result.skills}
+        catalogSkills={analysis.catalogSkills}
+        confirmedSkillIds={confirmedSkillIds}
+        onApplySkills={onApplySkills}
+        applyingSkills={applyingSkills}
+        applyMessage={applySkillsMessage}
+        applyError={applySkillsError}
+      />
 
       {hasSections || result.careerGoal ? (
         <div className="cm-analysis-facts">
@@ -110,7 +309,29 @@ function AnalysisResults({ analysis }: { analysis: CvAnalysis }) {
             {result.careerGoal && (
               <section className="cm-analysis-career-goal" aria-labelledby="analysis-career-goal-title">
                 <span><Sparkles size={16} aria-hidden="true" /></span>
-                <div><p className="cm-analysis-overline">Career direction</p><h4 id="analysis-career-goal-title">Career goal mentioned</h4><p>{result.careerGoal}</p></div>
+                <div className="min-w-0 flex-1">
+                  <p className="cm-analysis-overline">Career direction</p>
+                  <h4 id="analysis-career-goal-title">Career goal mentioned</h4>
+                  <p>{result.careerGoal}</p>
+                  {onApplyCareerGoal && (
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={applyingGoal}
+                        onClick={() => void onApplyCareerGoal(result.careerGoal!)}
+                      >
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        {applyingGoal ? "Updating…" : "Use as my Career Goal"}
+                      </Button>
+                      {applyGoalMessage && (
+                        <span role="status" className="text-xs font-semibold text-[#06573f]">
+                          {applyGoalMessage}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
               </section>
             )}
           </div>
@@ -122,7 +343,26 @@ function AnalysisResults({ analysis }: { analysis: CvAnalysis }) {
   );
 }
 
-export function CvAnalysisDashboard({ analysis, loading, error, onRefresh, onRetryAnalysis }: CvAnalysisDashboardProps) {
+export function CvAnalysisDashboard({
+  analysis,
+  loading,
+  error,
+  onRefresh,
+  onRetryAnalysis,
+  confirmedSkillIds,
+  onApplySkills,
+  applyingSkills,
+  applySkillsMessage,
+  applySkillsError,
+  onApplyCareerGoal,
+  applyingGoal,
+  applyGoalMessage,
+  cvReview,
+  reviewLoading,
+  reviewError,
+  onRequestReview,
+  onExploreMatches,
+}: CvAnalysisDashboardProps) {
   if (loading && !analysis) return <AnalysisSkeleton />;
   if (!analysis && error) return <AnalysisLoadError error={error} onRefresh={onRefresh} />;
   if (!analysis) return <AnalysisLoadError error="No analysis details are available yet." onRefresh={onRefresh} />;
@@ -143,7 +383,7 @@ export function CvAnalysisDashboard({ analysis, loading, error, onRefresh, onRet
         </div>
       </header>
 
-      <div className="cm-analysis-status-copy"><h3>{status.detail}</h3>{analysis.status === "PROCESSING" && <p>Progress percentages are not available for this job, so the indicator reflects activity only.</p>}</div>
+      <div className="cm-analysis-status-copy"><h3>{status.detail}</h3>{analysis.status === "PROCESSING" && <p>Analyzing document text and extracting verified skill evidence…</p>}</div>
       {error && <div className="cm-analysis-refresh-error" role="alert"><AlertTriangle size={16} aria-hidden="true" /><p>{error} The last known analysis status is still shown below.</p><Button size="sm" variant="secondary" onClick={onRefresh}><RefreshCw size={14} aria-hidden="true" /> Try again</Button></div>}
       <AnalysisProgressSteps status={analysis.status} />
 
@@ -165,7 +405,24 @@ export function CvAnalysisDashboard({ analysis, loading, error, onRefresh, onRet
         <div className="cm-analysis-running-note" role="status"><LoaderCircle size={16} aria-hidden="true" className="cm-analysis-spin" /><p>{analysis.status === "QUEUED" ? "The request is saved and waiting for a worker." : "The worker is processing your document."} You can safely refresh this status.</p></div>
       )}
 
-      {analysis.status === "COMPLETED" && <AnalysisResults analysis={analysis} />}
+      {analysis.status === "COMPLETED" && (
+        <AnalysisResults
+          analysis={analysis}
+          confirmedSkillIds={confirmedSkillIds}
+          onApplySkills={onApplySkills}
+          applyingSkills={applyingSkills}
+          applySkillsMessage={applySkillsMessage}
+          applySkillsError={applySkillsError}
+          onApplyCareerGoal={onApplyCareerGoal}
+          applyingGoal={applyingGoal}
+          applyGoalMessage={applyGoalMessage}
+          cvReview={cvReview}
+          reviewLoading={reviewLoading}
+          reviewError={reviewError}
+          onRequestReview={onRequestReview}
+          onExploreMatches={onExploreMatches}
+        />
+      )}
       {analysis.provider === "mock" && <p className="cm-analysis-mock-note" role="note">Local mock output — useful for integration checks, but it does not measure live AI quality.</p>}
       <AnalysisMetadata analysis={analysis} />
 

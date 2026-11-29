@@ -3,6 +3,10 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -13,9 +17,11 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiPropertyOptional,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { IsBoolean, ValidateIf } from 'class-validator';
 import { AuthGuard } from '../common/guards/auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -32,6 +38,13 @@ import { StudentValidationFilter } from './student-validation.filter.js';
 import { QueryRecommendationsDto } from './dto/query-recommendations.dto.js';
 import { JobRecommendationsService } from './job-recommendations.service.js';
 import { StudentsService } from './students.service.js';
+class JobFitAdviceDto {
+  @ApiPropertyOptional({ type: Boolean, example: true })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsBoolean()
+  consentToExternalProcessing?: boolean;
+}
+
 @ApiTags('student-profile')
 @ApiBearerAuth()
 @UseFilters(StudentValidationFilter)
@@ -61,6 +74,31 @@ export class StudentsController {
     @Query() query: QueryRecommendationsDto,
   ) {
     return this.recommendations.getRecommendations(user.id, query);
+  }
+
+  @Post('recommendations/:jobId/ai-advice')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Generate personalized AI job-fit insights and preparation steps for a published job',
+  })
+  getJobFitAdvice(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param(
+      'jobId',
+      new ParseUUIDPipe({
+        exceptionFactory: () =>
+          new NotFoundException({ code: 'RESOURCE_NOT_FOUND' }),
+      }),
+    )
+    jobId: string,
+    @Body() body?: JobFitAdviceDto,
+  ) {
+    return this.recommendations.getJobFitAdvice(
+      user.id,
+      jobId,
+      body?.consentToExternalProcessing === true,
+    );
   }
 
   @Get('profile')

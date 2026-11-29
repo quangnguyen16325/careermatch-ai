@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, CircleAlert, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, Check, CircleAlert, FileText, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { ApiError } from "../../../shared/api";
@@ -30,7 +30,11 @@ const fields = [
   ["biography", "About you", 5000],
   ["careerGoal", "Career goal", 2000],
 ] as const;
-export function StudentProfilePage() {
+export function StudentProfilePage({
+  onNavigate,
+}: {
+  onNavigate?: (href: string) => void;
+}) {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [form, setForm] = useState(createEmptyStudentProfileForm);
   const [formBase, setFormBase] = useState<StudentProfile | null>(null);
@@ -186,6 +190,62 @@ export function StudentProfilePage() {
             onEditProfile={() => scrollTo("student-profile-form")}
             onEditSkills={() => scrollTo("student-skill-editor")}
           />
+          <section
+            aria-label="AI career shortcuts"
+            className="grid gap-3 sm:grid-cols-2"
+          >
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate
+                  ? onNavigate("/student?section=cvs")
+                  : window.location.assign("/student?section=cvs")
+              }
+              className="flex items-center justify-between gap-4 rounded-2xl border border-[#cfe6da] bg-[#f3faf6] p-4 text-left transition hover:border-[#9dcbb7] hover:bg-[#eaf6ef]"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#06573f] shadow-2xs">
+                  <FileText size={18} aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-[#17212c]">
+                    Import skills from your CV with AI
+                  </p>
+                  <p className="text-xs text-[#52606d]">
+                    Upload PDF/DOCX, review evidence, and confirm skills in 1 click.
+                  </p>
+                </div>
+              </div>
+              <ArrowRight size={16} className="shrink-0 text-[#007c5a]" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate
+                  ? onNavigate("/student?section=recommendations")
+                  : window.location.assign("/student?section=recommendations")
+              }
+              className="flex items-center justify-between gap-4 rounded-2xl border border-[#d5dfe8] bg-white p-4 text-left transition hover:border-[#b7d8c9] hover:bg-[#f7fbf9]"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#eef7f3] text-[#06573f]">
+                  <Sparkles size={18} aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-[#17212c]">
+                    Explore AI Job Matches &amp; Coaching
+                  </p>
+                  <p className="text-xs text-[#52606d]">
+                    {profile?.skills.length
+                      ? `Ranked using your ${profile.skills.length} confirmed skill(s) & profile.`
+                      : "Add skills to unlock personalized job ranking & fit advice."}
+                  </p>
+                </div>
+              </div>
+              <ArrowRight size={16} className="shrink-0 text-[#007c5a]" aria-hidden="true" />
+            </button>
+          </section>
           <div className="cm-profile-workspace">
           <Card id="student-profile-form" padding="lg" className="cm-profile-form-card">
             <div className="cm-section-heading">

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { CvAnalysisClient } from '../cvs/cv-analysis-client.js';
 import { ApplicationsController } from './applications.controller.js';
 import { JobApplyController } from './job-apply.controller.js';
 import { ApplicationsService } from './applications.service.js';
@@ -9,7 +10,7 @@ import { RolesGuard } from '../common/guards/roles.guard.js';
 @Module({
   imports: [AuthModule],
   controllers: [ApplicationsController, JobApplyController],
-  providers: [ApplicationsService, AuthGuard, RolesGuard],
+  providers: [ApplicationsService, CvAnalysisClient, AuthGuard, RolesGuard],
   exports: [ApplicationsService],
 })
 export class ApplicationsModule {}

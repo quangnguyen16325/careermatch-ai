@@ -23,49 +23,49 @@ const typeDetails: Record<
     destination: "/student?section=cvs",
   },
   JOB_RECOMMENDATION: {
-    label: "Job recommendation",
+    label: "AI job match",
     Icon: Sparkles,
     destination: "/student?section=recommendations",
   },
   NEW_APPLICATION: {
     label: "Application",
     Icon: BriefcaseBusiness,
-    destination: null,
+    destination: "/student?section=applications",
   },
   APPLICATION_WITHDRAWN: {
     label: "Application update",
     Icon: BriefcaseBusiness,
-    destination: null,
+    destination: "/student?section=applications",
   },
   APPLICATION_SHORTLISTED: {
     label: "Application update",
     Icon: BriefcaseBusiness,
-    destination: null,
+    destination: "/student?section=applications",
   },
   INTERVIEW_INVITATION: {
     label: "Interview invitation",
     Icon: CalendarDays,
-    destination: null,
+    destination: "/student?section=applications",
   },
   INTERVIEW_CONFIRMED: {
     label: "Interview update",
     Icon: CalendarDays,
-    destination: null,
+    destination: "/student?section=applications",
   },
   INTERVIEW_DECLINED: {
     label: "Interview update",
     Icon: CalendarDays,
-    destination: null,
+    destination: "/student?section=applications",
   },
   APPLICATION_ACCEPTED: {
     label: "Application update",
     Icon: BriefcaseBusiness,
-    destination: null,
+    destination: "/student?section=applications",
   },
   APPLICATION_REJECTED: {
     label: "Application update",
     Icon: BriefcaseBusiness,
-    destination: null,
+    destination: "/student?section=applications",
   },
   COMPANY_VERIFICATION_REQUIRED: {
     label: "Company update",
@@ -99,12 +99,24 @@ const typeDetails: Record<
   },
 };
 
-function getTypeDetails(type: string) {
-  return typeDetails[type] ?? {
+function getTypeDetails(notification: StudentNotification) {
+  const base = typeDetails[notification.type] ?? {
     label: "Notification",
     Icon: Bell,
     destination: null,
   };
+  if (notification.type === "CV_ANALYSIS_COMPLETED") {
+    const data = notification.data as Record<string, unknown> | null;
+    const cvId = typeof data?.cvId === "string" ? data.cvId : null;
+    const analysisId = typeof data?.analysisId === "string" ? data.analysisId : null;
+    if (cvId && analysisId) {
+      return {
+        ...base,
+        destination: `/student?section=cvs&cvId=${encodeURIComponent(cvId)}&analysisId=${encodeURIComponent(analysisId)}`,
+      };
+    }
+  }
+  return base;
 }
 
 function formatCreatedAt(value: string): string {
@@ -120,47 +132,49 @@ function NotificationCard({
   notification,
   pending,
   onMarkAsRead,
+  onNavigate,
 }: {
   notification: StudentNotification;
   pending: boolean;
   onMarkAsRead: (id: string) => void;
+  onNavigate?: (href: string) => void;
 }) {
   const unread = notification.readAt === null;
-  const details = getTypeDetails(notification.type);
+  const details = getTypeDetails(notification);
   const Icon = details.Icon;
 
   return (
     <Card
       as="article"
       aria-label={`Notification: ${notification.title}, ${unread ? "unread" : "read"}`}
-      className={`min-w-0 border ${unread ? "border-[#2563EB]/35 bg-[#EFF6FF]" : "border-slate-200 bg-white"}`}
+      className={`min-w-0 border ${unread ? "border-[#b7dccb] bg-[#f1f8f4]" : "border-slate-200 bg-white"}`}
     >
       <div className="flex items-start gap-4">
         <span
           aria-hidden="true"
-          className={`mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl ${unread ? "bg-[#DBEAFE] text-[#153B65]" : "bg-slate-100 text-slate-600"}`}
+          className={`mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl ${unread ? "bg-[#dff2e8] text-[#06573f]" : "bg-slate-100 text-slate-600"}`}
         >
           <Icon size={20} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-semibold text-[#153B65]">
+            <span className="rounded-full border border-[#d6e4de] bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-[#315d4d]">
               {details.label}
             </span>
             <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${unread ? "bg-[#DBEAFE] text-[#153B65]" : "bg-slate-100 text-slate-600"}`}
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${unread ? "bg-[#007c5a] text-white" : "bg-slate-100 text-slate-600"}`}
             >
               {unread ? "Unread" : "Read"}
             </span>
           </div>
-          <h3 className="mt-3 break-words text-base font-semibold leading-6 text-[#153B65]">
+          <h2 className="mt-2.5 break-words text-base font-semibold leading-6 text-[#17212c]">
             {notification.title}
-          </h3>
-          <p className="mt-1 break-words text-sm leading-6 text-slate-700">
+          </h2>
+          <p className="mt-1 break-words text-sm leading-6 text-[#52606d]">
             {notification.body}
           </p>
           <time
-            className="mt-3 block text-xs font-medium text-slate-500"
+            className="mt-2.5 block text-xs font-medium text-slate-500"
             dateTime={notification.createdAt}
           >
             {formatCreatedAt(notification.createdAt)}
@@ -168,19 +182,39 @@ function NotificationCard({
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {details.destination && (
               <a
-                className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-[#153B65] underline decoration-[#2563EB]/40 underline-offset-4 hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+                className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-[#007c5a] underline decoration-[#007c5a]/40 underline-offset-4 hover:bg-white/80"
                 href={details.destination}
+                onClick={(event) => {
+                  if (
+                    onNavigate &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey &&
+                    event.button === 0
+                  ) {
+                    event.preventDefault();
+                    if (unread) onMarkAsRead(notification.id);
+                    onNavigate(details.destination!);
+                  }
+                }}
               >
-                Open {details.destination.includes("applications") ? "applications" : details.destination.includes("cvs") ? "CVs" : "recommendations"}
+                Open{" "}
+                {details.destination.includes("applications")
+                  ? "applications"
+                  : details.destination.includes("cvs")
+                    ? "CV analysis"
+                    : "AI matches"}
               </a>
             )}
             {unread && (
               <Button
                 variant="secondary"
+                size="sm"
                 disabled={pending}
                 onClick={() => onMarkAsRead(notification.id)}
               >
-                <Check aria-hidden="true" size={16} />
+                <Check aria-hidden="true" size={15} />
                 {pending ? "Marking as read…" : "Mark as read"}
               </Button>
             )}
@@ -211,7 +245,8 @@ export function NotificationInboxPage({
   setUnreadOnly,
   markAsRead,
   markAllAsRead,
-}: StudentNotificationsController) {
+  onNavigate,
+}: StudentNotificationsController & { onNavigate?: (href: string) => void }) {
   const connectionText =
     realtimeStatus === "connected"
       ? "Live updates connected"
@@ -221,19 +256,19 @@ export function NotificationInboxPage({
 
   return (
     <section aria-labelledby="student-notifications-title" className="space-y-6">
-      <header className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-7">
+      <header className="flex flex-col gap-5 rounded-2xl border border-[#d9e3ec] bg-white p-5 shadow-xs sm:flex-row sm:items-end sm:justify-between sm:p-7">
         <div>
-          <p className="text-sm font-semibold text-[#16804A]">
-            Your career workspace
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#007c5a]">
+            Career workspace / Notifications
           </p>
-          <h2
+          <h1
             id="student-notifications-title"
-            className="mt-2 text-3xl font-bold tracking-tight text-[#153B65]"
+            className="mt-1.5 text-3xl font-bold tracking-tight text-[#17212c]"
           >
             Notifications
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
-            Application, interview, CV, and job updates in one place.
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5c6672]">
+            Application, interview, AI CV analysis, and job updates in one place.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -256,10 +291,7 @@ export function NotificationInboxPage({
       </header>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p
-          aria-live="polite"
-          className="text-sm font-semibold text-[#153B65]"
-        >
+        <p aria-live="polite" className="text-sm font-semibold text-[#17212c]">
           {unreadCount === 0
             ? "You’re all caught up."
             : `${unreadCount} unread ${unreadCount === 1 ? "notification" : "notifications"}`}
@@ -268,7 +300,7 @@ export function NotificationInboxPage({
         <p
           role="status"
           aria-live="polite"
-          className={`text-sm font-medium ${realtimeStatus === "connected" ? "text-[#16804A]" : "text-slate-500"}`}
+          className={`text-sm font-medium ${realtimeStatus === "connected" ? "text-[#007c5a]" : "text-slate-500"}`}
         >
           {connectionText}
         </p>
@@ -286,6 +318,7 @@ export function NotificationInboxPage({
       >
         <Button
           variant={unreadOnly ? "secondary" : "primary"}
+          size="sm"
           aria-pressed={!unreadOnly}
           onClick={() => setUnreadOnly(false)}
         >
@@ -293,6 +326,7 @@ export function NotificationInboxPage({
         </Button>
         <Button
           variant={unreadOnly ? "primary" : "secondary"}
+          size="sm"
           aria-pressed={unreadOnly}
           onClick={() => setUnreadOnly(true)}
         >
@@ -331,7 +365,7 @@ export function NotificationInboxPage({
           {[1, 2, 3].map((skeleton) => (
             <div
               key={skeleton}
-              className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-slate-100"
+              className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-slate-100"
             />
           ))}
           <span className="sr-only">Loading notifications…</span>
@@ -340,16 +374,16 @@ export function NotificationInboxPage({
 
       {!loading && items.length === 0 && !error && (
         <Card className="border-dashed border-slate-300 bg-white p-8 text-center sm:p-12">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#153B65]">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#eef7f3] text-[#06573f]">
             <Bell aria-hidden="true" size={24} />
           </span>
-          <h3 className="mt-4 text-lg font-semibold text-[#153B65]">
+          <h2 className="mt-4 text-lg font-semibold text-[#17212c]">
             {unreadOnly ? "No unread notifications" : "No notifications yet"}
-          </h3>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#5c6672]">
             {unreadOnly
               ? "You’ve read all your updates. New notifications will appear here."
-              : "Updates about your applications, interviews, and career activity will appear here."}
+              : "Updates about your applications, interviews, and AI CV analyses will appear here."}
           </p>
         </Card>
       )}
@@ -362,6 +396,7 @@ export function NotificationInboxPage({
               notification={notification}
               pending={pendingIds.has(notification.id)}
               onMarkAsRead={(id) => void markAsRead(id)}
+              onNavigate={onNavigate}
             />
           ))}
         </div>

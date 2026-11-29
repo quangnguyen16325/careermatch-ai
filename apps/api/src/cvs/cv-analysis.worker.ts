@@ -163,7 +163,7 @@ export class CvAnalysisWorker implements OnModuleInit, OnModuleDestroy {
         select: { id: true },
       });
       if (!eligible) throw new AnalysisFailure('AI_WORKER_INTERRUPTED');
-      if (job.provider === 'gemini' && !job.externalConsentAt)
+      if (job.provider !== 'mock' && !job.externalConsentAt)
         throw new AnalysisFailure('AI_CONSENT_REQUIRED');
       const result = await this.ai.analyze(
         extracted.text,

@@ -68,8 +68,12 @@ class ProjectEntry(BaseModel):
 
 class CvAnalysisRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    expected_provider: Literal["mock", "gemini"] | None = None
-    expected_model: str | None = Field(default=None, max_length=120, pattern=r"^[A-Za-z0-9._-]+$")
+    expected_provider: Literal["mock", "gemini", "groq"] | None = None
+    expected_model: str | None = Field(
+        default=None,
+        max_length=120,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)?$",
+    )
     consent_to_external_processing: bool = Field(default=False, strict=True)
 
     text: str = Field(

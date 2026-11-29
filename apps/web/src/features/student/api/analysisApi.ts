@@ -102,6 +102,26 @@ export function parseCvAnalysis(value: unknown): CvAnalysis {
   return value as unknown as CvAnalysis;
 }
 
+export type AiEngineStatus = {
+  provider: string;
+  model: string;
+  requiresExternalConsent: boolean;
+};
+
+export type CvReviewResult = {
+  readinessScore: number;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  recommendedRoles: string[];
+  provider: string;
+  model: string;
+  advisoryOnly: true;
+};
+
+export const getAiStatus = () =>
+  apiClient.get<AiEngineStatus>("/students/me/cvs/ai-status");
+
 export const startAnalysis = (
   cvId: string,
   consentToExternalProcessing: boolean,
@@ -115,6 +135,16 @@ export const getAnalysis = (cvId: string, id: string, signal?: AbortSignal) =>
     `/students/me/cvs/${encodeURIComponent(cvId)}/analyses/${encodeURIComponent(id)}`,
     { signal },
   ).then(parseCvAnalysis);
+
+export const requestCvReview = (
+  cvId: string,
+  analysisId: string,
+  consentToExternalProcessing: boolean,
+) =>
+  apiClient.post<CvReviewResult>(
+    `/students/me/cvs/${encodeURIComponent(cvId)}/analyses/${encodeURIComponent(analysisId)}/ai-review`,
+    { consentToExternalProcessing },
+  );
 
 export function validateCvUpload(file: Pick<File, "name" | "size">): string | null {
   if (!/\.(pdf|docx)$/i.test(file.name)) return "Choose a PDF or DOCX file.";

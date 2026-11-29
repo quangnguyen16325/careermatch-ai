@@ -74,16 +74,57 @@ export class CvsService {
   }
   async list(userId: string, page: number, pageSize: number) {
     const where = { student: { userId }, deletedAt: null };
-    const [items, total] = await this.db.client.$transaction([
+    const [rows, total] = await this.db.client.$transaction([
       this.db.client.cv.findMany({
         where,
-        select: metadata,
+        select: {
+          ...metadata,
+          analyses: {
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            take: 1,
+            select: {
+              id: true,
+              status: true,
+              provider: true,
+              model: true,
+              errorCode: true,
+              completedAt: true,
+              summary: true,
+              _count: { select: { skills: true } },
+            },
+          },
+        },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
       this.db.client.cv.count({ where }),
     ]);
+    const items = rows.map(({ analyses, ...cv }) => {
+      const latest = analyses[0];
+      const extractedSkills =
+        latest?.summary &&
+        typeof latest.summary === 'object' &&
+        !Array.isArray(latest.summary) &&
+        Array.isArray((latest.summary as { skills?: unknown[] }).skills)
+          ? (latest.summary as { skills: unknown[] }).skills.length
+          : 0;
+      return {
+        ...cv,
+        latestAnalysis: latest
+          ? {
+              id: latest.id,
+              status: latest.status,
+              provider: latest.provider,
+              model: latest.model,
+              skillCount: extractedSkills,
+              catalogSkillCount: latest._count.skills,
+              errorCode: latest.errorCode,
+              completedAt: latest.completedAt,
+            }
+          : null,
+      };
+    });
     return { items, page, pageSize, total };
   }
   private async owned(userId: string, id: string) {
