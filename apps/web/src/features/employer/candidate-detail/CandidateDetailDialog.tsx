@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import {
   BriefcaseBusiness,
   BookmarkPlus,
+  Download,
+  ExternalLink,
   FileText,
   GraduationCap,
   MapPin,
@@ -11,6 +13,7 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Modal } from "../../../components/ui/Modal";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { downloadApplicationCv } from "../recruitmentApi";
 import { ApplicationHistoryTimeline } from "./ApplicationHistoryTimeline";
 import { getAuthorizedCvHref } from "./candidateDetailView";
 import { MatchExplanationCard } from "./MatchExplanationCard";
@@ -57,11 +60,42 @@ function CandidateDetailDialog({
   const [actionNote, setActionNote] = useState("");
   const [actionSaving, setActionSaving] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
+  const [cvBusy, setCvBusy] = useState(false);
+  const [cvError, setCvError] = useState("");
   const gate = useRef(new ShortlistActionGate());
   const cvHref = getAuthorizedCvHref(
     candidate.cv?.authorizedUrl ?? null,
     window.location.origin,
   );
+
+  const handleCvAccess = async (mode: "download" | "preview") => {
+    const appId = candidate.cv?.downloadableApplicationId;
+    if (!appId || cvBusy) return;
+    setCvBusy(true);
+    setCvError("");
+    try {
+      const blob = await downloadApplicationCv(appId);
+      const url = URL.createObjectURL(blob);
+      if (mode === "preview") {
+        window.open(url, "_blank", "noopener,noreferrer");
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      } else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = candidate.cv?.fileName || "candidate-cv.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5_000);
+      }
+    } catch (error) {
+      setCvError(
+        error instanceof Error ? error.message : "Could not load the attached CV.",
+      );
+    } finally {
+      setCvBusy(false);
+    }
+  };
 
   const submitWorkflowAction = async () => {
     if (!pendingAction || !onWorkflowAction || actionSaving) return;
@@ -378,16 +412,45 @@ function CandidateDetailDialog({
             </h3>
             {candidate.cv ? (
               <>
-                <p className="mt-3 break-all text-sm text-slate-700">
+                <p className="mt-3 break-all text-sm font-medium text-slate-900">
                   {candidate.cv.fileName}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {candidate.cv.contentType ?? "File type unavailable"}
+                  {candidate.cv.contentType === "application/pdf"
+                    ? "PDF"
+                    : candidate.cv.contentType?.includes("wordprocessingml")
+                      ? "DOCX"
+                      : (candidate.cv.contentType ?? "File type unavailable")}
+                  {candidate.cv.sizeBytes
+                    ? ` · ${candidate.cv.sizeBytes >= 1024 * 1024 ? `${(candidate.cv.sizeBytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(candidate.cv.sizeBytes / 1024))} KB`}`
+                    : ""}
                   {candidate.cv.uploadedAt
                     ? ` · Uploaded ${new Date(candidate.cv.uploadedAt).toLocaleDateString()}`
                     : ""}
                 </p>
-                {cvHref ? (
+                {candidate.cv.downloadableApplicationId ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {candidate.cv.contentType === "application/pdf" && (
+                      <Button
+                        size="sm"
+                        disabled={cvBusy}
+                        onClick={() => void handleCvAccess("preview")}
+                      >
+                        <ExternalLink size={14} aria-hidden="true" />
+                        {cvBusy ? "Opening…" : "Preview PDF"}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant={candidate.cv.contentType === "application/pdf" ? "secondary" : "primary"}
+                      disabled={cvBusy}
+                      onClick={() => void handleCvAccess("download")}
+                    >
+                      <Download size={14} aria-hidden="true" />
+                      {cvBusy ? "Loading…" : "Download CV"}
+                    </Button>
+                  </div>
+                ) : cvHref ? (
                   <a
                     className="mt-4 inline-flex min-h-11 items-center rounded-lg font-medium text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-emerald-700"
                     href={cvHref}
@@ -402,15 +465,28 @@ function CandidateDetailDialog({
                     has not provided an authorized URL.
                   </p>
                 )}
+                {cvError && (
+                  <p role="alert" className="mt-2 text-xs font-medium text-rose-700">
+                    {cvError}
+                  </p>
+                )}
               </>
             ) : (
               <p className="mt-3 text-sm text-slate-600">
-                No CV metadata is available.
+                No CV was attached to this application.
               </p>
             )}
           </Card>
+          {candidate.coverLetter && (
+            <Card>
+              <h3 className="font-semibold">Cover letter</h3>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                {candidate.coverLetter}
+              </p>
+            </Card>
+          )}
           <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
-            {candidate.source === "backend" ? <>Authorized application data. Match evidence supports human review; no hiring decision is made automatically. A CV is not exposed without a dedicated authorized attachment contract.</> : <><strong>Development preview.</strong> This profile and CV metadata are synthetic fixtures and do not represent a real applicant.</>}
+            {candidate.source === "backend" ? <>Authorized application data. Match evidence supports human review; no hiring decision is made automatically. Only CVs explicitly attached by the applicant are shared here.</> : <><strong>Development preview.</strong> This profile and CV metadata are synthetic fixtures and do not represent a real applicant.</>}
           </p>
         </aside>
       </div>

@@ -9,6 +9,10 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
 import { CvAnalysisClient } from '../cvs/cv-analysis-client.js';
+import {
+  CvStorageService,
+  storageUnavailable,
+} from '../cvs/cv-storage.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import {
   ApplicationStatus,
@@ -28,12 +32,21 @@ import { AcceptApplicationDto } from './dto/accept-application.dto.js';
 import { RejectApplicationDto } from './dto/reject-application.dto.js';
 import { HiringOutcomeDto } from './dto/hiring-outcome.dto.js';
 
+const cvAttachmentSelect = {
+  id: true,
+  originalName: true,
+  mimeType: true,
+  sizeBytes: true,
+  createdAt: true,
+} satisfies Prisma.CvSelect;
+
 @Injectable()
 export class ApplicationsService {
   private readonly logger = new Logger(ApplicationsService.name);
   constructor(
     private readonly db: DatabaseService,
     @Optional() private readonly ai?: CvAnalysisClient,
+    @Optional() private readonly cvStorage?: CvStorageService,
   ) {}
 
   private async getStudentProfile(userId: string) {
@@ -128,10 +141,31 @@ export class ApplicationsService {
 
     try {
       const created = await this.db.client.$transaction(async (tx) => {
+        let attachedCvId: string | null = null;
+        if (dto.cvId) {
+          const ownedCv = await tx.cv.findFirst({
+            where: {
+              id: dto.cvId,
+              studentId: student.id,
+              deletedAt: null,
+            },
+            select: { id: true },
+          });
+          if (!ownedCv) {
+            throw new BadRequestException({
+              code: 'INVALID_CV_ATTACHMENT',
+              message:
+                'The selected CV was not found or does not belong to your account.',
+            });
+          }
+          attachedCvId = ownedCv.id;
+        }
+
         const application = await tx.application.create({
           data: {
             studentId: student.id,
             jobId,
+            ...(attachedCvId ? { cvId: attachedCvId } : {}),
             status: ApplicationStatus.SUBMITTED,
             coverLetter: dto.coverLetter ?? null,
           },
@@ -144,6 +178,7 @@ export class ApplicationsService {
               },
             },
             student: true,
+            ...(attachedCvId ? { cv: { select: cvAttachmentSelect } } : {}),
           },
         });
 
@@ -483,6 +518,7 @@ export class ApplicationsService {
               category: true,
             },
           },
+          cv: { select: cvAttachmentSelect },
           history: {
             orderBy: { createdAt: 'desc' },
           },
@@ -533,6 +569,7 @@ export class ApplicationsService {
             matches: { where: { job: { applications: { some: { id: applicationId } } } }, orderBy: { createdAt: 'desc' }, take: 1 },
           },
         },
+        cv: { select: { ...cvAttachmentSelect, deletedAt: true } },
         history: {
           orderBy: { createdAt: 'asc' },
         },
@@ -569,7 +606,107 @@ export class ApplicationsService {
       }
     }
 
+    if (application.cv?.deletedAt) {
+      return { ...application, cv: null };
+    }
+    if (application.cv) {
+      const { deletedAt: _deletedAt, ...safeCv } = application.cv;
+      return { ...application, cv: safeCv };
+    }
+
     return application;
+  }
+
+  async downloadApplicationCv(
+    userId: string,
+    applicationId: string,
+    userRole: UserRole,
+  ) {
+    const application = await this.db.client.application.findUnique({
+      where: { id: applicationId },
+      select: {
+        id: true,
+        student: { select: { userId: true } },
+        job: {
+          select: {
+            company: { select: { employers: { select: { userId: true } } } },
+          },
+        },
+        cv: {
+          select: {
+            id: true,
+            originalName: true,
+            mimeType: true,
+            sizeBytes: true,
+            storageKey: true,
+            deletedAt: true,
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException({
+        code: 'APPLICATION_NOT_FOUND',
+        message: 'Application not found',
+      });
+    }
+
+    if (userRole === UserRole.STUDENT) {
+      if (application.student.userId !== userId) {
+        throw new ForbiddenException({
+          code: 'FORBIDDEN',
+          message: 'You do not have permission to access this application CV',
+        });
+      }
+    } else if (userRole === UserRole.EMPLOYER) {
+      const isOwnerEmployer = application.job.company.employers.some(
+        (e) => e.userId === userId,
+      );
+      if (!isOwnerEmployer) {
+        throw new ForbiddenException({
+          code: 'FORBIDDEN',
+          message: 'You do not have permission to access this application CV',
+        });
+      }
+    }
+
+    if (!application.cv || application.cv.deletedAt) {
+      throw new NotFoundException({
+        code: 'CV_ATTACHMENT_NOT_FOUND',
+        message: 'No CV is attached to this application.',
+      });
+    }
+
+    if (!this.cvStorage) {
+      storageUnavailable();
+    }
+
+    let bytes: Buffer;
+    try {
+      bytes = await this.cvStorage.read(
+        application.cv.storageKey,
+        application.cv.sizeBytes,
+      );
+    } catch {
+      storageUnavailable();
+    }
+
+    await this.db.client.auditLog.create({
+      data: {
+        actorId: userId,
+        action: 'APPLICATION_CV_DOWNLOADED',
+        entity: 'Application',
+        entityId: application.id,
+        metadata: { cvId: application.cv.id, role: userRole },
+      },
+    });
+
+    return {
+      bytes,
+      name: application.cv.originalName,
+      mimeType: application.cv.mimeType,
+    };
   }
 
   async getEmployerApplications(
@@ -653,6 +790,7 @@ export class ApplicationsService {
               category: true,
             },
           },
+          cv: { select: { ...cvAttachmentSelect, deletedAt: true } },
           history: {
             orderBy: { createdAt: 'desc' },
             take: 1,
@@ -664,8 +802,22 @@ export class ApplicationsService {
       }),
     ]);
 
+    const sanitizedData = data.map((item) => {
+      const appWithCv = item as typeof item & {
+        cv?: ({ deletedAt?: Date | null } & Record<string, unknown>) | null;
+      };
+      if (!appWithCv.cv) {
+        return item;
+      }
+      if (appWithCv.cv.deletedAt) {
+        return { ...item, cv: null };
+      }
+      const { deletedAt: _deletedAt, ...safeCv } = appWithCv.cv;
+      return { ...item, cv: safeCv };
+    });
+
     return {
-      data,
+      data: sanitizedData,
       meta: {
         total,
         page,

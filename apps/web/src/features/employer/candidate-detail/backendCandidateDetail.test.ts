@@ -9,6 +9,13 @@ describe("backend candidate detail",()=>{
   expect(result).toMatchObject({cv:null,source:"backend",applicationStatus:"REVIEWING",jobTitle:"Engineer",submittedAt:"2026-11-22T00:00:00Z",history:[{status:"REVIEWING",reason:"Human review"}]});
   expect(JSON.stringify(result)).not.toContain("storageKey");
  });
+ it("maps an explicitly attached application CV and cover letter without exposing unrelated student CVs",async()=>{
+  request.mockResolvedValue({id:"app-cv",jobId:"job",status:"SUBMITTED",submittedAt:"2026-11-29T00:00:00Z",coverLetter:"Excited to join.",cv:{id:"cv-1",originalName:"Le_Quang_Tho_CV.pdf",mimeType:"application/pdf",sizeBytes:24576,createdAt:"2026-11-28T00:00:00Z"},job:{title:"Backend Intern"},student:{fullName:"Le Quang Tho",user:{email:"tho@example.com"},location:null,biography:null,headline:"Backend Student",skills:[],cvs:[{storageKey:"private-unattached"}]},history:[]});
+  const result=await new BackendCandidateDetailDataSource().get("app-cv");
+  expect(result).toMatchObject({coverLetter:"Excited to join.",cv:{fileName:"Le_Quang_Tho_CV.pdf",contentType:"application/pdf",sizeBytes:24576,uploadedAt:"2026-11-28T00:00:00Z",downloadableApplicationId:"app-cv"}});
+  expect(JSON.stringify(result)).not.toContain("storageKey");
+  expect(JSON.stringify(result)).not.toContain("private-unattached");
+ });
  it("reports persistence only after the API confirms SHORTLISTED",async()=>{
   request.mockResolvedValue({status:"REJECTED"});expect((await new BackendShortlistMutation().setShortlisted("app",true)).ok).toBe(false);
   request.mockResolvedValue({status:"SHORTLISTED"});expect(await new BackendShortlistMutation().setShortlisted("app",true)).toEqual({ok:true,shortlisted:true,persisted:true});

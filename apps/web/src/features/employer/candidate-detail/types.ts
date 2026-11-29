@@ -20,8 +20,10 @@ export type CandidateProfile = {
 export type CandidateCvMetadata = {
   fileName: string;
   contentType: string | null;
+  sizeBytes?: number | null;
   uploadedAt: string | null;
   authorizedUrl: string | null;
+  downloadableApplicationId?: string | null;
 };
 
 export type CandidateMatchExplanation = {
@@ -51,6 +53,7 @@ export type CandidateDetailRecord = {
   jobId: string;
   jobTitle?: string;
   submittedAt?: string | null;
+  coverLetter?: string | null;
   profile: CandidateProfile;
   cv: CandidateCvMetadata | null;
   match: CandidateMatchExplanation | null;

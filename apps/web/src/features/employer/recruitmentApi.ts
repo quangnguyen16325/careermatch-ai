@@ -10,9 +10,17 @@ export class RecruitmentApiError extends Error {
     this.code = code;
   }
 }
+export type ApplicationCvRecord = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+};
 export type MatchRecord = {score:number; matchedSkills:unknown; missingSkills:unknown; explanation:string; engineVersion:string; createdAt:string};
 export type ApplicationRecord = {
  id:string;jobId:string;status:string;submittedAt:string;coverLetter:string|null;
+ cv?:ApplicationCvRecord|null;
  student:{id:string;fullName:string;headline:string|null;biography:string|null;location:string|null;user:{email:string};skills:{skill:{name:string}}[];matches?:MatchRecord[]};
  job:{id:string;title:string};
  history:{id:string;toStatus:string;fromStatus:string|null;note?:string|null;reason?:string|null;createdAt:string;changedById:string}[];
@@ -34,6 +42,38 @@ export async function recruitmentRequest<T>(path:string, init:RequestInit={}):Pr
  throw new RecruitmentApiError(response.status,message,code || undefined);}
  if(!payload || typeof payload!=="object")throw new RecruitmentApiError(502,"The service returned an invalid response. Reload to confirm any submitted change.");
  return payload as T;
+}
+export async function downloadApplicationCv(applicationId: string): Promise<Blob> {
+  const token = await getWorkspaceAccessToken();
+  let response: Response;
+  try {
+    response = await fetch(
+      `${(import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "")}/applications/${encodeURIComponent(applicationId)}/cv/download`,
+      {
+        method: "GET",
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    );
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new RecruitmentApiError(
+      0,
+      "Could not connect to download the CV. Try again.",
+      "NETWORK_ERROR",
+    );
+  }
+  if (!response.ok) {
+    throw new RecruitmentApiError(
+      response.status,
+      response.status === 404
+        ? "Attached CV is no longer available."
+        : response.status === 403
+          ? "You do not have permission to download this CV."
+          : "Could not download the attached CV.",
+    );
+  }
+  return response.blob();
 }
 export async function listRecruitmentApplicationsPage(
  input: ApplicantApiQuery,

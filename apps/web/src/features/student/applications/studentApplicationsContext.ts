@@ -1,5 +1,8 @@
 import { createContext, useContext } from "react";
-import type { StudentApplication } from "./studentApplicationApi";
+import type {
+  ApplyForJobOptions,
+  StudentApplication,
+} from "./studentApplicationApi";
 
 export type LoadState = "loading" | "ready" | "error";
 export type ApplicationFeedback = {
@@ -17,7 +20,7 @@ export type StudentApplicationsContextValue = {
   closedJobIds: ReadonlySet<string>;
   feedbackByJobId: ReadonlyMap<string, ApplicationFeedback>;
   refreshApplications: () => Promise<StudentApplication[] | null>;
-  apply: (jobId: string) => Promise<void>;
+  apply: (jobId: string, options?: ApplyForJobOptions) => Promise<void>;
   withdraw: (jobId: string) => Promise<void>;
 };
 

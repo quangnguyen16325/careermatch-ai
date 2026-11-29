@@ -48,9 +48,19 @@ export class BackendCandidateDetailDataSource implements CandidateDetailDataSour
     if (!applicationId) throw new Error("Select an application from the applicant list first.");
     const record=await recruitmentRequest<ApplicationRecord>(`/applications/${encodeURIComponent(applicationId)}`);
     const match=record.student.matches?.[0];
-    return {applicationId:record.id,jobId:record.jobId,jobTitle:record.job.title,submittedAt:record.submittedAt,applicationStatus:record.status,
+    const attachedCv = record.cv && typeof record.cv.originalName === "string"
+      ? {
+          fileName: record.cv.originalName,
+          contentType: record.cv.mimeType ?? null,
+          sizeBytes: typeof record.cv.sizeBytes === "number" ? record.cv.sizeBytes : null,
+          uploadedAt: record.cv.createdAt ?? null,
+          authorizedUrl: null,
+          downloadableApplicationId: record.id,
+        }
+      : null;
+    return {applicationId:record.id,jobId:record.jobId,jobTitle:record.job.title,submittedAt:record.submittedAt,applicationStatus:record.status,coverLetter:record.coverLetter ?? null,
       profile:{displayName:record.student.fullName,email:record.student.user.email,location:record.student.location,summary:record.student.biography || record.student.headline,skills:record.student.skills.map(item=>item.skill.name),education:[],experience:[]},
-      cv:null,
+      cv:attachedCv,
       match:match?{score:match.score,matchedSkills:skillNames(match.matchedSkills),missingSkills:skillNames(match.missingSkills),explanation:match.explanation,engineVersion:match.engineVersion,calculatedAt:match.createdAt}:null,
       shortlist:{shortlisted:["SHORTLISTED","INTERVIEW","ACCEPTED"].includes(record.status)},
       history:record.history.map(item=>({id:item.id,status:item.toStatus,changedAt:item.createdAt,actorLabel:null,reason:item.reason || null})),source:"backend"};

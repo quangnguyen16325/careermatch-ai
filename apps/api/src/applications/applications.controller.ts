@@ -3,11 +3,13 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
   Post,
   Query,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -235,6 +237,36 @@ export class ApplicationsController {
       dto,
       user.role as UserRole,
     );
+  }
+
+  @Get(':id/cv/download')
+  @Roles(UserRole.STUDENT, UserRole.EMPLOYER, UserRole.ADMIN)
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOperation({
+    summary: 'Download the CV explicitly attached to an application (authorized parties only)',
+  })
+  @ApiResponse({ status: 200, description: 'Attached CV binary stream' })
+  @ApiResponse({ status: 403, description: 'FORBIDDEN' })
+  @ApiResponse({ status: 404, description: 'APPLICATION_NOT_FOUND or CV_ATTACHMENT_NOT_FOUND' })
+  async downloadAttachedCv(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    const file = await this.applicationsService.downloadApplicationCv(
+      user.id,
+      id,
+      user.role as UserRole,
+    );
+    const encoded = encodeURIComponent(file.name).replace(
+      /['()*]/g,
+      (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase(),
+    );
+    return new StreamableFile(file.bytes, {
+      type: file.mimeType,
+      disposition: `attachment; filename="cv.${file.mimeType === 'application/pdf' ? 'pdf' : 'docx'}"; filename*=UTF-8''${encoded}`,
+      length: file.bytes.length,
+    });
   }
 
   @Get(':id')

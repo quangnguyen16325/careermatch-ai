@@ -12,6 +12,12 @@ it("accepts only server-confirmed apply/withdraw states for the requested job", 
   expect(apiClient.post).toHaveBeenNthCalledWith(1, "/jobs/job-1/apply", {});
   expect(apiClient.post).toHaveBeenNthCalledWith(2, "/applications/application-1/withdraw", {});
 });
+it("sends optional cvId and coverLetter when attaching a CV to an application", async () => {
+  const attached = { ...application, cv: { id: "cv-1", originalName: "resume.pdf", mimeType: "application/pdf", sizeBytes: 1024, createdAt: "2026-11-26T00:00:00Z" }, coverLetter: "Hello team" };
+  vi.mocked(apiClient.post).mockResolvedValueOnce(attached);
+  await expect(applyForJob("job-1", { cvId: "cv-1", coverLetter: "Hello team" })).resolves.toEqual(attached);
+  expect(apiClient.post).toHaveBeenCalledWith("/jobs/job-1/apply", { cvId: "cv-1", coverLetter: "Hello team" });
+});
 it("rejects a mismatched job or unconfirmed mutation state", async () => {
   vi.mocked(apiClient.post).mockResolvedValueOnce({ ...application, jobId: "other" }).mockResolvedValueOnce(application);
   await expect(applyForJob("job-1")).rejects.toThrow("unexpected status");
