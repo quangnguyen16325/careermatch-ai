@@ -39,6 +39,8 @@ test(
     await page.getByRole("link", {
       name: "Open Student sign-in",
     }).click();
+    await page.evaluate(() => localStorage.setItem("cm-locale", "vi"));
+    await page.reload();
 
     await page.locator('input[type="email"]').fill(
       `missing-${createUniqueId()}@example.com`
@@ -88,6 +90,7 @@ test(
 
     const password = "SyntheticStudentPass123!";
 
+    await page.addInitScript(() => localStorage.setItem("cm-locale", "vi"));
     // Open Student registration.
     await page.goto("/student?auth=login");
 
@@ -319,6 +322,7 @@ test(
 
 
 test("Student recovery variants support clean routes and strip tokens before verification", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cm-locale", "vi"));
   await page.goto("/resend-verification?workspace=student");
   await expect(page.getByRole("heading", { name: "Gửi lại email xác minh" })).toBeVisible();
   const token = "s".repeat(43);
