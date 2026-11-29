@@ -97,6 +97,7 @@ jobs:
       - name: Seed disposable browser fixtures
         run: docker compose exec -T -e NODE_ENV=development -e APP_ENV=development api pnpm exec tsx prisma/seed.ts
       - name: Verify integrated production frontend in Chromium
+        id: chromium-e2e
         run: |
           CV_ANALYSIS_WORKER_ENABLED=true docker compose up -d --no-build --no-deps --wait api
           docker compose restart web
@@ -116,7 +117,7 @@ jobs:
           path: apps/web/test-results/product-home-*.png
           if-no-files-found: warn
       - name: Restore controlled-worker mode for database regressions
-        if: always()
+        if: always() && steps.chromium-e2e.outcome != '' && steps.chromium-e2e.outcome != 'skipped'
         run: |
           CV_ANALYSIS_WORKER_ENABLED=false docker compose up -d --no-build --no-deps --wait api
           docker compose restart web
