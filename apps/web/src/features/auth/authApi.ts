@@ -226,7 +226,7 @@ export async function login(
 export async function logout(fetcher: Fetcher = fetch): Promise<void> {
   await request(
     "/auth/logout",
-    { method: "POST", credentials: "include" },
+    { method: "POST", credentials: "include", keepalive: true },
     fetcher,
   );
 }
