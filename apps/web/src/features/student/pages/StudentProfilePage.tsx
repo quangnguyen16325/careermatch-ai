@@ -1,8 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, CircleAlert, FileText, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
+import {
+  ArrowCounterClockwise,
+  ArrowRight,
+  Check,
+  CircleNotch,
+  FileText,
+  Plus,
+  Sparkle,
+  Trash,
+  WarningCircle,
+} from "@phosphor-icons/react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { ApiError } from "../../../shared/api";
+import { useI18n } from "../../../shared/i18n";
 import { StudentProfileSummary } from "../components/StudentProfileSummary";
 import { StudentSkillEditor } from "../components/StudentSkillEditor";
 import {
@@ -23,18 +34,21 @@ import {
 } from "./profileForm";
 import "../student-profile.css";
 import { reconcileProfileRefresh } from "../skills/profileRefresh";
+
 const fields = [
-  ["fullName", "Full name", 120],
-  ["headline", "Headline", 160],
-  ["location", "Location", 160],
-  ["biography", "About you", 5000],
-  ["careerGoal", "Career goal", 2000],
+  ["fullName", "Full name", "Họ và tên", 120],
+  ["headline", "Headline", "Tiêu đề hồ sơ", 160],
+  ["location", "Location", "Địa điểm", 160],
+  ["biography", "About you", "Giới thiệu bản thân", 5000],
+  ["careerGoal", "Career goal", "Mục tiêu nghề nghiệp", 2000],
 ] as const;
+
 export function StudentProfilePage({
   onNavigate,
 }: {
   onNavigate?: (href: string) => void;
 }) {
+  const { tx } = useI18n();
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [form, setForm] = useState(createEmptyStudentProfileForm);
   const [formBase, setFormBase] = useState<StudentProfile | null>(null);
@@ -49,7 +63,9 @@ export function StudentProfilePage({
   const profileDirty =
     JSON.stringify(form) !==
     JSON.stringify(
-      formBase ? toStudentProfileForm(formBase) : createEmptyStudentProfileForm(),
+      formBase
+        ? toStudentProfileForm(formBase)
+        : createEmptyStudentProfileForm(),
     );
   const currentDraft = useRef({ form, formBase, profile });
   currentDraft.current = { form, formBase, profile };
@@ -114,6 +130,7 @@ export function StudentProfilePage({
       current = false;
     };
   }, [attempt]);
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (lock.current || !ready || needsProfileReview) return;
@@ -129,13 +146,16 @@ export function StudentProfilePage({
     const data = toStudentProfilePayload(form);
     try {
       const result = profile
-        ? await updateMyProfile({ ...data, expectedVersion: formBase!.version })
+        ? await updateMyProfile({
+            ...data,
+            expectedVersion: formBase!.version,
+          })
         : await createMyProfile(data);
       setProfile(result);
       setFormBase(result);
       setNeedsProfileReview(false);
       setForm(toStudentProfileForm(result));
-      setMessage("Profile saved.");
+      setMessage(tx("Profile saved.", "Đã lưu hồ sơ thành công."));
     } catch (error) {
       setError(studentError(error));
     } finally {
@@ -152,37 +172,74 @@ export function StudentProfilePage({
     const dirtyNow =
       JSON.stringify(current.form) !==
       JSON.stringify(toStudentProfileForm(current.formBase));
-    const decision = reconcileProfileRefresh(current.formBase, dirtyNow, latest);
+    const decision = reconcileProfileRefresh(
+      current.formBase,
+      dirtyNow,
+      latest,
+    );
     if (decision.syncForm) setForm(toStudentProfileForm(latest));
     if (decision.advanceVersion) setFormBase(latest);
     if (decision.needsReview) {
       setNeedsProfileReview(true);
-      setError("Profile details changed elsewhere. Your draft is preserved. Review it before using Reset changes to load the latest saved details.");
+      setError(
+        tx(
+          "Profile details changed elsewhere. Your draft is preserved. Review it before using Reset changes to load the latest saved details.",
+          "Hồ sơ đã được cập nhật ở nơi khác. Bản nháp của bạn vẫn được giữ nguyên. Hãy kiểm tra trước khi đặt lại để tải dữ liệu mới nhất.",
+        ),
+      );
     }
   }
+
   function resetProfileDraft() {
-    setForm(profile ? toStudentProfileForm(profile) : createEmptyStudentProfileForm());
+    setForm(
+      profile ? toStudentProfileForm(profile) : createEmptyStudentProfileForm(),
+    );
     setFormBase(profile);
     setNeedsProfileReview(false);
     setError("");
   }
 
   function scrollTo(id: string) {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
     <div className="cm-profile-page">
       <header className="cm-page-heading">
         <div>
-          <p className="cm-eyebrow">Your career workspace <span aria-hidden="true">/</span> Profile</p>
-          <h1>My profile</h1>
-          <p>Bring your experience, goals and strengths together in one place.</p>
+          <p className="cm-eyebrow">
+            {tx("Your career workspace", "Không gian sự nghiệp")}{" "}
+            <span aria-hidden="true">/</span> {tx("Profile", "Hồ sơ")}
+          </p>
+          <h1>{tx("My profile", "Hồ sơ của tôi")}</h1>
+          <p>
+            {tx(
+              "Bring your experience, goals and strengths together in one place.",
+              "Tổng hợp kinh nghiệm, mục tiêu và thế mạnh của bạn tại một nơi duy nhất.",
+            )}
+          </p>
         </div>
-        {profile && <span className="cm-profile-status"><span /> Profile saved</span>}
+        {profile && (
+          <span className="cm-profile-status">
+            <span /> {tx("Profile saved", "Đã lưu hồ sơ")}
+          </span>
+        )}
       </header>
+
       {loading ? (
-        <Card padding="lg" className="cm-loading-card"><LoaderCircle className="cm-spin" size={20} aria-hidden="true" /><p role="status">Loading your profile…</p></Card>
+        <Card padding="lg" className="cm-loading-card">
+          <CircleNotch
+            className="cm-spin"
+            size={20}
+            weight="bold"
+            aria-hidden="true"
+          />
+          <p role="status">
+            {tx("Loading your profile…", "Đang tải hồ sơ của bạn…")}
+          </p>
+        </Card>
       ) : ready ? (
         <>
           <StudentProfileSummary
@@ -190,9 +247,10 @@ export function StudentProfilePage({
             onEditProfile={() => scrollTo("student-profile-form")}
             onEditSkills={() => scrollTo("student-skill-editor")}
           />
+
           <section
-            aria-label="AI career shortcuts"
-            className="grid gap-3 sm:grid-cols-2"
+            aria-label={tx("AI career shortcuts", "Lối tắt AI nghề nghiệp")}
+            className="grid gap-3.5 sm:grid-cols-2"
           >
             <button
               type="button"
@@ -201,22 +259,33 @@ export function StudentProfilePage({
                   ? onNavigate("/student?section=cvs")
                   : window.location.assign("/student?section=cvs")
               }
-              className="flex items-center justify-between gap-4 rounded-2xl border border-[#cfe6da] bg-[#f3faf6] p-4 text-left transition hover:border-[#9dcbb7] hover:bg-[#eaf6ef]"
+              className="cm-shortcut-card"
             >
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#06573f] shadow-2xs">
-                  <FileText size={18} aria-hidden="true" />
+              <div className="flex items-center gap-3.5">
+                <span className="cm-icon-badge cm-icon-badge--emerald size-11">
+                  <FileText size={20} weight="duotone" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-[#17212c]">
-                    Import skills from your CV with AI
+                  <p className="cm-shortcut-card__title">
+                    {tx(
+                      "Import skills from your CV with AI",
+                      "Nhập kỹ năng từ CV bằng AI",
+                    )}
                   </p>
-                  <p className="text-xs text-[#52606d]">
-                    Upload PDF/DOCX, review evidence, and confirm skills in 1 click.
+                  <p className="cm-shortcut-card__desc">
+                    {tx(
+                      "Upload PDF/DOCX, review evidence, and confirm skills in 1 click.",
+                      "Tải lên PDF/DOCX, xem dẫn chứng và xác nhận kỹ năng chỉ với 1 chạm.",
+                    )}
                   </p>
                 </div>
               </div>
-              <ArrowRight size={16} className="shrink-0 text-[#007c5a]" aria-hidden="true" />
+              <ArrowRight
+                size={18}
+                weight="bold"
+                className="shrink-0 text-[var(--cm-accent)]"
+                aria-hidden="true"
+              />
             </button>
 
             <button
@@ -226,171 +295,754 @@ export function StudentProfilePage({
                   ? onNavigate("/student?section=recommendations")
                   : window.location.assign("/student?section=recommendations")
               }
-              className="flex items-center justify-between gap-4 rounded-2xl border border-[#d5dfe8] bg-white p-4 text-left transition hover:border-[#b7d8c9] hover:bg-[#f7fbf9]"
+              className="cm-shortcut-card cm-shortcut-card--ai"
             >
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#eef7f3] text-[#06573f]">
-                  <Sparkles size={18} aria-hidden="true" />
+              <div className="flex items-center gap-3.5">
+                <span className="cm-icon-badge cm-icon-badge--violet size-11">
+                  <Sparkle size={20} weight="duotone" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-[#17212c]">
-                    Explore AI Job Matches &amp; Coaching
+                  <p className="cm-shortcut-card__title">
+                    {tx(
+                      "Explore AI Job Matches & Coaching",
+                      "Khám phá Gợi ý việc làm & Tư vấn AI",
+                    )}
                   </p>
-                  <p className="text-xs text-[#52606d]">
+                  <p className="cm-shortcut-card__desc">
                     {profile?.skills.length
-                      ? `Ranked using your ${profile.skills.length} confirmed skill(s) & profile.`
-                      : "Add skills to unlock personalized job ranking & fit advice."}
+                      ? tx(
+                          `Ranked using your ${profile.skills.length} confirmed skill(s) & profile.`,
+                          `Xếp hạng dựa trên ${profile.skills.length} kỹ năng đã xác nhận & hồ sơ của bạn.`,
+                        )
+                      : tx(
+                          "Add skills to unlock personalized job ranking & fit advice.",
+                          "Thêm kỹ năng để mở khóa xếp hạng việc làm và tư vấn mức độ phù hợp.",
+                        )}
                   </p>
                 </div>
               </div>
-              <ArrowRight size={16} className="shrink-0 text-[#007c5a]" aria-hidden="true" />
+              <ArrowRight
+                size={18}
+                weight="bold"
+                className="shrink-0 text-[var(--cm-ai)]"
+                aria-hidden="true"
+              />
             </button>
           </section>
+
           <div className="cm-profile-workspace">
-          <Card id="student-profile-form" padding="lg" className="cm-profile-form-card">
-            <div className="cm-section-heading">
-              <span className="cm-section-heading__icon"><Sparkles size={18} aria-hidden="true" /></span>
-              <div><p className="cm-eyebrow">The essentials</p><h2>Profile details</h2><p>Tell employers what you’re working toward.</p></div>
-              {profileDirty && <span className="cm-unsaved-badge"><span aria-hidden="true" /> Unsaved changes</span>}
-            </div>
-            <p className="cm-form-intro">CV analysis suggestions stay separate and won’t overwrite the information you save here.</p>
-            {error && <p role="alert" className="cm-form-alert"><CircleAlert size={17} aria-hidden="true" />{error}</p>}
-            <form className="cm-profile-form" onSubmit={(e) => void save(e)}>
-              {fields.map(([key, label, max]) => (
-                <div className={`cm-profile-field cm-profile-field--${key}`} key={key}>
+            <Card
+              id="student-profile-form"
+              padding="lg"
+              className="cm-profile-form-card"
+            >
+              <div className="cm-section-heading">
+                <span className="cm-section-heading__icon">
+                  <Sparkle size={19} weight="duotone" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="cm-eyebrow">
+                    {tx("The essentials", "Thông tin cơ bản")}
+                  </p>
+                  <h2>{tx("Profile details", "Chi tiết hồ sơ")}</h2>
+                  <p>
+                    {tx(
+                      "Tell employers what you’re working toward.",
+                      "Chia sẻ định hướng và năng lực của bạn với nhà tuyển dụng.",
+                    )}
+                  </p>
+                </div>
+                {profileDirty && (
+                  <span className="cm-unsaved-badge">
+                    <span aria-hidden="true" />{" "}
+                    {tx("Unsaved changes", "Chưa lưu thay đổi")}
+                  </span>
+                )}
+              </div>
+
+              <p className="cm-form-intro">
+                {tx(
+                  "CV analysis suggestions stay separate and won’t overwrite the information you save here.",
+                  "Gợi ý từ phân tích CV được tách riêng và sẽ không tự động ghi đè thông tin bạn lưu tại đây.",
+                )}
+              </p>
+
+              {error && (
+                <p role="alert" className="cm-form-alert">
+                  <WarningCircle size={18} weight="duotone" aria-hidden="true" />
+                  {error}
+                </p>
+              )}
+
+              <form className="cm-profile-form" onSubmit={(e) => void save(e)}>
+                {fields.map(([key, enLabel, viLabel, max]) => (
+                  <div
+                    className={`cm-profile-field cm-profile-field--${key}`}
+                    key={key}
+                  >
+                    <label
+                      className="cm-field-label"
+                      htmlFor={`profile-${key}`}
+                    >
+                      {tx(enLabel, viLabel)}
+                    </label>
+                    {key === "biography" || key === "careerGoal" ? (
+                      <textarea
+                        className="field min-h-28"
+                        id={`profile-${key}`}
+                        value={form[key]}
+                        maxLength={max}
+                        onChange={(e) =>
+                          setForm({ ...form, [key]: e.target.value })
+                        }
+                        disabled={busy}
+                        placeholder={
+                          key === "biography"
+                            ? tx(
+                                "A few lines about your background, interests and strengths…",
+                                "Vài dòng về nền tảng học vấn, đam mê và thế mạnh của bạn…",
+                              )
+                            : tx(
+                                "What kind of opportunity are you working toward?",
+                                "Bạn đang hướng tới vị trí hoặc cơ hội nghề nghiệp nào?",
+                              )
+                        }
+                      />
+                    ) : (
+                      <input
+                        className="field"
+                        id={`profile-${key}`}
+                        autoComplete={
+                          key === "fullName"
+                            ? "name"
+                            : key === "location"
+                              ? "address-level2"
+                              : undefined
+                        }
+                        value={form[key]}
+                        maxLength={max}
+                        required={key === "fullName"}
+                        onChange={(e) =>
+                          setForm({ ...form, [key]: e.target.value })
+                        }
+                        disabled={busy}
+                        placeholder={
+                          key === "fullName"
+                            ? tx("Your full name", "Họ và tên đầy đủ")
+                            : key === "headline"
+                              ? tx(
+                                  "e.g. Computer science student · Frontend developer",
+                                  "VD: Sinh viên CNTT · Lập trình viên Full-Stack",
+                                )
+                              : key === "location"
+                                ? tx("City, country", "Thành phố, quốc gia")
+                                : ""
+                        }
+                      />
+                    )}
+                  </div>
+                ))}
+
+                <section
+                  className="cm-profile-records"
+                  aria-labelledby="education-heading"
+                >
+                  <div className="cm-profile-records__heading">
+                    <div>
+                      <h3 id="education-heading">
+                        {tx("Education", "Học vấn")}
+                      </h3>
+                      <p>
+                        {tx(
+                          "Add schools, qualifications and study dates.",
+                          "Thêm trường học, bằng cấp và thời gian học tập.",
+                        )}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="soft"
+                      icon={<Plus size={15} weight="bold" aria-hidden="true" />}
+                      disabled={busy || form.education.length >= 20}
+                      onClick={() =>
+                        setForm((current) => ({
+                          ...current,
+                          education: [
+                            ...current.education,
+                            {
+                              institution: "",
+                              qualification: "",
+                              startDate: "",
+                            },
+                          ],
+                        }))
+                      }
+                    >
+                      {tx("Add education", "Thêm học vấn")}
+                    </Button>
+                  </div>
+                  {form.education.length === 0 ? (
+                    <p className="cm-profile-records__empty">
+                      {tx(
+                        "No education added yet.",
+                        "Chưa có thông tin học vấn nào.",
+                      )}
+                    </p>
+                  ) : (
+                    form.education.map((entry, index) => (
+                      <fieldset
+                        className="cm-profile-record"
+                        key={`education-${index}`}
+                      >
+                        <legend>
+                          {tx(`Education ${index + 1}`, `Học vấn ${index + 1}`)}
+                        </legend>
+                        <div className="cm-profile-record__fields">
+                          <label className="cm-field-label">
+                            {tx("School / institution", "Trường / Cơ sở đào tạo")}
+                            <input
+                              className="field"
+                              maxLength={200}
+                              required
+                              value={entry.institution}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateEducation(index, {
+                                  institution: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label">
+                            {tx("Degree / qualification", "Bằng cấp / Chứng chỉ")}
+                            <input
+                              className="field"
+                              maxLength={200}
+                              required
+                              value={entry.qualification}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateEducation(index, {
+                                  qualification: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label">
+                            {tx("Major / field of study", "Chuyên ngành")}
+                            <input
+                              className="field"
+                              maxLength={200}
+                              value={entry.fieldOfStudy ?? ""}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateEducation(index, {
+                                  fieldOfStudy: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label">
+                            {tx("Education start date", "Ngày bắt đầu")}
+                            <input
+                              className="field"
+                              type="date"
+                              required
+                              value={entry.startDate}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateEducation(index, {
+                                  startDate: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label">
+                            {tx("Education end date", "Ngày kết thúc")}
+                            <input
+                              className="field"
+                              type="date"
+                              min={entry.startDate || undefined}
+                              value={entry.endDate ?? ""}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateEducation(index, {
+                                  endDate: event.target.value || null,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label cm-profile-record__wide">
+                            {tx("Education details", "Chi tiết học tập / GPA")}
+                            <textarea
+                              className="field"
+                              maxLength={2000}
+                              value={entry.description ?? ""}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateEducation(index, {
+                                  description: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          icon={<Trash size={14} weight="duotone" aria-hidden="true" />}
+                          disabled={busy}
+                          aria-label={`Remove education ${index + 1}`}
+                          onClick={() =>
+                            setForm((current) => ({
+                              ...current,
+                              education: current.education.filter(
+                                (_, entryIndex) => entryIndex !== index,
+                              ),
+                            }))
+                          }
+                        >
+                          {tx("Remove education", "Xóa mục học vấn")}
+                        </Button>
+                      </fieldset>
+                    ))
+                  )}
+                  {form.education.length >= 20 && (
+                    <p className="cm-field-hint" role="status">
+                      {tx(
+                        "Maximum of 20 education records.",
+                        "Tối đa 20 mục học vấn.",
+                      )}
+                    </p>
+                  )}
+                </section>
+
+                <section
+                  className="cm-profile-records"
+                  aria-labelledby="experience-heading"
+                >
+                  <div className="cm-profile-records__heading">
+                    <div>
+                      <h3 id="experience-heading">
+                        {tx("Work experience", "Kinh nghiệm làm việc")}
+                      </h3>
+                      <p>
+                        {tx(
+                          "Add roles, employers and employment dates.",
+                          "Thêm vị trí công việc, công ty và thời gian làm việc.",
+                        )}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="soft"
+                      icon={<Plus size={15} weight="bold" aria-hidden="true" />}
+                      disabled={busy || form.experience.length >= 20}
+                      onClick={() =>
+                        setForm((current) => ({
+                          ...current,
+                          experience: [
+                            ...current.experience,
+                            { employer: "", title: "", startDate: "" },
+                          ],
+                        }))
+                      }
+                    >
+                      {tx("Add experience", "Thêm kinh nghiệm")}
+                    </Button>
+                  </div>
+                  {form.experience.length === 0 ? (
+                    <p className="cm-profile-records__empty">
+                      {tx(
+                        "No work experience added yet.",
+                        "Chưa có kinh nghiệm làm việc nào.",
+                      )}
+                    </p>
+                  ) : (
+                    form.experience.map((entry, index) => (
+                      <fieldset
+                        className="cm-profile-record"
+                        key={`experience-${index}`}
+                      >
+                        <legend>
+                          {tx(
+                            `Experience ${index + 1}`,
+                            `Kinh nghiệm ${index + 1}`,
+                          )}
+                        </legend>
+                        <div className="cm-profile-record__fields">
+                          <label className="cm-field-label">
+                            {tx("Company", "Công ty")}
+                            <input
+                              className="field"
+                              maxLength={200}
+                              required
+                              value={entry.employer}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateExperience(index, {
+                                  employer: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label">
+                            {tx("Position", "Vị trí")}
+                            <input
+                              className="field"
+                              maxLength={200}
+                              required
+                              value={entry.title}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateExperience(index, {
+                                  title: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label">
+                            {tx("Experience start date", "Ngày bắt đầu")}
+                            <input
+                              className="field"
+                              type="date"
+                              required
+                              value={entry.startDate}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateExperience(index, {
+                                  startDate: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label">
+                            {tx("Experience end date", "Ngày kết thúc")}
+                            <input
+                              className="field"
+                              type="date"
+                              min={entry.startDate || undefined}
+                              value={entry.endDate ?? ""}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateExperience(index, {
+                                  endDate: event.target.value || null,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label cm-profile-record__wide">
+                            {tx("Experience details", "Mô tả công việc")}
+                            <textarea
+                              className="field"
+                              maxLength={2000}
+                              value={entry.description ?? ""}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateExperience(index, {
+                                  description: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          icon={<Trash size={14} weight="duotone" aria-hidden="true" />}
+                          disabled={busy}
+                          aria-label={`Remove experience ${index + 1}`}
+                          onClick={() =>
+                            setForm((current) => ({
+                              ...current,
+                              experience: current.experience.filter(
+                                (_, entryIndex) => entryIndex !== index,
+                              ),
+                            }))
+                          }
+                        >
+                          {tx("Remove experience", "Xóa kinh nghiệm")}
+                        </Button>
+                      </fieldset>
+                    ))
+                  )}
+                  {form.experience.length >= 20 && (
+                    <p className="cm-field-hint" role="status">
+                      {tx(
+                        "Maximum of 20 experience records.",
+                        "Tối đa 20 mục kinh nghiệm.",
+                      )}
+                    </p>
+                  )}
+                </section>
+
+                <section
+                  className="cm-profile-records"
+                  aria-labelledby="projects-heading"
+                >
+                  <div className="cm-profile-records__heading">
+                    <div>
+                      <h3 id="projects-heading">
+                        {tx("Projects", "Dự án nổi bật")}
+                      </h3>
+                      <p>
+                        {tx(
+                          "Share a project name, description and optional link.",
+                          "Chia sẻ tên dự án, mô tả chi tiết và đường dẫn (nếu có).",
+                        )}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="soft"
+                      icon={<Plus size={15} weight="bold" aria-hidden="true" />}
+                      disabled={busy || form.projects.length >= 20}
+                      onClick={() =>
+                        setForm((current) => ({
+                          ...current,
+                          projects: [
+                            ...current.projects,
+                            { name: "", description: "" },
+                          ],
+                        }))
+                      }
+                    >
+                      {tx("Add project", "Thêm dự án")}
+                    </Button>
+                  </div>
+                  {form.projects.length === 0 ? (
+                    <p className="cm-profile-records__empty">
+                      {tx("No projects added yet.", "Chưa có dự án nào.")}
+                    </p>
+                  ) : (
+                    form.projects.map((entry, index) => (
+                      <fieldset
+                        className="cm-profile-record"
+                        key={`project-${index}`}
+                      >
+                        <legend>
+                          {tx(`Project ${index + 1}`, `Dự án ${index + 1}`)}
+                        </legend>
+                        <div className="cm-profile-record__fields">
+                          <label className="cm-field-label">
+                            {tx("Project name", "Tên dự án")}
+                            <input
+                              className="field"
+                              maxLength={200}
+                              required
+                              value={entry.name}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateProject(index, {
+                                  name: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label">
+                            {tx("Project URL", "Đường dẫn dự án")}
+                            <input
+                              className="field"
+                              type="url"
+                              maxLength={2048}
+                              value={entry.url ?? ""}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateProject(index, {
+                                  url: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label className="cm-field-label cm-profile-record__wide">
+                            {tx("Project description", "Mô tả dự án")}
+                            <textarea
+                              className="field"
+                              maxLength={2000}
+                              required
+                              value={entry.description}
+                              disabled={busy}
+                              onChange={(event) =>
+                                updateProject(index, {
+                                  description: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          icon={<Trash size={14} weight="duotone" aria-hidden="true" />}
+                          disabled={busy}
+                          aria-label={`Remove project ${index + 1}`}
+                          onClick={() =>
+                            setForm((current) => ({
+                              ...current,
+                              projects: current.projects.filter(
+                                (_, entryIndex) => entryIndex !== index,
+                              ),
+                            }))
+                          }
+                        >
+                          {tx("Remove project", "Xóa dự án")}
+                        </Button>
+                      </fieldset>
+                    ))
+                  )}
+                  {form.projects.length >= 20 && (
+                    <p className="cm-field-hint" role="status">
+                      {tx("Maximum of 20 projects.", "Tối đa 20 dự án.")}
+                    </p>
+                  )}
+                </section>
+
+                <div className="cm-profile-field cm-profile-field--graduation-year">
                   <label
                     className="cm-field-label"
-                    htmlFor={`profile-${key}`}
+                    htmlFor="profile-graduationYear"
                   >
-                    {label}
+                    {tx("Graduation year", "Năm tốt nghiệp dự kiến")}
                   </label>
-                  {key === "biography" || key === "careerGoal" ? (
-                    <textarea
-                      className="field min-h-28"
-                      id={`profile-${key}`}
-                      value={form[key]}
-                      maxLength={max}
-                      onChange={(e) =>
-                        setForm({ ...form, [key]: e.target.value })
-                      }
-                      disabled={busy}
-                      placeholder={key === "biography" ? "A few lines about your background, interests and strengths…" : "What kind of opportunity are you working toward?"}
-                    />
-                  ) : (
-                    <input
-                      className="field"
-                      id={`profile-${key}`}
-                      autoComplete={
-                        key === "fullName"
-                          ? "name"
-                          : key === "location"
-                            ? "address-level2"
-                            : undefined
-                      }
-                      value={form[key]}
-                      maxLength={max}
-                      required={key === "fullName"}
-                      onChange={(e) =>
-                        setForm({ ...form, [key]: e.target.value })
-                      }
-                      disabled={busy}
-                      placeholder={key === "fullName" ? "Your full name" : key === "headline" ? "e.g. Computer science student · Frontend developer" : key === "location" ? "City, country" : ""}
-                    />
+                  <input
+                    className="field"
+                    id="profile-graduationYear"
+                    type="number"
+                    min={1900}
+                    max={2100}
+                    step={1}
+                    value={form.graduationYear}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        graduationYear: event.target.value,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="cm-profile-form-actions">
+                  <Button
+                    type="submit"
+                    size="lg"
+                    loading={busy}
+                    aria-label={tx("Save profile", "Lưu hồ sơ")}
+                    disabled={busy || !profileDirty || needsProfileReview}
+                  >
+                    {busy ? (
+                      tx("Saving…", "Đang lưu…")
+                    ) : (
+                      <>
+                        {profile
+                          ? tx("Save changes", "Lưu thay đổi")
+                          : tx("Create profile", "Tạo hồ sơ")}{" "}
+                        <ArrowRight size={17} weight="bold" aria-hidden="true" />
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={busy || !profileDirty}
+                    onClick={resetProfileDraft}
+                  >
+                    {tx("Reset changes", "Hoàn tác")}
+                  </Button>
+                  <Button
+                    className="cm-reload-profile"
+                    variant="ghost"
+                    disabled={busy || profileDirty}
+                    onClick={() => setAttempt((current) => current + 1)}
+                    icon={
+                      <ArrowCounterClockwise
+                        size={15}
+                        weight="bold"
+                        aria-hidden="true"
+                      />
+                    }
+                  >
+                    {tx("Reload saved profile", "Tải lại hồ sơ")}
+                  </Button>
+                  {message && (
+                    <p role="status" className="cm-save-notice">
+                      <Check size={16} weight="bold" aria-hidden="true" />
+                      {message}
+                    </p>
                   )}
                 </div>
-              ))}
-              <section className="cm-profile-records" aria-labelledby="education-heading">
-                <div className="cm-profile-records__heading">
-                  <div><h3 id="education-heading">Education</h3><p>Add schools, qualifications and study dates.</p></div>
-                  <Button type="button" size="sm" variant="secondary" disabled={busy || form.education.length >= 20} onClick={() => setForm((current) => ({ ...current, education: [...current.education, { institution: "", qualification: "", startDate: "" }] }))}>Add education</Button>
-                </div>
-                {form.education.length === 0 ? <p className="cm-profile-records__empty">No education added yet.</p> : form.education.map((entry, index) => (
-                  <fieldset className="cm-profile-record" key={`education-${index}`}>
-                    <legend>Education {index + 1}</legend>
-                    <div className="cm-profile-record__fields">
-                      <label className="cm-field-label">School / institution<input className="field" maxLength={200} required value={entry.institution} disabled={busy} onChange={(event) => updateEducation(index, { institution: event.target.value })} /></label>
-                      <label className="cm-field-label">Degree / qualification<input className="field" maxLength={200} required value={entry.qualification} disabled={busy} onChange={(event) => updateEducation(index, { qualification: event.target.value })} /></label>
-                      <label className="cm-field-label">Major / field of study<input className="field" maxLength={200} value={entry.fieldOfStudy ?? ""} disabled={busy} onChange={(event) => updateEducation(index, { fieldOfStudy: event.target.value })} /></label>
-                      <label className="cm-field-label">Education start date<input className="field" type="date" required value={entry.startDate} disabled={busy} onChange={(event) => updateEducation(index, { startDate: event.target.value })} /></label>
-                      <label className="cm-field-label">Education end date<input className="field" type="date" min={entry.startDate || undefined} value={entry.endDate ?? ""} disabled={busy} onChange={(event) => updateEducation(index, { endDate: event.target.value || null })} /></label>
-                      <label className="cm-field-label cm-profile-record__wide">Education details<textarea className="field" maxLength={2000} value={entry.description ?? ""} disabled={busy} onChange={(event) => updateEducation(index, { description: event.target.value })} /></label>
-                    </div>
-                    <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`Remove education ${index + 1}`} onClick={() => setForm((current) => ({ ...current, education: current.education.filter((_, entryIndex) => entryIndex !== index) }))}>Remove education</Button>
-                  </fieldset>
-                ))}
-                {form.education.length >= 20 && <p className="cm-field-hint" role="status">Maximum of 20 education records.</p>}
-              </section>
-              <section className="cm-profile-records" aria-labelledby="experience-heading">
-                <div className="cm-profile-records__heading">
-                  <div><h3 id="experience-heading">Work experience</h3><p>Add roles, employers and employment dates.</p></div>
-                  <Button type="button" size="sm" variant="secondary" disabled={busy || form.experience.length >= 20} onClick={() => setForm((current) => ({ ...current, experience: [...current.experience, { employer: "", title: "", startDate: "" }] }))}>Add experience</Button>
-                </div>
-                {form.experience.length === 0 ? <p className="cm-profile-records__empty">No work experience added yet.</p> : form.experience.map((entry, index) => (
-                  <fieldset className="cm-profile-record" key={`experience-${index}`}>
-                    <legend>Experience {index + 1}</legend>
-                    <div className="cm-profile-record__fields">
-                      <label className="cm-field-label">Company<input className="field" maxLength={200} required value={entry.employer} disabled={busy} onChange={(event) => updateExperience(index, { employer: event.target.value })} /></label>
-                      <label className="cm-field-label">Position<input className="field" maxLength={200} required value={entry.title} disabled={busy} onChange={(event) => updateExperience(index, { title: event.target.value })} /></label>
-                      <label className="cm-field-label">Experience start date<input className="field" type="date" required value={entry.startDate} disabled={busy} onChange={(event) => updateExperience(index, { startDate: event.target.value })} /></label>
-                      <label className="cm-field-label">Experience end date<input className="field" type="date" min={entry.startDate || undefined} value={entry.endDate ?? ""} disabled={busy} onChange={(event) => updateExperience(index, { endDate: event.target.value || null })} /></label>
-                      <label className="cm-field-label cm-profile-record__wide">Experience details<textarea className="field" maxLength={2000} value={entry.description ?? ""} disabled={busy} onChange={(event) => updateExperience(index, { description: event.target.value })} /></label>
-                    </div>
-                    <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`Remove experience ${index + 1}`} onClick={() => setForm((current) => ({ ...current, experience: current.experience.filter((_, entryIndex) => entryIndex !== index) }))}>Remove experience</Button>
-                  </fieldset>
-                ))}
-                {form.experience.length >= 20 && <p className="cm-field-hint" role="status">Maximum of 20 experience records.</p>}
-              </section>
-              <section className="cm-profile-records" aria-labelledby="projects-heading">
-                <div className="cm-profile-records__heading">
-                  <div><h3 id="projects-heading">Projects</h3><p>Share a project name, description and optional link.</p></div>
-                  <Button type="button" size="sm" variant="secondary" disabled={busy || form.projects.length >= 20} onClick={() => setForm((current) => ({ ...current, projects: [...current.projects, { name: "", description: "" }] }))}>Add project</Button>
-                </div>
-                {form.projects.length === 0 ? <p className="cm-profile-records__empty">No projects added yet.</p> : form.projects.map((entry, index) => (
-                  <fieldset className="cm-profile-record" key={`project-${index}`}>
-                    <legend>Project {index + 1}</legend>
-                    <div className="cm-profile-record__fields">
-                      <label className="cm-field-label">Project name<input className="field" maxLength={200} required value={entry.name} disabled={busy} onChange={(event) => updateProject(index, { name: event.target.value })} /></label>
-                      <label className="cm-field-label">Project URL<input className="field" type="url" maxLength={2048} value={entry.url ?? ""} disabled={busy} onChange={(event) => updateProject(index, { url: event.target.value })} /></label>
-                      <label className="cm-field-label cm-profile-record__wide">Project description<textarea className="field" maxLength={2000} required value={entry.description} disabled={busy} onChange={(event) => updateProject(index, { description: event.target.value })} /></label>
-                    </div>
-                    <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`Remove project ${index + 1}`} onClick={() => setForm((current) => ({ ...current, projects: current.projects.filter((_, entryIndex) => entryIndex !== index) }))}>Remove project</Button>
-                  </fieldset>
-                ))}
-                {form.projects.length >= 20 && <p className="cm-field-hint" role="status">Maximum of 20 projects.</p>}
-              </section>
-              <div className="cm-profile-field cm-profile-field--graduation-year">
-                <label className="cm-field-label" htmlFor="profile-graduationYear">Graduation year</label>
-                <input className="field" id="profile-graduationYear" type="number" min={1900} max={2100} step={1} value={form.graduationYear} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, graduationYear: event.target.value }))} />
-              </div>
-              <div className="cm-profile-form-actions">
-              <Button type="submit" size="lg" aria-label="Save profile" disabled={busy || !profileDirty || needsProfileReview}>
-                {busy ? <><LoaderCircle className="cm-spin" size={17} aria-hidden="true" /> Saving…</> : <>{profile ? "Save changes" : "Create profile"} <ArrowRight size={17} aria-hidden="true" /></>}
-              </Button>
-              <Button variant="secondary" disabled={busy || !profileDirty} onClick={resetProfileDraft}>Reset changes</Button>
-              <Button className="cm-reload-profile" variant="ghost" disabled={busy || profileDirty} onClick={() => setAttempt((current) => current + 1)}><RotateCcw size={15} aria-hidden="true" /> Reload saved profile</Button>
-              {message && <p role="status" className="cm-save-notice"><Check size={16} aria-hidden="true" />{message}</p>}
-              </div>
-            </form>
-          </Card>
-          {profile ? (
-            <StudentSkillEditor profile={profile} onProfileChange={onSkillProfileChange} />
-          ) : (
-            <Card id="student-skill-editor" padding="lg" className="cm-skill-locked">
-              <span className="cm-section-heading__icon"><CircleAlert size={18} aria-hidden="true" /></span>
-              <h2>Skills &amp; expertise</h2>
-              <p>Create your profile first. Your saved profile version keeps skill updates in sync.</p>
-              <Button size="sm" variant="secondary" onClick={() => scrollTo("student-profile-form")}>Complete profile <ArrowRight size={15} aria-hidden="true" /></Button>
+              </form>
             </Card>
-          )}
+
+            {profile ? (
+              <StudentSkillEditor
+                profile={profile}
+                onProfileChange={onSkillProfileChange}
+              />
+            ) : (
+              <Card
+                id="student-skill-editor"
+                padding="lg"
+                className="cm-skill-locked"
+              >
+                <span className="cm-section-heading__icon">
+                  <WarningCircle size={19} weight="duotone" aria-hidden="true" />
+                </span>
+                <h2>{tx("Skills & expertise", "Kỹ năng & Chuyên môn")}</h2>
+                <p>
+                  {tx(
+                    "Create your profile first. Your saved profile version keeps skill updates in sync.",
+                    "Hãy tạo hồ sơ trước. Phiên bản hồ sơ đã lưu sẽ đồng bộ các cập nhật kỹ năng của bạn.",
+                  )}
+                </p>
+                <Button
+                  size="sm"
+                  variant="soft"
+                  onClick={() => scrollTo("student-profile-form")}
+                >
+                  {tx("Complete profile", "Hoàn thiện hồ sơ")}{" "}
+                  <ArrowRight size={15} weight="bold" aria-hidden="true" />
+                </Button>
+              </Card>
+            )}
           </div>
         </>
       ) : (
         <Card padding="lg" className="cm-load-error">
-          <span className="cm-load-error__icon"><CircleAlert size={21} aria-hidden="true" /></span>
-          <h2>We couldn’t load your profile</h2>
-          <p role="alert">{error || "Please try again. Your saved information has not been changed."}</p>
-          <Button className="mt-5" variant="secondary" onClick={() => setAttempt((current) => current + 1)}>
-            <RotateCcw size={16} aria-hidden="true" /> Try again
+          <span className="cm-load-error__icon">
+            <WarningCircle size={22} weight="duotone" aria-hidden="true" />
+          </span>
+          <h2>
+            {tx(
+              "We couldn’t load your profile",
+              "Không thể tải hồ sơ của bạn",
+            )}
+          </h2>
+          <p role="alert">
+            {error ||
+              tx(
+                "Please try again. Your saved information has not been changed.",
+                "Vui lòng thử lại. Dữ liệu đã lưu của bạn vẫn an toàn.",
+              )}
+          </p>
+          <Button
+            className="mt-5"
+            variant="secondary"
+            icon={
+              <ArrowCounterClockwise
+                size={16}
+                weight="bold"
+                aria-hidden="true"
+              />
+            }
+            onClick={() => setAttempt((current) => current + 1)}
+          >
+            {tx("Try again", "Thử lại")}
           </Button>
         </Card>
       )}

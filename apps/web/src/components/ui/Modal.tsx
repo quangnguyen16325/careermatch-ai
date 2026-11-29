@@ -29,7 +29,7 @@ export function Modal({
       {...props}
       ref={ref}
       tabIndex={-1}
-      className={`fixed m-auto border-0 text-inherit ${className}`}
+      className={`cm-modal-dialog fixed m-auto border-0 text-inherit ${className}`}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.key !== "Tab") return;

@@ -12,7 +12,7 @@ function WorkspaceLayout({
   header,
 }: WorkspaceLayoutProps) {
   return (
-    <div className="cm-employer-bg min-h-screen text-slate-900">
+    <div className="cm-employer-bg min-h-screen text-[var(--cm-ink)]">
       {header ? <header className="cm-glass-header">{header}</header> : null}
       <main
         className={`cm-animate-in mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 ${className}`}

@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { LogOut, LoaderCircle } from "lucide-react";
+import { CircleNotch, SignOut } from "@phosphor-icons/react";
+import { useI18n } from "../../shared/i18n";
 import { endWorkspaceSession } from "./sessionLifecycle";
 import type { SignInWorkspace } from "./signInFlow";
 
 type WorkspaceSignOutButtonProps = { workspace: SignInWorkspace };
 
 function WorkspaceSignOutButton({ workspace }: WorkspaceSignOutButtonProps) {
+  const { t } = useI18n();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   async function signOut() {
@@ -19,13 +21,22 @@ function WorkspaceSignOutButton({ workspace }: WorkspaceSignOutButtonProps) {
 
   return (
     <button
-      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60"
+      className="cm-btn cm-btn-secondary min-h-9.5 rounded-full px-3.5 py-1.5 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
       disabled={isSigningOut}
       onClick={() => void signOut()}
       type="button"
     >
-      {isSigningOut ? <LoaderCircle aria-hidden="true" className="animate-spin" size={16} /> : <LogOut aria-hidden="true" size={16} />}
-      {isSigningOut ? "Signing out..." : "Sign out"}
+      {isSigningOut ? (
+        <CircleNotch
+          aria-hidden="true"
+          className="animate-spin"
+          size={16}
+          weight="bold"
+        />
+      ) : (
+        <SignOut aria-hidden="true" size={16} weight="duotone" />
+      )}
+      <span>{isSigningOut ? t("common.signingOut") : t("common.signOut")}</span>
     </button>
   );
 }

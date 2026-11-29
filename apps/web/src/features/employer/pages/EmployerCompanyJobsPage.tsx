@@ -7,6 +7,7 @@ import { JobManagementSection } from "../components/JobManagementSection";
 import { useCompanyProfile } from "../useCompanyProfile";
 import { JobEditorForm } from "../components/JobEditorForm";
 import { Button } from "../../../components/ui/Button";
+import { useI18n } from "../../../shared/i18n";
 import { createJobDraft, getEmployerJob, mapEmployerJob, updateJobDraft } from "../job-editor/jobApi";
 import type { UpdateJobInput } from "../job-editor/types";
 import {
@@ -24,6 +25,7 @@ import type {
 } from "../job-management/types";
 
 function EmployerCompanyJobsPage() {
+  const { tx } = useI18n();
   const { company, sectionProps } = useCompanyProfile();
   const [editing, setEditing] = useState<JobPosting | "new" | null>(null);
   const [editorError, setEditorError] = useState("");
@@ -217,11 +219,11 @@ function EmployerCompanyJobsPage() {
                 <Briefcase size={20} weight="duotone" />
               </span>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-700">
-                  Recruitment pipeline
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--cm-sky)]">
+                  {tx("Recruitment pipeline", "Quy trình tuyển dụng")}
                 </p>
-                <h2 className="text-xl font-extrabold tracking-tight text-slate-950">
-                  Job postings
+                <h2 className="text-xl font-extrabold tracking-tight text-[var(--cm-ink)]">
+                  {tx("Job postings", "Tin tuyển dụng")}
                 </h2>
               </div>
             </div>
@@ -230,7 +232,7 @@ function EmployerCompanyJobsPage() {
               icon={<PlusCircle size={18} weight="duotone" aria-hidden="true" />}
               onClick={() => { ++editorVersion.current; setEditing("new"); setEditorError(""); }}
             >
-              Create job
+              {tx("Create job", "Đăng tin tuyển dụng")}
             </Button>
           </div>
           <div className="mb-5 space-y-4">

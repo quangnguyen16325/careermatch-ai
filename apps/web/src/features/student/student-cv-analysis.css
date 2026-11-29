@@ -317,3 +317,107 @@
   .cm-analysis-page button, .cm-analysis-dropzone, .cm-analysis-document-card { transition: none; }
   .cm-analysis-spin, .cm-analysis-activity__bar, .cm-analysis-library-skeleton > span, .cm-analysis-skeleton__line, .cm-analysis-skeleton__stage { animation-duration: 3s; }
 }
+
+/* ==========================================================================
+   Dark Mode Semantic Adaptation for CV Analysis Dashboard
+   ========================================================================== */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cm-analysis-dashboard,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cm-analysis-page {
+  --analysis-ink: var(--cm-ink);
+  --analysis-body: var(--cm-ink-secondary);
+  --analysis-muted: var(--cm-muted);
+  --analysis-line: var(--cm-line);
+
+  .cm-analysis-fact-card,
+  .cm-extracted-group,
+  .cm-extracted-skill,
+  .cm-analysis-metadata__item,
+  .cm-analysis-results__advisory,
+  .cm-analysis-empty {
+    background: var(--cm-surface-2);
+    border-color: var(--cm-line);
+  }
+
+  .cm-extracted-group__header {
+    background: var(--cm-surface);
+    border-color: var(--cm-line);
+  }
+
+  .cm-analysis-dashboard__heading h2,
+  .cm-analysis-status-copy h3,
+  .cm-analysis-subheading h3,
+  .cm-analysis-fact-card h4,
+  .cm-extracted-panel__heading h3,
+  .cm-extracted-group__intro h4,
+  .cm-extracted-skill__identity h5,
+  .cm-analysis-metadata__item dd,
+  .cm-analysis-step__copy strong {
+    color: var(--cm-ink);
+  }
+
+  .cm-analysis-status-copy p,
+  .cm-analysis-results__advisory p,
+  .cm-analysis-fact-card ul,
+  .cm-extracted-panel__heading p:last-child,
+  .cm-extracted-skill__evidence,
+  .cm-analysis-dashboard__footer > p,
+  .cm-analysis-step__copy > span {
+    color: var(--cm-muted);
+  }
+
+  .cm-analysis-career-goal {
+    background: var(--cm-ai-soft);
+    border-color: var(--cm-ai-border);
+  }
+
+  .cm-analysis-career-goal > div > p:last-child {
+    color: var(--cm-ink-secondary);
+  }
+
+  .cm-analysis-metadata,
+  .cm-analysis-dashboard__footer {
+    border-color: var(--cm-line);
+  }
+
+  .cm-analysis-status-badge--complete {
+    background: var(--cm-accent-soft);
+    border-color: var(--cm-accent-border);
+    color: var(--cm-accent-ink);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cm-analysis-dashboard,
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cm-analysis-page {
+    --analysis-ink: var(--cm-ink);
+    --analysis-body: var(--cm-ink-secondary);
+    --analysis-muted: var(--cm-muted);
+    --analysis-line: var(--cm-line);
+
+    .cm-analysis-fact-card,
+    .cm-extracted-group,
+    .cm-extracted-skill,
+    .cm-analysis-metadata__item,
+    .cm-analysis-results__advisory,
+    .cm-analysis-empty {
+      background: var(--cm-surface-2);
+      border-color: var(--cm-line);
+    }
+
+    .cm-extracted-group__header {
+      background: var(--cm-surface);
+      border-color: var(--cm-line);
+    }
+
+    .cm-analysis-dashboard__heading h2,
+    .cm-analysis-status-copy h3,
+    .cm-analysis-subheading h3,
+    .cm-analysis-fact-card h4,
+    .cm-extracted-panel__heading h3,
+    .cm-extracted-group__intro h4,
+    .cm-extracted-skill__identity h5,
+    .cm-analysis-metadata__item dd {
+      color: var(--cm-ink);
+    }
+  }
+}

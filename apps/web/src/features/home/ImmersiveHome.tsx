@@ -1,4 +1,6 @@
 import { BrandLogo } from "../../components/brand/BrandLogo";
+import { PreferencesControls } from "../../components/ui/PreferencesControls";
+import { useI18n } from "../../shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -30,6 +32,7 @@ import "./home.css";
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function ImmersiveHome() {
+  const { t, tx } = useI18n();
   const root = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [phase, setPhase] = useState<ProductPhase>(0);
@@ -97,50 +100,51 @@ export function ImmersiveHome() {
             <ul id="product-primary-menu" className="product-nav-list">
               <li>
                 <a href="#workflow" onClick={closeMenu}>
-                  How it works
+                  {t("home.nav.howItWorks")}
                 </a>
               </li>
               <li>
                 <a href="#capabilities" onClick={closeMenu}>
-                  Capabilities
+                  {t("home.nav.capabilities")}
                 </a>
               </li>
               <li>
                 <a href="#principle" onClick={closeMenu}>
-                  Responsible AI
+                  {t("home.nav.responsibleAi")}
                 </a>
               </li>
               <li>
                 <a href="#platform" onClick={closeMenu}>
-                  Platform
+                  {t("home.nav.platform")}
                 </a>
               </li>
               <li>
                 <a href="#faq" onClick={closeMenu}>
-                  FAQ
+                  {t("home.nav.faq")}
                 </a>
               </li>
               <li className="product-nav-mobile-only">
                 <a href="/jobs" onClick={closeMenu}>
-                  Explore jobs
+                  {t("common.exploreJobs")}
                   <ArrowUpRight aria-hidden="true" size={14} />
                 </a>
               </li>
               <li className="product-nav-mobile-only">
                 <a href="/register" onClick={closeMenu}>
-                  Get started
+                  {tx("Get started", "Bắt đầu ngay")}
                   <ArrowRight aria-hidden="true" size={14} />
                 </a>
               </li>
             </ul>
           </nav>
           <div className="product-header-actions">
+            <PreferencesControls compact />
             <a className="product-signin" href="/sign-in">
-              Sign in
+              {t("auth.signIn")}
               <ArrowUpRight aria-hidden="true" size={15} />
             </a>
             <a className="product-header-cta" href="/register">
-              Get started
+              {tx("Get started", "Bắt đầu")}
             </a>
           </div>
         </div>

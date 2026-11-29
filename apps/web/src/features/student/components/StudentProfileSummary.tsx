@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
+import { useI18n } from "../../../shared/i18n";
 import type { StudentProfile } from "../api";
 
 type StudentProfileSummaryProps = {
@@ -24,8 +25,11 @@ function StudentProfileSummary({
   onEditProfile,
   onEditSkills,
 }: StudentProfileSummaryProps) {
+  const { tx } = useI18n();
   const confirmedSkills = profile?.skills ?? [];
-  const displayName = profile?.fullName?.trim() || "Your professional profile";
+  const displayName =
+    profile?.fullName?.trim() ||
+    tx("Your professional profile", "Hồ sơ nghề nghiệp của bạn");
   const initials =
     profile?.fullName
       ?.trim()
@@ -35,28 +39,37 @@ function StudentProfileSummary({
       .join("")
       .toUpperCase() || "CM";
 
+  const levelNames = [
+    "",
+    tx("Beginner", "Mới bắt đầu"),
+    tx("Basic", "Cơ bản"),
+    tx("Intermediate", "Khá"),
+    tx("Advanced", "Thành thạo"),
+    tx("Expert", "Chuyên gia"),
+  ];
+
   const sections = profile
     ? [
         {
-          label: "Education",
+          label: tx("Education", "Học vấn"),
           value: profile.education.length,
           icon: GraduationCap,
           tone: "sky",
         },
         {
-          label: "Experience",
+          label: tx("Experience", "Kinh nghiệm"),
           value: profile.experience.length,
           icon: Briefcase,
           tone: "emerald",
         },
         {
-          label: "Projects",
+          label: tx("Projects", "Dự án"),
           value: profile.projects.length,
           icon: RocketLaunch,
           tone: "violet",
         },
         {
-          label: "Skills",
+          label: tx("Skills", "Kỹ năng"),
           value: confirmedSkills.length,
           icon: Lightning,
           tone: "amber",
@@ -66,7 +79,6 @@ function StudentProfileSummary({
 
   return (
     <Card as="article" padding="none" className="cm-profile-hero overflow-hidden">
-      {/* Vibrant Gradient Studio Banner */}
       <div className="cm-profile-hero__banner" aria-hidden="true" />
 
       <div className="cm-profile-hero__inner">
@@ -76,14 +88,21 @@ function StudentProfileSummary({
               {initials}
             </div>
             <div className="min-w-0">
-              <p className="cm-eyebrow">Career profile</p>
+              <p className="cm-eyebrow">
+                {tx("Career profile", "Hồ sơ nghề nghiệp")}
+              </p>
               <h2 className="cm-profile-name">{displayName}</h2>
               {profile?.headline && (
                 <p className="cm-profile-headline">{profile.headline}</p>
               )}
               {profile?.location && (
                 <p className="cm-profile-location">
-                  <MapPin size={15} weight="duotone" className="text-emerald-600" aria-hidden="true" />
+                  <MapPin
+                    size={15}
+                    weight="duotone"
+                    className="text-[var(--cm-accent)]"
+                    aria-hidden="true"
+                  />
                   <span>{profile.location}</span>
                 </p>
               )}
@@ -96,16 +115,24 @@ function StudentProfileSummary({
             onClick={onEditProfile}
             icon={<PencilSimple size={15} weight="duotone" aria-hidden="true" />}
           >
-            Edit profile
+            {tx("Edit profile", "Sửa hồ sơ")}
           </Button>
         </div>
 
         {profile ? (
           <>
-            <div className="cm-profile-metrics" aria-label="Saved profile sections">
+            <div
+              className="cm-profile-metrics"
+              aria-label={tx("Saved profile sections", "Tổng quan hồ sơ")}
+            >
               {sections.map(({ label, value, icon: Icon, tone }) => (
-                <div className={`cm-profile-metric cm-profile-metric--${tone}`} key={label}>
-                  <span className={`cm-profile-metric__icon cm-icon-badge cm-icon-badge--${tone}`}>
+                <div
+                  className={`cm-profile-metric cm-profile-metric--${tone}`}
+                  key={label}
+                >
+                  <span
+                    className={`cm-profile-metric__icon cm-icon-badge cm-icon-badge--${tone}`}
+                  >
                     <Icon size={18} weight="duotone" aria-hidden="true" />
                   </span>
                   <div className="cm-profile-metric__text">
@@ -117,11 +144,19 @@ function StudentProfileSummary({
               {profile.graduationYear !== null && (
                 <div className="cm-profile-metric cm-profile-metric--teal">
                   <span className="cm-profile-metric__icon cm-icon-badge cm-icon-badge--teal">
-                    <CalendarBlank size={18} weight="duotone" aria-hidden="true" />
+                    <CalendarBlank
+                      size={18}
+                      weight="duotone"
+                      aria-hidden="true"
+                    />
                   </span>
                   <div className="cm-profile-metric__text">
-                    <span className="cm-profile-metric__value">{profile.graduationYear}</span>
-                    <span className="cm-profile-metric__label">Graduation</span>
+                    <span className="cm-profile-metric__value">
+                      {profile.graduationYear}
+                    </span>
+                    <span className="cm-profile-metric__label">
+                      {tx("Graduation", "Tốt nghiệp")}
+                    </span>
                   </div>
                 </div>
               )}
@@ -130,13 +165,16 @@ function StudentProfileSummary({
             <div className="cm-profile-summary-grid">
               <section className="cm-summary-block">
                 <div className="cm-summary-block__heading">
-                  <h3>About</h3>
+                  <h3>{tx("About", "Giới thiệu")}</h3>
                 </div>
                 {profile.biography ? (
                   <p className="cm-readable-copy">{profile.biography}</p>
                 ) : (
                   <p className="cm-empty-copy">
-                    Add a short introduction to help employers get to know you.
+                    {tx(
+                      "Add a short introduction to help employers get to know you.",
+                      "Thêm đoạn giới thiệu ngắn để nhà tuyển dụng hiểu rõ hơn về bạn.",
+                    )}
                   </p>
                 )}
               </section>
@@ -146,7 +184,9 @@ function StudentProfileSummary({
                     <Sparkle size={18} weight="duotone" aria-hidden="true" />
                   </span>
                   <div>
-                    <p className="cm-eyebrow cm-eyebrow--violet">Career direction</p>
+                    <p className="cm-eyebrow cm-eyebrow--violet">
+                      {tx("Career direction", "Định hướng nghề nghiệp")}
+                    </p>
                     <p className="cm-readable-copy">{profile.careerGoal}</p>
                   </div>
                 </section>
@@ -158,9 +198,13 @@ function StudentProfileSummary({
                 <section className="cm-detail-section cm-detail-section--sky">
                   <h3>
                     <span className="cm-icon-badge cm-icon-badge--sky size-7">
-                      <GraduationCap size={15} weight="duotone" aria-hidden="true" />
+                      <GraduationCap
+                        size={15}
+                        weight="duotone"
+                        aria-hidden="true"
+                      />
                     </span>
-                    Education
+                    {tx("Education", "Học vấn")}
                   </h3>
                   <ul className="cm-timeline-list">
                     {profile.education.map((item, index) => (
@@ -169,11 +213,18 @@ function StudentProfileSummary({
                         key={`${item.institution}-${item.startDate}-${index}`}
                       >
                         <p className="cm-detail-title">
-                          {item.qualification} <span>at</span> {item.institution}
+                          {item.qualification} <span>{tx("at", "tại")}</span>{" "}
+                          {item.institution}
                         </p>
-                        {(item.fieldOfStudy || item.startDate || item.endDate) && (
+                        {(item.fieldOfStudy ||
+                          item.startDate ||
+                          item.endDate) && (
                           <p className="cm-detail-meta">
-                            {[item.fieldOfStudy, item.startDate, item.endDate ?? "Present"]
+                            {[
+                              item.fieldOfStudy,
+                              item.startDate,
+                              item.endDate ?? tx("Present", "Hiện tại"),
+                            ]
                               .filter(Boolean)
                               .join(" · ")}
                           </p>
@@ -190,9 +241,13 @@ function StudentProfileSummary({
                 <section className="cm-detail-section cm-detail-section--emerald">
                   <h3>
                     <span className="cm-icon-badge cm-icon-badge--emerald size-7">
-                      <Briefcase size={15} weight="duotone" aria-hidden="true" />
+                      <Briefcase
+                        size={15}
+                        weight="duotone"
+                        aria-hidden="true"
+                      />
                     </span>
-                    Experience
+                    {tx("Experience", "Kinh nghiệm")}
                   </h3>
                   <ul className="cm-timeline-list">
                     {profile.experience.map((item, index) => (
@@ -201,10 +256,14 @@ function StudentProfileSummary({
                         key={`${item.employer}-${item.startDate}-${index}`}
                       >
                         <p className="cm-detail-title">
-                          {item.title} <span>at</span> {item.employer}
+                          {item.title} <span>{tx("at", "tại")}</span>{" "}
+                          {item.employer}
                         </p>
                         <p className="cm-detail-meta">
-                          {[item.startDate, item.endDate ?? "Present"]
+                          {[
+                            item.startDate,
+                            item.endDate ?? tx("Present", "Hiện tại"),
+                          ]
                             .filter(Boolean)
                             .join(" · ")}
                         </p>
@@ -220,13 +279,20 @@ function StudentProfileSummary({
                 <section className="cm-detail-section cm-detail-section--violet">
                   <h3>
                     <span className="cm-icon-badge cm-icon-badge--violet size-7">
-                      <RocketLaunch size={15} weight="duotone" aria-hidden="true" />
+                      <RocketLaunch
+                        size={15}
+                        weight="duotone"
+                        aria-hidden="true"
+                      />
                     </span>
-                    Projects
+                    {tx("Projects", "Dự án")}
                   </h3>
                   <ul className="cm-timeline-list">
                     {profile.projects.map((item, index) => (
-                      <li className="cm-timeline-item" key={`${item.name}-${index}`}>
+                      <li
+                        className="cm-timeline-item"
+                        key={`${item.name}-${index}`}
+                      >
                         <p className="cm-detail-title">{item.name}</p>
                         <p className="cm-detail-copy">{item.description}</p>
                         {item.url && (
@@ -236,8 +302,12 @@ function StudentProfileSummary({
                             target="_blank"
                             rel="noreferrer"
                           >
-                            View project
-                            <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
+                            {tx("View project", "Xem dự án")}
+                            <ArrowUpRight
+                              size={14}
+                              weight="bold"
+                              aria-hidden="true"
+                            />
                           </a>
                         )}
                       </li>
@@ -247,21 +317,26 @@ function StudentProfileSummary({
               )}
             </div>
 
-            <section className="cm-confirmed-skills" aria-label="Confirmed skills">
+            <section
+              className="cm-confirmed-skills"
+              aria-label={tx("Confirmed skills", "Kỹ năng đã xác nhận")}
+            >
               <div className="cm-confirmed-skills__heading">
                 <div>
-                  <p className="cm-eyebrow">Your expertise</p>
+                  <p className="cm-eyebrow">
+                    {tx("Your expertise", "Năng lực chuyên môn")}
+                  </p>
                   <h3 id="confirmed-skills-heading">
-                    Confirmed skills <span>{confirmedSkills.length}</span>
+                    {tx("Confirmed skills", "Kỹ năng đã xác nhận")}{" "}
+                    <span>{confirmedSkills.length}</span>
                   </h3>
                 </div>
                 <Button
                   size="sm"
-                  variant="ghost"
-                  className="cm-text-action"
+                  variant="soft"
                   onClick={onEditSkills}
                 >
-                  Manage skills
+                  {tx("Manage skills", "Quản lý kỹ năng")}
                   <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
                 </Button>
               </div>
@@ -273,17 +348,7 @@ function StudentProfileSummary({
                         {skill.name}
                         {skill.level !== null && (
                           <span className="cm-skill-chip__level">
-                            Lv {skill.level} ·{" "}
-                            {
-                              [
-                                "",
-                                "Beginner",
-                                "Basic",
-                                "Intermediate",
-                                "Advanced",
-                                "Expert",
-                              ][skill.level]
-                            }
+                            Lv {skill.level} · {levelNames[skill.level]}
                           </span>
                         )}
                       </span>
@@ -292,15 +357,22 @@ function StudentProfileSummary({
                 </ul>
               ) : (
                 <div className="cm-empty-skills">
-                  <p>No skills added yet. Build a clear picture of your strengths.</p>
-                  <Button size="sm" variant="secondary" onClick={onEditSkills}>
-                    Add your first skill
+                  <p>
+                    {tx(
+                      "No skills added yet. Build a clear picture of your strengths.",
+                      "Chưa có kỹ năng nào. Hãy thêm kỹ năng để thể hiện rõ thế mạnh của bạn.",
+                    )}
+                  </p>
+                  <Button size="sm" variant="soft" onClick={onEditSkills}>
+                    {tx("Add your first skill", "Thêm kỹ năng đầu tiên")}
                   </Button>
                 </div>
               )}
               <p className="cm-skill-note">
-                Only skills you have confirmed are shown here. CV suggestions stay
-                separate until you add them.
+                {tx(
+                  "Only skills you have confirmed are shown here. CV suggestions stay separate until you add them.",
+                  "Chỉ các kỹ năng bạn xác nhận mới hiển thị tại đây. Gợi ý từ CV sẽ tách riêng cho tới khi bạn chọn thêm.",
+                )}
               </p>
             </section>
           </>
@@ -310,14 +382,21 @@ function StudentProfileSummary({
               <Sparkle size={22} weight="duotone" aria-hidden="true" />
             </span>
             <div>
-              <h3>Start shaping your career story</h3>
+              <h3>
+                {tx(
+                  "Start shaping your career story",
+                  "Bắt đầu xây dựng hồ sơ sự nghiệp",
+                )}
+              </h3>
               <p>
-                Your profile is ready to build. Add a few details to help
-                employers understand what you bring.
+                {tx(
+                  "Your profile is ready to build. Add a few details to help employers understand what you bring.",
+                  "Hồ sơ của bạn đã sẵn sàng. Hãy điền thông tin cơ bản để nhà tuyển dụng hiểu rõ năng lực của bạn.",
+                )}
               </p>
             </div>
             <Button onClick={onEditProfile}>
-              Complete your profile
+              {tx("Complete your profile", "Hoàn thiện hồ sơ")}
               <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
             </Button>
           </div>

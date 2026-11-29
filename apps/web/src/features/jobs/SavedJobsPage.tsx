@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, BookmarkSimple, MapPin } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { useI18n } from "../../shared/i18n";
 import { SavedJobButton } from "./SavedJobButton";
 import {
   getSavedJobs,
@@ -13,6 +14,7 @@ import { companyProfileUrl } from "../companies/publicCompanyApi";
 import { StudentJobApplicationAction } from "../student/applications/StudentJobApplicationAction";
 
 export function SavedJobsPage() {
+  const { tx } = useI18n();
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<SavedJobsResult | null>(null);
   const [loadedPage, setLoadedPage] = useState(0);
@@ -86,21 +88,24 @@ export function SavedJobsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800">
+        <p className="cm-badge cm-badge--warning text-[11px] uppercase tracking-[0.12em]">
           <BookmarkSimple size={13} weight="duotone" aria-hidden="true" />
-          Saved shortlist
+          {tx("Saved shortlist", "Danh sách đã lưu")}
         </p>
-        <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-950">
-          Saved jobs
+        <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-[var(--cm-ink)]">
+          {tx("Saved jobs", "Việc làm đã lưu")}
         </h1>
-        <p className="mt-2.5 leading-7 text-slate-600">
-          Keep track of published opportunities you may want to apply for.
+        <p className="mt-2.5 leading-7 text-[var(--cm-muted)]">
+          {tx(
+            "Keep track of published opportunities you may want to apply for.",
+            "Theo dõi các cơ hội việc làm bạn quan tâm để ứng tuyển bất cứ lúc nào.",
+          )}
         </p>
       </div>
 
       {busy && (
-        <p role="status" className="text-sm font-medium text-[#5c6672]">
-          Loading saved jobs…
+        <p role="status" className="text-sm font-medium text-[var(--cm-muted)]">
+          {tx("Loading saved jobs…", "Đang tải việc làm đã lưu…")}
         </p>
       )}
       {error && (

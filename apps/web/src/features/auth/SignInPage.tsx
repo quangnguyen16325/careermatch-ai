@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
+import { useI18n } from "../../shared/i18n";
 import { AuthSpatialShell } from "./AuthSpatialShell";
 import { AuthApiError, mapAuthApiError } from "./authApi";
 import type { LoginRequest } from "./authTypes";
@@ -9,6 +10,7 @@ import { validateLoginRequest } from "./authValidation";
 import { completeSignIn, requestedSignInWorkspace } from "./signInFlow";
 
 function SignInPage() {
+  const { tx } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -88,17 +90,26 @@ function SignInPage() {
   return (
     <AuthSpatialShell
       variant="sign-in"
-      footnote="Protected workspace access is also enforced by the backend APIs."
+      footnote={tx(
+        "Protected workspace access is also enforced by the backend APIs.",
+        "Quyền truy cập không gian làm việc được bảo vệ và xác thực từ máy chủ.",
+      )}
     >
       <div className="mb-7">
-        <p className="text-sm font-semibold text-[#007c5a]">
-          Student, Employer and Admin workspaces
+        <p className="text-sm font-semibold text-[var(--cm-accent)]">
+          {tx(
+            "Student, Employer and Admin workspaces",
+            "Không gian Sinh viên, Nhà tuyển dụng & Quản trị",
+          )}
         </p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#17212c] sm:text-3xl">
-          Sign in to your account
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--cm-ink)] sm:text-3xl">
+          {tx("Sign in to your account", "Đăng nhập tài khoản")}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-[#5c6672]">
-          Your account role is verified securely before opening a workspace.
+        <p className="mt-2 text-sm leading-6 text-[var(--cm-muted)]">
+          {tx(
+            "Your account role is verified securely before opening a workspace.",
+            "Vai trò tài khoản được xác minh an toàn trước khi mở không gian làm việc.",
+          )}
         </p>
       </div>
 
