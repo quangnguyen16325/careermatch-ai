@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 // These identities and files are synthetic. Run only on the disposable seeded
 // stack required by playwright.config.ts, never on a shared deployment.
-test("homepage actions reach role-aware sign-in and public jobs", async ({
+test("homepage actions reach role-aware sign-in and public jobs", { tag: "@smoke" }, async ({
   page,
 }) => {
   await page.goto("/");
@@ -156,7 +156,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
     .fill("https://example.com/career-explorer");
   await page.getByLabel("Graduation year").fill("2026");
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status")).toContainText("Profile saved.");
+  await expect(page.getByRole("status").filter({ hasText: "Profile saved." })).toContainText("Profile saved.");
   await page.reload();
   await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
     "Backend developer internship",
@@ -172,7 +172,7 @@ test("Student registers, verifies email, saves profile, analyzes a private CV an
   await page.getByLabel("Position", { exact: true }).fill("Junior Engineer");
   await page.getByRole("button", { name: "Remove project 1" }).click();
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status")).toContainText("Profile saved.");
+  await expect(page.getByRole("status").filter({ hasText: "Profile saved." })).toContainText("Profile saved.");
   await page.reload();
   await expect(page.getByLabel("Position", { exact: true })).toHaveValue(
     "Junior Engineer",

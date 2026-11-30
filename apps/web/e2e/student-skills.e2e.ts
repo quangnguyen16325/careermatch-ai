@@ -73,7 +73,7 @@ test("Student edits catalog skills, saves confirmed levels and reloads them", as
   );
   await page.getByRole("button", { name: "Save skills", exact: true }).click();
   expect((await saveResponse).ok()).toBe(true);
-  await expect(page.getByRole("status")).toContainText("Skills saved.");
+  await expect(page.locator("#student-skill-editor").getByRole("status")).toContainText("Skills saved.");
 
   await page.reload();
   await expect(page.getByLabel("Proficiency for React")).toHaveValue("3");
@@ -130,7 +130,7 @@ test("skill version conflict keeps the draft and waits for explicit review", asy
   );
   await page.getByRole("button", { name: "Save skills", exact: true }).click();
   expect((await retry).ok()).toBe(true);
-  await expect(page.getByRole("status")).toContainText("Skills saved.");
+  await expect(page.locator("#student-skill-editor").getByRole("status")).toContainText("Skills saved.");
 
   await page.getByRole("button", { name: "Remove Python", exact: true }).click();
   const cleanup = page.waitForResponse((response) =>

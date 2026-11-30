@@ -8,7 +8,7 @@ async function signIn(page: Page) {
   await expect(page.getByLabel("Full name", { exact: true })).toHaveValue("Bao Le");
 }
 
-test("Student applies to a real published job and confirms withdrawal after reload", async ({ page }) => {
+test("Student applies to a real published job and confirms withdrawal after reload", { tag: "@smoke" }, async ({ page }) => {
   await signIn(page);
   const selected = await page.evaluate(async () => {
     const session = await (await fetch("/api/v1/auth/refresh", { method: "POST", credentials: "include" })).json();
