@@ -1,0 +1,134 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Services to rebuild and deploy"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - web
+          - api
+          - ai
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to EC2 Staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STAGING_HOST: ${{ secrets.STAGING_HOST }}
+      STAGING_USER: ${{ secrets.STAGING_USER }}
+      STAGING_APP_DIR: ${{ secrets.STAGING_APP_DIR }}
+      STAGING_URL: ${{ secrets.STAGING_URL }}
+      DEPLOY_TARGET: ${{ inputs.target || 'all' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Validate deploy secrets
+        run: |
+          for var in STAGING_HOST STAGING_USER STAGING_APP_DIR STAGING_URL; do
+            if [ -z "${!var}" ]; then
+              echo "Missing required repository secret: $var" >&2
+              exit 1
+            fi
+          done
+
+      - name: Configure SSH client
+        env:
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+        run: |
+          if [ -z "$STAGING_SSH_KEY" ]; then
+            echo "Missing required repository secret: STAGING_SSH_KEY" >&2
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$STAGING_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$STAGING_HOST" >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Sync repository to EC2 staging
+        run: |
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='node_modules/' \
+            --exclude='apps/*/node_modules/' \
+            --exclude='apps/*/dist/' \
+            --exclude='services/ai/.venv/' \
+            --exclude='services/ai/__pycache__/' \
+            --exclude='services/ai/.pytest_cache/' \
+            --exclude='backups/' \
+            --exclude='uploads/' \
+            --exclude='.playwright-mcp/' \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            ./ "${STAGING_USER}@${STAGING_HOST}:${STAGING_APP_DIR}/"
+
+      - name: Build, migrate, and restart Docker Compose stack
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "${STAGING_USER}@${STAGING_HOST}" \
+            "DEPLOY_TARGET='${DEPLOY_TARGET}' STAGING_APP_DIR='${STAGING_APP_DIR}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$STAGING_APP_DIR"
+
+          if [ ! -f .env.staging ]; then
+            echo "Missing .env.staging on EC2 host" >&2
+            exit 1
+          fi
+
+          export DOCKER_BUILDKIT=1
+          export COMPOSE_PROJECT_NAME=careermatch-staging
+          COMPOSE_CMD=(docker compose -p careermatch-staging --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml)
+
+          case "$DEPLOY_TARGET" in
+            web|ai)
+              "${COMPOSE_CMD[@]}" up -d --build --no-deps --wait --wait-timeout 180 "$DEPLOY_TARGET"
+              ;;
+            api)
+              "${COMPOSE_CMD[@]}" build api
+              "${COMPOSE_CMD[@]}" run --rm migrate
+              "${COMPOSE_CMD[@]}" up -d --no-build --no-deps --wait --wait-timeout 180 api
+              ;;
+            all)
+              "${COMPOSE_CMD[@]}" build api web ai
+              "${COMPOSE_CMD[@]}" run --rm migrate
+              "${COMPOSE_CMD[@]}" up -d --no-build --wait --wait-timeout 180
+              ;;
+            *)
+              echo "Unsupported DEPLOY_TARGET: $DEPLOY_TARGET" >&2
+              exit 1
+              ;;
+          esac
+
+          "${COMPOSE_CMD[@]}" ps
+          docker image prune -f >/dev/null 2>&1 || true
+          REMOTE
+
+      - name: Verify live staging endpoints
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "${STAGING_URL}/" >/dev/null
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "${STAGING_URL}/api/v1/health"
+          echo ""
+          echo "Staging deploy verified at ${STAGING_URL}"
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
