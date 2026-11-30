@@ -1,3 +1,4 @@
+import { StudentProfileImage } from "./StudentProfileMedia";
 import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import {
   ArrowUpRight,
@@ -81,13 +82,13 @@ function StudentProfileSummary({
 
   return (
     <Card as="article" padding="none" className="cm-profile-hero overflow-hidden">
-      <div className="cm-profile-hero__banner" aria-hidden="true" />
+      <div className="cm-profile-hero__banner"><StudentProfileImage url={profile?.coverUrl} alt={tx("Profile cover", "Ảnh bìa")} /></div>
 
       <div className="cm-profile-hero__inner">
         <div className="cm-profile-hero__top">
           <div className="cm-profile-identity">
-            <div className="cm-profile-avatar" aria-hidden="true">
-              {initials}
+            <div className="cm-profile-avatar">
+              <StudentProfileImage url={profile?.avatarUrl} alt={tx("Profile photo", "Ảnh đại diện")}>{initials}</StudentProfileImage>
             </div>
             <div className="min-w-0">
               <p className="cm-eyebrow">

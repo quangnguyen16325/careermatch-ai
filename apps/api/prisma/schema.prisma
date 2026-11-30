@@ -145,6 +145,12 @@ model RefreshToken {
 }
 
 model StudentProfile {
+  avatarStorageKey String?
+  avatarMimeType String?
+  avatarSizeBytes Int?
+  coverStorageKey String?
+  coverMimeType String?
+  coverSizeBytes Int?
   id             String         @id @default(uuid()) @db.Uuid
   userId         String         @unique @db.Uuid
   user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)

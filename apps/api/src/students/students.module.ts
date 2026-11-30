@@ -5,10 +5,19 @@ import { StudentsController } from './students.controller.js';
 import { StudentsService } from './students.service.js';
 import { CvAnalysisClient } from '../cvs/cv-analysis-client.js';
 import { JobRecommendationsService } from './job-recommendations.service.js';
+import { StudentMediaController } from './student-media.controller.js';
+import { StudentMediaService } from './student-media-storage.service.js';
+import { StudentProfileMediaService } from './student-media.service.js';
 @Module({
   imports: [AuthModule, ConfigModule],
-  controllers: [StudentsController],
-  providers: [StudentsService, JobRecommendationsService, CvAnalysisClient],
+  controllers: [StudentsController, StudentMediaController],
+  providers: [
+    StudentMediaService,
+    StudentProfileMediaService,
+    StudentsService,
+    JobRecommendationsService,
+    CvAnalysisClient,
+  ],
   exports: [StudentsService],
 })
 export class StudentsModule {}

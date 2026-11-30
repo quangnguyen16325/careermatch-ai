@@ -31,6 +31,8 @@ type StudentSkill = {
 };
 
 type StudentProfile = {
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
   id: string;
   fullName: string;
   headline: string | null;

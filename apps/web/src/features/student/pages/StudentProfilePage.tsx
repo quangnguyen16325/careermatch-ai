@@ -1,3 +1,4 @@
+import { StudentProfileMedia } from "../components/StudentProfileMedia";
 import { useUiCopy } from "../../../shared/i18n/uiCopy";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -246,7 +247,7 @@ export function StudentProfilePage({
         <>
           <StudentProfileSummary
             profile={profile}
-            onEditProfile={() => scrollTo("student-profile-form")}
+            onEditProfile={() => scrollTo(profile ? "student-profile-media" : "student-profile-form")}
             onEditSkills={() => scrollTo("student-skill-editor")}
           />
 
@@ -332,6 +333,7 @@ export function StudentProfilePage({
             </button>
           </section>
 
+          {profile && <Card id="student-profile-media" padding="lg" className="cm-profile-form-card"><StudentProfileMedia profile={profile} onChange={onSkillProfileChange} disabled={busy} /></Card>}
           <div className="cm-profile-workspace">
             <Card
               id="student-profile-form"
