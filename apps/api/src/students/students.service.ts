@@ -14,6 +14,8 @@ import type {
 } from './dto/profile.dto.js';
 
 const select = {
+  avatarStorageKey: true,
+  coverStorageKey: true,
   id: true,
   fullName: true,
   headline: true,
@@ -79,8 +81,11 @@ export class StudentsService {
       select,
     });
     if (!profile) throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND' });
+    const { avatarStorageKey, coverStorageKey, ...details } = profile;
     return {
-      ...profile,
+      ...details,
+      avatarUrl: avatarStorageKey ? `/students/me/profile/media/avatar?v=${profile.version}` : null,
+      coverUrl: coverStorageKey ? `/students/me/profile/media/cover?v=${profile.version}` : null,
       skills: profile.skills.map(({ skill, ...entry }) => ({
         ...entry,
         name: skill.name,
