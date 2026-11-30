@@ -64,12 +64,25 @@ def test_mock_cv_review_and_job_fit_endpoints():
         assert fit_body["action_plan"]
 
 
-def test_groq_advisor_requires_consent_and_minimizes_contacts(monkeypatch):
+@pytest.mark.parametrize(
+    "model", ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile"]
+)
+def test_groq_advisor_requires_consent_and_minimizes_contacts(monkeypatch, model):
     monkeypatch.setattr(settings, "llm_provider", "groq")
     captured = []
 
     def handler(request):
         captured.append(request.content.decode())
+        body = json.loads(request.content)
+        if model.startswith("openai/gpt-oss-"):
+            output = body["response_format"]
+            assert output["type"] == "json_schema"
+            assert output["json_schema"]["strict"] is True
+            schema = output["json_schema"]["schema"]
+            assert set(schema["required"]) == set(schema["properties"])
+            assert schema["additionalProperties"] is False
+        else:
+            assert body["response_format"] == {"type": "json_object"}
         payload = {
             "choices": [
                 {
@@ -89,7 +102,7 @@ def test_groq_advisor_requires_consent_and_minimizes_contacts(monkeypatch):
         }
         return httpx.Response(200, json=payload)
 
-    advisor = CareerAdvisor(groq_config(), httpx.MockTransport(handler))
+    advisor = CareerAdvisor(groq_config(llm_model=model), httpx.MockTransport(handler))
     app.dependency_overrides[get_career_advisor] = lambda: advisor
     try:
         with TestClient(app) as client:
