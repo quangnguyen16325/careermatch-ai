@@ -14,7 +14,7 @@ async function submitSignIn(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-test("sign-in checks backend role, signs out and protects the workspace", async ({ page }) => {
+test("sign-in checks backend role, signs out and protects the workspace", { tag: "@smoke" }, async ({ page }) => {
   await page.goto("/sign-in?workspace=admin");
   await submitSignIn(page, accounts.employer);
   await expect(page.getByRole("alert")).toContainText(
