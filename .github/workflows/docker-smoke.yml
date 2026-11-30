@@ -2,12 +2,25 @@ name: Docker smoke
 
 on:
   pull_request:
+    paths-ignore:
+      - '**/*.md'
   push:
     branches: [develop, main]
+    paths-ignore:
+      - '**/*.md'
+  # 02:17 Asia/Ho_Chi_Minh; default branch is develop.
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run all browser, realtime, domain and NFR regressions'
+        type: boolean
+        default: true
 
 concurrency:
-  group: docker-smoke-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: docker-smoke-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 permissions:
   contents: read
@@ -17,6 +30,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      # Keep the short gate on PRs/develop. Full coverage stays on main,
+      # nightly runs and explicit manual requests.
+      FULL_REGRESSION: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
       COMPOSE_PROJECT_NAME: careermatch-ci
       LLM_PROVIDER: mock
       CV_ANALYSIS_WORKER_ENABLED: "false"
@@ -59,7 +75,7 @@ jobs:
             --target api \
             --tag "${COMPOSE_PROJECT_NAME}-api" \
             --cache-from type=gha,scope=api \
-            --cache-to type=gha,mode=max,scope=api \
+            --cache-to type=gha,mode=max,scope=api,ignore-error=true,timeout=2m \
             . &
           pid_api=$!
           docker buildx build --load \
@@ -67,17 +83,21 @@ jobs:
             --build-arg VITE_API_URL=/api/v1 \
             --tag "${COMPOSE_PROJECT_NAME}-web" \
             --cache-from type=gha,scope=web \
-            --cache-to type=gha,mode=max,scope=web \
+            --cache-to type=gha,mode=max,scope=web,ignore-error=true,timeout=2m \
             . &
           pid_web=$!
           docker buildx build --load \
             --file services/ai/Dockerfile \
             --tag "${COMPOSE_PROJECT_NAME}-ai" \
             --cache-from type=gha,scope=ai \
-            --cache-to type=gha,mode=max,scope=ai \
+            --cache-to type=gha,mode=max,scope=ai,ignore-error=true,timeout=2m \
             . &
           pid_ai=$!
-          wait "$pid_api" && wait "$pid_web" && wait "$pid_ai"
+          result=0
+          for pid in "$pid_api" "$pid_web" "$pid_ai"; do
+            wait "$pid" || result=1
+          done
+          exit "$result"
       - run: docker compose up -d --no-build --wait --wait-timeout 180
       - run: python3 scripts/smoke-stack.py
       - name: Verify registration against disposable PostgreSQL
@@ -97,13 +117,17 @@ jobs:
       - name: Seed disposable browser fixtures
         run: docker compose exec -T -e NODE_ENV=development -e APP_ENV=development api pnpm exec tsx prisma/seed.ts
       - name: Verify integrated production frontend in Chromium
+        if: env.FULL_REGRESSION == 'true'
         id: chromium-e2e
         run: |
           CV_ANALYSIS_WORKER_ENABLED=true docker compose up -d --no-build --no-deps --wait api
           docker compose restart web
           E2E_DISPOSABLE=1 E2E_ANALYSIS_WORKER_ENABLED=1 pnpm --filter web test:e2e
+      - name: Verify critical production browser journeys
+        if: env.FULL_REGRESSION != 'true'
+        run: E2E_DISPOSABLE=1 pnpm --filter web test:e2e --grep @smoke
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.FULL_REGRESSION == 'true'
         with:
           name: student-browser-proof
           path: |
@@ -111,7 +135,7 @@ jobs:
             apps/web/test-results/student-cv-analysis.png
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.FULL_REGRESSION == 'true'
         with:
           name: product-homepage-proof
           path: apps/web/test-results/product-home-*.png
@@ -131,6 +155,7 @@ jobs:
       - name: Verify notification inbox and transaction ownership
         run: docker compose exec -T -e NOTIFICATIONS_TEST_DISPOSABLE=1 api node test/notifications.database.mjs
       - name: Verify committed realtime delivery across API replicas
+        if: env.FULL_REGRESSION == 'true'
         run: docker compose exec -T -e NOTIFICATIONS_TEST_DISPOSABLE=1 api node test/notifications.realtime.mjs
       - name: Verify Student career profile ownership and concurrent updates
         run: docker compose exec -T -e STUDENT_PROFILE_TEST_DISPOSABLE=1 api node test/student-profile.database.mjs
@@ -161,10 +186,12 @@ jobs:
           docker compose run --rm migrate pnpm exec prisma migrate status
           docker compose exec -T redis redis-cli ping
       - name: Verify repeat startup
+        if: env.FULL_REGRESSION == 'true'
         run: |
           docker compose up -d --no-build --wait --wait-timeout 180
           python3 scripts/smoke-stack.py
       - name: Verify local demo domains in the real browser
+        if: env.FULL_REGRESSION == 'true'
         run: |
           docker compose -f docker-compose.yml -f docker-compose.demo.yml config --quiet
           bash -n scripts/demo/*.sh
@@ -172,16 +199,18 @@ jobs:
           python3 scripts/demo/smoke.py
           DEMO_TEST_DISPOSABLE=1 pnpm --filter web exec node e2e/local-domain.smoke.mjs
       - name: Verify local non-functional acceptance with redacted measurements
+        if: env.FULL_REGRESSION == 'true'
         run: |
           python3 scripts/demo/test_measure_nfr.py
           python3 scripts/demo/measure-nfr.py --connect-loopback --with-demo-student --output artifacts/local-nfr-results.json
       - uses: actions/upload-artifact@v4
+        if: env.FULL_REGRESSION == 'true'
         with:
           name: local-nfr-evidence
           path: artifacts/local-nfr-results.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.FULL_REGRESSION == 'true'
         with:
           name: local-domain-demo-proof
           path: apps/web/test-results/local-domain-employer.png
