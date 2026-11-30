@@ -1,10 +1,10 @@
 import { useUiCopy } from "../../shared/i18n/uiCopy";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { useI18n } from "../../shared/i18n";
 import { AuthSpatialShell } from "./AuthSpatialShell";
-import { AuthApiError, mapAuthApiError } from "./authApi";
+import { AuthApiError, mapAuthApiError, logout } from "./authApi";
 import type { LoginRequest } from "./authTypes";
 import type { AuthValidationErrors } from "./authValidation";
 import { validateLoginRequest } from "./authValidation";
@@ -35,6 +35,28 @@ function SignInPage() {
     new URLSearchParams(window.location.search).get("signout") ===
     "unconfirmed";
 
+  const [signoutState, setSignoutState] = useState<"checking" | "confirmed" | "unconfirmed">(
+    logoutWasUnconfirmed ? "checking" : "confirmed",
+  );
+
+  useEffect(() => {
+    if (!logoutWasUnconfirmed) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let active = true;
+    void logout((url, init) => fetch(url, { ...init, signal: controller.signal }))
+      .then(() => {
+        if (!active) return;
+        setSignoutState("confirmed");
+        const url = new URL(window.location.href);
+        url.searchParams.delete("signout");
+        window.history.replaceState(null, "", url.pathname + url.search);
+      })
+      .catch(() => { if (active) setSignoutState("unconfirmed"); })
+      .finally(() => clearTimeout(timeout));
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [logoutWasUnconfirmed]);
+
   function updateEmail(value: string) {
     setEmail(value);
     setFieldErrors((current) => ({ ...current, email: undefined }));
@@ -53,7 +75,7 @@ function SignInPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLock.current) return;
+    if (signoutState === "checking" || submitLock.current) return;
 
     const input: LoginRequest = { email, password };
     const errors = validateLoginRequest(input);
@@ -143,12 +165,18 @@ function SignInPage() {
         </p>
       </div>
 
-      {logoutWasUnconfirmed ? (
+      {signoutState !== "confirmed" ? (
         <div
           className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950"
           role="status"
         >
-          {ui("The server could not confirm sign out because the connection failed. The local access token was cleared; check your connection before continuing.")}
+          {signoutState === "checking" ? tx(
+            "Confirming sign out with the server…",
+            "Đang xác nhận đăng xuất với máy chủ…",
+          ) : tx(
+            "Sign out could not be confirmed. Check your connection and reload this page to retry.",
+            "Chưa xác nhận được việc đăng xuất. Hãy kiểm tra kết nối và tải lại trang để thử lại.",
+          )}
         </div>
       ) : null}
 
@@ -301,7 +329,7 @@ function SignInPage() {
           </a>
         ) : null}
 
-        <Button className="w-full" disabled={isSubmitting} size="lg" type="submit">
+        <Button className="w-full" disabled={isSubmitting || signoutState === "checking"} size="lg" type="submit">
           {isSubmitting ? (
             <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
           ) : null}
