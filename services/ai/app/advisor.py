@@ -238,6 +238,21 @@ class CareerAdvisor:
                 "response_format": {"type": "json_object"},
                 "max_completion_tokens": min(self.config.llm_max_output_tokens, 3072),
             }
+            if self.config.llm_model in {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}:
+                schema = dict(json_schema)
+                schema["required"] = list(schema["properties"])
+                body["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "career_advice",
+                        "strict": True,
+                        "schema": schema,
+                    },
+                }
+                body["messages"][0]["content"] = (
+                    system_prompt + " Keep the summary under 600 characters and each list item "
+                    "under 180 characters. Be specific and concise."
+                )
             if is_groq_reasoning_model(self.config.llm_model):
                 body["reasoning_effort"] = "low"
         else:
