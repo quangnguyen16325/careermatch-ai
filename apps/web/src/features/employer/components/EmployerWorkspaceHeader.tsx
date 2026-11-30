@@ -14,10 +14,6 @@ import {
   getEmployerActiveNavigationItem,
 } from "./employerNavigation";
 
-type EmployerWorkspaceHeaderProps = {
-  companyName?: string;
-};
-
 const navConfig: Record<
   string,
   {
@@ -50,18 +46,15 @@ const navConfig: Record<
   },
 };
 
-function EmployerWorkspaceHeader({
-  companyName,
-}: EmployerWorkspaceHeaderProps) {
+function EmployerWorkspaceHeader() {
   const ui = useUiCopy();
   const { t } = useI18n();
-  const displayCompany = companyName || t("employer.yourCompany");
   const activeItem = getEmployerActiveNavigationItem(window.location.pathname);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-3">
           <a
             aria-label={ui("CareerMatch AI home")}
             className="flex min-h-11 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600"
@@ -75,18 +68,10 @@ function EmployerWorkspaceHeader({
           </span>
         </div>
 
-        <div className="flex min-w-0 items-center gap-2 rounded-full border border-[var(--cm-line)] bg-[var(--cm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--cm-ink-secondary)] lg:hidden">
-          <Buildings
-            className="shrink-0 text-[var(--cm-accent)]"
-            size={15}
-            weight="duotone"
-            aria-hidden="true"
-          />
-          <span className="max-w-32 truncate sm:max-w-none">{displayCompany}</span>
-        </div>
+
       </div>
 
-      <nav aria-label={ui("Employer workspace")} className="flex flex-wrap gap-2">
+      <nav aria-label={ui("Employer workspace")} className="col-span-2 row-start-2 flex min-w-0 flex-wrap gap-2 border-t border-[var(--cm-line)] pt-3">
         {employerNavigation.map((item) => {
           const isActive = activeItem?.id === item.id;
           const cfg = navConfig[item.id] ?? navConfig.interviews;
@@ -115,16 +100,7 @@ function EmployerWorkspaceHeader({
         })}
       </nav>
 
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2.5">
-        <div className="hidden min-w-0 items-center gap-2 rounded-full border border-[var(--cm-line)] bg-[var(--cm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--cm-ink-secondary)] shadow-2xs xl:flex">
-          <Buildings
-            aria-hidden="true"
-            size={15}
-            weight="duotone"
-            className="shrink-0 text-[var(--cm-accent)]"
-          />
-          <span className="max-w-36 truncate">{displayCompany}</span>
-        </div>
+      <div className="col-start-2 row-start-1 flex shrink-0 items-center justify-end gap-2 sm:gap-3">
         <PreferencesControls compact />
         <WorkspaceSignOutButton workspace="EMPLOYER" />
       </div>

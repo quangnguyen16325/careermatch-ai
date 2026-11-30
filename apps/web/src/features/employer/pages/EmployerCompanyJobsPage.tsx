@@ -28,7 +28,7 @@ import type {
 function EmployerCompanyJobsPage() {
   const ui = useUiCopy();
   const { tx } = useI18n();
-  const { company, sectionProps } = useCompanyProfile();
+  const { sectionProps } = useCompanyProfile();
   const [editing, setEditing] = useState<JobPosting | "new" | null>(null);
   const [editorError, setEditorError] = useState("");
   const [editorLoading, setEditorLoading] = useState(false);
@@ -207,9 +207,7 @@ function EmployerCompanyJobsPage() {
     <WorkspaceLayout
       className="space-y-10 sm:space-y-12"
       header={
-        <EmployerWorkspaceHeader
-          companyName={company?.name || tx("Your company", "Công ty của bạn")}
-        />
+        <EmployerWorkspaceHeader />
       }
     >
       <div className="grid gap-10 sm:gap-12">
