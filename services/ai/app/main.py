@@ -9,6 +9,8 @@ from .advisor import (
     CareerAdvisor,
     CvReviewRequest,
     CvReviewResponse,
+    JobComparisonRequest,
+    JobComparisonResponse,
     JobFitAdviceRequest,
     JobFitAdviceResponse,
 )
@@ -226,3 +228,19 @@ async def advisor_job_fit(
     correlation_id = trace_response(response, correlation_header, request.correlation_id)
     response.headers["Cache-Control"] = "no-store"
     return await advisor.advise_job_fit(request, correlation_id)
+
+
+@app.post(
+    "/v1/advisor/compare-jobs",
+    response_model=JobComparisonResponse,
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
+)
+async def advisor_compare_jobs(
+    request: JobComparisonRequest,
+    response: Response,
+    advisor: Annotated[CareerAdvisor, Depends(get_career_advisor)],
+    correlation_header: CorrelationHeader = None,
+) -> JobComparisonResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await advisor.compare_jobs(request, correlation_id)
