@@ -112,6 +112,59 @@ export interface JobFitAdviceResult {
   advisoryOnly: true;
 }
 
+export interface ComparableJobPayload {
+  jobId: string;
+  title: string;
+  companyName: string;
+  location: string | null;
+  workMode: string | null;
+  employmentType: string | null;
+  salary: string | null;
+  experienceLevel: string | null;
+  description: string;
+  requirements: string | null;
+  benefits: string | null;
+  requiredSkills: string[];
+  preferredSkills: string[];
+  matchedSkills: string[];
+  missingSkills: string[];
+  matchScore: number | null;
+}
+
+export interface JobComparisonRequest {
+  studentSkills: string[];
+  studentHeadline: string | null;
+  studentCareerGoal: string | null;
+  studentExperienceSummary: string | null;
+  jobs: ComparableJobPayload[];
+  locale?: 'vi' | 'en';
+  consentToExternalProcessing: boolean;
+  correlationId?: string;
+}
+
+export interface JobComparisonRankItem {
+  jobId: string;
+  rank: number;
+  reason: string;
+}
+
+export interface JobComparisonItemAnalysis {
+  jobId: string;
+  pros: string[];
+  cons: string[];
+  careerGoalAlignment: string;
+}
+
+export interface JobComparisonResult {
+  summary: string;
+  recommendedOrder: JobComparisonRankItem[];
+  jobAnalyses: JobComparisonItemAnalysis[];
+  decisionTip: string;
+  provider: string;
+  model: string;
+  advisoryOnly: true;
+}
+
 @Injectable()
 export class CvAnalysisClient {
   private readonly base: string;
@@ -471,6 +524,132 @@ export class CvAnalysisClient {
       strengths: data.strengths as string[],
       gaps: data.gaps as string[],
       actionPlan: data.action_plan as string[],
+      provider: data.provider as string,
+      model: data.model as string,
+      advisoryOnly: true,
+    };
+  }
+
+  async compareJobs(request: JobComparisonRequest): Promise<JobComparisonResult> {
+    const data = await this.call(
+      '/v1/advisor/compare-jobs',
+      JSON.stringify({
+        student_skills: request.studentSkills,
+        student_headline: request.studentHeadline,
+        student_career_goal: request.studentCareerGoal,
+        student_experience_summary: request.studentExperienceSummary,
+        jobs: request.jobs.map((job) => ({
+          job_id: job.jobId,
+          title: job.title,
+          company_name: job.companyName,
+          location: job.location,
+          work_mode: job.workMode,
+          employment_type: job.employmentType,
+          salary: job.salary,
+          experience_level: job.experienceLevel,
+          description: job.description,
+          requirements: job.requirements,
+          benefits: job.benefits,
+          required_skills: job.requiredSkills,
+          preferred_skills: job.preferredSkills,
+          matched_skills: job.matchedSkills,
+          missing_skills: job.missingSkills,
+          match_score: job.matchScore,
+        })),
+        locale: request.locale ?? 'en',
+        consent_to_external_processing: request.consentToExternalProcessing,
+        ...(request.correlationId ? { correlation_id: request.correlationId } : {}),
+      }),
+      'application/json',
+      64 * 1024,
+      35000,
+    );
+
+    const expectedIds = new Set(request.jobs.map((job) => job.jobId));
+    const rawOrder = data.recommended_order;
+    const rawAnalyses = data.job_analyses;
+
+    if (
+      typeof data.summary !== 'string' ||
+      !data.summary.trim() ||
+      typeof data.decision_tip !== 'string' ||
+      !data.decision_tip.trim() ||
+      typeof data.provider !== 'string' ||
+      typeof data.model !== 'string' ||
+      data.advisory_only !== true ||
+      !Array.isArray(rawOrder) ||
+      rawOrder.length !== request.jobs.length ||
+      !Array.isArray(rawAnalyses) ||
+      rawAnalyses.length !== request.jobs.length
+    ) {
+      bad();
+    }
+
+    const recommendedOrder: JobComparisonRankItem[] = (rawOrder as unknown[]).map(
+      (entry) => {
+        const item = object(entry);
+        if (
+          typeof item.job_id !== 'string' ||
+          !expectedIds.has(item.job_id) ||
+          typeof item.rank !== 'number' ||
+          !Number.isInteger(item.rank) ||
+          item.rank < 1 ||
+          item.rank > request.jobs.length ||
+          typeof item.reason !== 'string' ||
+          !item.reason.trim()
+        ) {
+          bad();
+        }
+        return {
+          jobId: item.job_id as string,
+          rank: item.rank as number,
+          reason: item.reason as string,
+        };
+      },
+    );
+
+    const jobAnalyses: JobComparisonItemAnalysis[] = (
+      rawAnalyses as unknown[]
+    ).map((entry) => {
+      const item = object(entry);
+      if (
+        typeof item.job_id !== 'string' ||
+        !expectedIds.has(item.job_id) ||
+        !this.isTextList(item.pros, 3) ||
+        (item.pros as string[]).length === 0 ||
+        !this.isTextList(item.cons, 3) ||
+        (item.cons as string[]).length === 0 ||
+        typeof item.career_goal_alignment !== 'string' ||
+        !item.career_goal_alignment.trim()
+      ) {
+        bad();
+      }
+      return {
+        jobId: item.job_id as string,
+        pros: item.pros as string[],
+        cons: item.cons as string[],
+        careerGoalAlignment: item.career_goal_alignment as string,
+      };
+    });
+
+    const uniqueOrderIds = new Set(recommendedOrder.map((item) => item.jobId));
+    const uniqueRanks = new Set(recommendedOrder.map((item) => item.rank));
+    const uniqueAnalysisIds = new Set(jobAnalyses.map((item) => item.jobId));
+    if (
+      uniqueOrderIds.size !== request.jobs.length ||
+      uniqueRanks.size !== request.jobs.length ||
+      uniqueAnalysisIds.size !== request.jobs.length
+    ) {
+      bad();
+    }
+
+    recommendedOrder.sort((a, b) => a.rank - b.rank);
+
+    return {
+      summary: data.summary as string,
+      recommendedOrder,
+      jobAnalyses,
+      decisionTip: data.decision_tip as string,
       provider: data.provider as string,
       model: data.model as string,
       advisoryOnly: true,

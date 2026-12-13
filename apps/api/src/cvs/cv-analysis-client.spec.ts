@@ -179,3 +179,137 @@ describe('match request cancellation', () => {
     expect(pending).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('job comparison advisor client', () => {
+  const client = new CvAnalysisClient(
+    new ConfigService({ AI_SERVICE_URL: 'http://ai:8001' }),
+  );
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const sampleRequest = {
+    studentSkills: ['TypeScript'],
+    studentHeadline: 'CS Student',
+    studentCareerGoal: 'Backend Engineer',
+    studentExperienceSummary: 'Built APIs',
+    jobs: [
+      {
+        jobId: 'job-1',
+        title: 'Backend Intern',
+        companyName: 'Acme',
+        location: 'Da Nang',
+        workMode: 'Hybrid',
+        employmentType: 'Internship',
+        salary: '10M VND',
+        experienceLevel: 'Intern',
+        description: 'Build NestJS services',
+        requirements: 'TypeScript',
+        benefits: 'Mentorship',
+        requiredSkills: ['TypeScript'],
+        preferredSkills: [],
+        matchedSkills: ['TypeScript'],
+        missingSkills: [],
+        matchScore: 90,
+      },
+      {
+        jobId: 'job-2',
+        title: 'Frontend Intern',
+        companyName: 'Pixel',
+        location: 'HCMC',
+        workMode: 'Remote',
+        employmentType: 'Internship',
+        salary: null,
+        experienceLevel: 'Intern',
+        description: 'Build React UI',
+        requirements: 'React',
+        benefits: null,
+        requiredSkills: ['React'],
+        preferredSkills: [],
+        matchedSkills: [],
+        missingSkills: ['React'],
+        matchScore: 55,
+      },
+    ],
+    locale: 'vi' as const,
+    consentToExternalProcessing: true,
+  };
+
+  it('parses valid comparison response and sorts recommendedOrder by rank', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({
+          summary: 'Backend Intern fits best.',
+          recommended_order: [
+            { job_id: 'job-2', rank: 2, reason: 'Secondary choice.' },
+            { job_id: 'job-1', rank: 1, reason: 'Best fit.' },
+          ],
+          job_analyses: [
+            {
+              job_id: 'job-1',
+              pros: ['Clear salary'],
+              cons: ['Hybrid commute'],
+              career_goal_alignment: 'Strong backend alignment.',
+            },
+            {
+              job_id: 'job-2',
+              pros: ['Remote'],
+              cons: ['Missing React'],
+              career_goal_alignment: 'Less aligned with backend goal.',
+            },
+          ],
+          decision_tip: 'Apply to job-1 first.',
+          provider: 'mock',
+          model: 'mock-advisor-v1',
+          advisory_only: true,
+        }),
+      ),
+    );
+
+    const result = await client.compareJobs(sampleRequest);
+
+    expect(result.recommendedOrder.map((item) => item.jobId)).toEqual([
+      'job-1',
+      'job-2',
+    ]);
+    expect(result.advisoryOnly).toBe(true);
+    expect(result.decisionTip).toBe('Apply to job-1 first.');
+  });
+
+  it('rejects response containing unknown job_id', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({
+          summary: 'Summary',
+          recommended_order: [
+            { job_id: 'job-1', rank: 1, reason: 'First' },
+            { job_id: 'unknown-job', rank: 2, reason: 'Second' },
+          ],
+          job_analyses: [
+            {
+              job_id: 'job-1',
+              pros: ['Good'],
+              cons: ['Gap'],
+              career_goal_alignment: 'OK',
+            },
+            {
+              job_id: 'job-2',
+              pros: ['Good'],
+              cons: ['Gap'],
+              career_goal_alignment: 'OK',
+            },
+          ],
+          decision_tip: 'Tip',
+          provider: 'mock',
+          model: 'mock-advisor-v1',
+          advisory_only: true,
+        }),
+      ),
+    );
+
+    await expect(client.compareJobs(sampleRequest)).rejects.toMatchObject({
+      code: 'AI_INVALID_RESPONSE',
+    });
+  });
+});
