@@ -76,6 +76,28 @@ function normalized(value: string): string {
   return value.trim().toLocaleLowerCase('en-US');
 }
 
+export function buildCareerCategoryCreateData(
+  name: string,
+): Prisma.CareerCategoryCreateInput {
+  return {
+    id: stableSeedUuid(`category:${name}`),
+    name,
+    description: `${name} roles and career opportunities.`,
+  } satisfies Prisma.CareerCategoryCreateInput;
+}
+
+export function selectCareerCategoriesToCreate(
+  existingNames: readonly string[],
+  targetTotal: number,
+): string[] {
+  const existing = new Set(existingNames);
+  const remaining = Math.max(targetTotal - existing.size, 0);
+  return DEMO_CATEGORIES.filter((name) => !existing.has(name)).slice(
+    0,
+    remaining,
+  );
+}
+
 export type SeedIdentitySummary = {
   students: number;
   employers: number;
@@ -100,12 +122,15 @@ export async function seedExpandedCatalogAndUsers(
   if (profile.name === 'minimal') return { students: 0, employers: 0, admins: 0, companies: 0, categories: 0, skills: 0 };
 
   let categories = 0;
-  for (const name of DEMO_CATEGORIES.slice(0, profile.categories)) {
-    const exists = await tx.careerCategory.findUnique({ where: { name }, select: { id: true } });
-    if (!exists) {
-      await tx.careerCategory.create({ data: { id: stableSeedUuid(`category:${name}`), name, description: `${name} roles and career opportunities.`, createdAt: new Date('2025-12-01T00:00:00.000Z') } });
-      categories += 1;
-    }
+  const existingCategories = await tx.careerCategory.findMany({
+    select: { name: true },
+  });
+  for (const name of selectCareerCategoriesToCreate(
+    existingCategories.map((category) => category.name),
+    profile.categories,
+  )) {
+    await tx.careerCategory.create({ data: buildCareerCategoryCreateData(name) });
+    categories += 1;
   }
 
   let skills = 0;

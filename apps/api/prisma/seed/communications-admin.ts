@@ -11,6 +11,33 @@ const REPORT_REASONS = [
   'The job details may need clarification before candidates rely on them.',
 ] as const;
 const REPORT_STATUSES = ['OPEN', 'REVIEWING', 'RESOLVED', 'DISMISSED'] as const;
+export const DEMO_NOTIFICATION_EVENT_PREFIX = 'seed:';
+
+type SeedNotification = Prisma.NotificationCreateManyInput & {
+  eventKey: string;
+  userId: string;
+};
+
+export function notificationIdentityKey(userId: string, eventKey: string): string {
+  return JSON.stringify([userId, eventKey]);
+}
+
+export function selectPendingSeedNotifications<T extends { userId: string; eventKey: string }>(
+  candidates: readonly T[],
+  existing: readonly { userId: string; eventKey: string | null }[],
+): T[] {
+  const known = new Set(
+    existing
+      .filter((notification): notification is { userId: string; eventKey: string } => notification.eventKey !== null)
+      .map((notification) => notificationIdentityKey(notification.userId, notification.eventKey)),
+  );
+  return candidates.filter((notification) => {
+    const identity = notificationIdentityKey(notification.userId, notification.eventKey);
+    if (known.has(identity)) return false;
+    known.add(identity);
+    return true;
+  });
+}
 
 function chunks<T>(values: readonly T[], size: number): T[][] {
   const result: T[][] = [];
@@ -77,7 +104,7 @@ export async function seedExpandedAdminScenarios(
     select: { id: true, title: true, status: true },
     orderBy: { title: 'asc' },
   });
-  const notifications: Prisma.NotificationCreateManyInput[] = [];
+  const notifications: SeedNotification[] = [];
   let notificationOrdinal = 0;
   const addNotification = (userId: string, eventKey: string, type: NotificationType, title: string, body: string, data: Prisma.InputJsonValue, date: Date) => {
     const readAt = notificationOrdinal % 3 === 0 ? new Date(date.getTime() + 86400000) : null;
@@ -227,7 +254,25 @@ export async function seedExpandedAdminScenarios(
   }
 
   let notificationsCreated = 0;
-  for (const chunk of chunks(notifications, 500)) notificationsCreated += (await tx.notification.createMany({ data: chunk, skipDuplicates: true })).count;
+  if (notifications.length > 0) {
+    const recipientIds = [...new Set(notifications.map((notification) => notification.userId))];
+    const existingNotifications = await tx.notification.findMany({
+      where: {
+        userId: { in: recipientIds },
+        eventKey: { startsWith: `${DEMO_NOTIFICATION_EVENT_PREFIX}${profile.name}:` },
+      },
+      select: { userId: true, eventKey: true },
+    });
+    const pendingNotifications = selectPendingSeedNotifications(
+      notifications,
+      existingNotifications,
+    );
+    for (const chunk of chunks(pendingNotifications, 500)) {
+      notificationsCreated += (
+        await tx.notification.createMany({ data: chunk, skipDuplicates: true })
+      ).count;
+    }
+  }
   let reportsCreated = 0;
   for (const chunk of chunks(reportRows, 250)) reportsCreated += (await tx.report.createMany({ data: chunk, skipDuplicates: true })).count;
   let auditLogsCreated = 0;

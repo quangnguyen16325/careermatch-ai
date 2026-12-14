@@ -36,6 +36,7 @@ const ROLE_SKILLS: Record<string, string[]> = {
   marketing: ['Digital Marketing', 'Data Analysis', 'Communication', 'SEO', 'Content Design'],
 };
 const GOALS = ['Frontend Developer', 'Backend Developer', 'AI Engineer', 'Data Analyst', 'UI/UX Designer', 'Mobile Developer', 'QA Engineer', 'DevOps Engineer'];
+const TARGET_JOB_STATUSES = ['PUBLISHED', 'DRAFT', 'PENDING_APPROVAL', 'CLOSED', 'REJECTED'] as const;
 
 function roleKey(value: string): string {
   const text = value.toLocaleLowerCase('en-US');
@@ -107,6 +108,30 @@ export function targetJobCounts(profile: SeedProfile): Record<'PUBLISHED' | 'DRA
   return { PUBLISHED: published, DRAFT: draft, PENDING_APPROVAL: pending, CLOSED: closed, REJECTED: profile.jobs - published - draft - pending - closed };
 }
 
+export type DemoJobStatus = (typeof TARGET_JOB_STATUSES)[number];
+
+export function remainingJobStatusTargets(
+  profile: SeedProfile,
+  existingCounts: Partial<Record<DemoJobStatus, number>>,
+): Record<DemoJobStatus, number> {
+  const targets = targetJobCounts(profile);
+  return {
+    PUBLISHED: Math.max(targets.PUBLISHED - (existingCounts.PUBLISHED ?? 0), 0),
+    DRAFT: Math.max(targets.DRAFT - (existingCounts.DRAFT ?? 0), 0),
+    PENDING_APPROVAL: Math.max(targets.PENDING_APPROVAL - (existingCounts.PENDING_APPROVAL ?? 0), 0),
+    CLOSED: Math.max(targets.CLOSED - (existingCounts.CLOSED ?? 0), 0),
+    REJECTED: Math.max(targets.REJECTED - (existingCounts.REJECTED ?? 0), 0),
+  };
+}
+
+export function buildRemainingJobStatusOrder(
+  remaining: Record<DemoJobStatus, number>,
+): DemoJobStatus[] {
+  return TARGET_JOB_STATUSES.flatMap((status) =>
+    Array.from({ length: remaining[status] }, () => status),
+  );
+}
+
 /** Adds deterministic role-aligned relationships and only fills absent demo targets. */
 export async function seedExpandedCareerData(
   tx: Prisma.TransactionClient,
@@ -138,21 +163,45 @@ export async function seedExpandedCareerData(
   const categoryMap = new Map(categories.map((item) => [item.name, item.id]));
   const skillMap = new Map(skills.map((item) => [item.name.toLocaleLowerCase('en-US'), item.id]));
   const skillByRole = (role: string) => (ROLE_SKILLS[role] ?? ROLE_SKILLS.fullstack!).map((name) => skillMap.get(name.toLocaleLowerCase('en-US'))).filter((id): id is string => Boolean(id));
-  const counts = targetJobCounts(profile);
-  const jobStatusOrder = Object.entries(counts).flatMap(([status, count]) => Array.from({ length: count }, () => status as keyof typeof counts));
+  const currentStatusGroups = await tx.job.groupBy({
+    by: ['status'],
+    _count: { _all: true },
+  });
+  const currentStatusCounts: Partial<Record<DemoJobStatus, number>> = {};
+  for (const group of currentStatusGroups) {
+    switch (group.status) {
+      case 'PUBLISHED':
+      case 'DRAFT':
+      case 'PENDING_APPROVAL':
+      case 'CLOSED':
+      case 'REJECTED':
+        currentStatusCounts[group.status] = group._count._all;
+        break;
+    }
+  }
+  const jobStatusOrder = buildRemainingJobStatusOrder(
+    remainingJobStatusTargets(profile, currentStatusCounts),
+  );
   let jobsCreated = 0;
   let jobSkillsCreated = 0;
-  const jobs = await tx.job.findMany({ select: { id: true, title: true, status: true, category: { select: { name: true } }, skills: { select: { skillId: true } } }, orderBy: { createdAt: 'asc' } });
+  const existingDemoJobs = await tx.job.findMany({
+    where: { title: { startsWith: '[DEMO ' } },
+    select: { title: true, companyId: true },
+  });
+  const existingDemoJobKeys = new Set(
+    existingDemoJobs.map((job) => `${job.companyId}:${job.title}`),
+  );
+  let index = 1;
 
-  for (let index = 1; index <= profile.jobs; index += 1) {
-    const status = jobStatusOrder[index - 1];
-    if (!status) continue;
-    const company = companies[(index - 1) % companies.length]!;
-    const title = `[DEMO ${String(index).padStart(3, '0')}] ${JOB_TITLES[(index - 1) % JOB_TITLES.length]}`;
-    const existing = await tx.job.findFirst({ where: { title, companyId: company.id }, select: { id: true } });
-    if (existing) {
-      continue;
+  for (const status of jobStatusOrder) {
+    let company = companies[(index - 1) % companies.length]!;
+    let title = `[DEMO ${String(index).padStart(3, '0')}] ${JOB_TITLES[(index - 1) % JOB_TITLES.length]}`;
+    while (existingDemoJobKeys.has(`${company.id}:${title}`)) {
+      index += 1;
+      company = companies[(index - 1) % companies.length]!;
+      title = `[DEMO ${String(index).padStart(3, '0')}] ${JOB_TITLES[(index - 1) % JOB_TITLES.length]}`;
     }
+    const nextTitle = title;
     const role = roleKey(JOB_TITLES[(index - 1) % JOB_TITLES.length]!);
     const location = LOCATIONS[(index - 1) % LOCATIONS.length]!;
     const categoryName = categories[(index - 1) % categories.length]!.name;
@@ -164,7 +213,7 @@ export async function seedExpandedCareerData(
         id: stableSeedUuid(`job:${company.id}:${index}`),
         companyId: company.id,
         categoryId,
-        title,
+        title: nextTitle,
         description: demoJobDescription(JOB_TITLES[(index - 1) % JOB_TITLES.length]!, company.name, location),
         requirements: `Role fundamentals, thoughtful communication, and a willingness to learn. Skills are aligned to ${role}.`,
         benefits: 'Mentorship, structured onboarding, and dedicated learning time.',
@@ -180,8 +229,10 @@ export async function seedExpandedCareerData(
       },
       select: { id: true },
     });
+    existingDemoJobKeys.add(`${company.id}:${nextTitle}`);
     jobsCreated += 1;
     jobSkillsCreated += requiredSkillIds.length;
+    index += 1;
   }
 
   const studentSkillRows: { studentId: string; skillId: string; level: number; source: string }[] = [];
