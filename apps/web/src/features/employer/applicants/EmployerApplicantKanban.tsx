@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { EMPLOYER_LANE_ORDER, loadEmployerKanbanLane } from "./employerKanbanData";
+import { getAvailableEmployerTransitions } from "../../kanban/applicationStatus";
 import type { ApplicantDataSource } from "./applicantDataSource";
 import type { Applicant, ApplicantListResult, ApplicantStatus } from "./types";
 import { KanbanBoard, KanbanCard, KanbanColumn } from "../../kanban/components/KanbanBoard";
@@ -93,9 +94,14 @@ export function EmployerApplicantKanban({
                 <p className="mt-1 break-all text-sm text-slate-600">{applicant.candidateEmail}</p>
                 <time className="mt-3 block text-xs text-slate-500" dateTime={applicant.submittedAt}>{new Date(applicant.submittedAt).toLocaleDateString()}</time>
                 <p className="mt-2 text-xs text-slate-500">{applicant.matchScore === null ? "Match score unavailable" : `Backend match score ${applicant.matchScore}%`}</p>
+                {getAvailableEmployerTransitions(status).length ? (
+                  <p className="mt-2 text-xs text-slate-600">
+                    Available next steps: {getAvailableEmployerTransitions(status).map(({ to }) => to.replaceAll("_", " ")).join(", ")}
+                  </p>
+                ) : <p className="mt-2 text-xs text-slate-600">This application is in a terminal status.</p>}
                 <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                  <a className="min-h-10 rounded-lg px-2 py-2 text-sm font-semibold text-emerald-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-emerald-700" href={getCandidateDetailHref(applicant.applicationId, window.location.search)}>View candidate details</a>
-                  <a className="min-h-10 rounded-lg px-2 py-2 text-sm font-semibold text-indigo-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-indigo-700" href={getInterviewWorkspaceHref(applicant.applicationId)}>Interview workspace</a>
+                  <a className="min-h-10 rounded-lg px-2 py-2 text-sm font-semibold text-emerald-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-emerald-700" href={getCandidateDetailHref(applicant.applicationId, window.location.search)}>{getAvailableEmployerTransitions(status).length ? "Review valid actions" : "View decision details"}</a>
+                  {status === "INTERVIEW" ? <a className="min-h-10 rounded-lg px-2 py-2 text-sm font-semibold text-indigo-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-indigo-700" href={getInterviewWorkspaceHref(applicant.applicationId)}>Interview workspace</a> : null}
                 </div>
               </KanbanCard>
             ))}

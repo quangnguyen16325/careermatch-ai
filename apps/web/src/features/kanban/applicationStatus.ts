@@ -150,6 +150,15 @@ export function getEmployerTransition(
   return employerTransitions[from]?.[to] ?? null;
 }
 
+export function getAvailableEmployerTransitions(
+  from: ApplicationLaneId,
+): EmployerTransition[] {
+  return EMPLOYER_LANE_ORDER.flatMap((to) => {
+    const candidate = getEmployerTransition(from, to);
+    return candidate ? [candidate] : [];
+  });
+}
+
 /** Student can only request withdrawal through its dedicated endpoint, never set a lane. */
 export function canStudentWithdrawFromLane(status: ApplicationLaneId): boolean {
   if (!isApplicationStatus(status)) {

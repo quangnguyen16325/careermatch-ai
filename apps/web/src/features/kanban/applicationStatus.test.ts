@@ -8,6 +8,7 @@ import {
   applicationLaneLabel,
   canStudentWithdrawFromLane,
   getEmployerTransition,
+  getAvailableEmployerTransitions,
   groupByApplicationLane,
   isApplicationStatus,
   isTerminalApplicationStatus,
@@ -73,6 +74,17 @@ describe("application lane mapping", () => {
 });
 
 describe("Employer transition mapping", () => {
+  it("exposes only backend-supported next actions and no actions for terminal outcomes", () => {
+    expect(getAvailableEmployerTransitions("SUBMITTED").map(({ to }) => to)).toEqual([
+      "REVIEWING", "SHORTLISTED", "REJECTED",
+    ]);
+    expect(getAvailableEmployerTransitions("SHORTLISTED").map(({ kind }) => kind)).toEqual([
+      "schedule-interview", "reject",
+    ]);
+    expect(getAvailableEmployerTransitions("ACCEPTED")).toEqual([]);
+    expect(getAvailableEmployerTransitions("WITHDRAWN")).toEqual([]);
+  });
+
   const allowed: readonly [
     Parameters<typeof getEmployerTransition>[0],
     Parameters<typeof getEmployerTransition>[1],
