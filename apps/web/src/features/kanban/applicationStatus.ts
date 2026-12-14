@@ -57,6 +57,11 @@ export const EMPLOYER_LANE_ORDER: readonly ApplicationLaneId[] = [
   "WITHDRAWN",
 ];
 
+export function nextKanbanLaneIndex(current: number, direction: -1 | 1, count: number): number {
+  if (count <= 0) return -1;
+  return Math.min(count - 1, Math.max(0, current + direction));
+}
+
 export function isApplicationStatus(value: unknown): value is ApplicationLaneId {
   return typeof value === "string" && statusSet.has(value);
 }

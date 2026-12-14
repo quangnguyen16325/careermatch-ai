@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { nextKanbanLaneIndex } from "../applicationStatus";
 
 export type KanbanBoardProps = {
   label: string;
@@ -21,6 +22,19 @@ export function KanbanBoard({
         className="-mx-2 overflow-x-auto overscroll-x-contain px-2 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:mx-0 sm:px-0"
         role="region"
         tabIndex={0}
+        onKeyDown={(event) => {
+          const targetIsRegion = event.target === event.currentTarget;
+          const targetIsLane = event.target instanceof HTMLElement && event.target.matches("[data-kanban-lane]");
+          if ((!targetIsRegion && !targetIsLane) || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+          const region = event.currentTarget;
+          const laneElements = region.querySelectorAll<HTMLElement>("[data-kanban-lane]");
+          if (!laneElements.length) return;
+          event.preventDefault();
+          const direction = event.key === "ArrowLeft" ? -1 : 1;
+          const current = targetIsLane ? Array.from(laneElements).indexOf(event.target as HTMLElement) : -1;
+          const next = nextKanbanLaneIndex(current, direction, laneElements.length);
+          laneElements[next]?.focus();
+        }}
       >
         <div className="grid min-w-max grid-flow-col auto-cols-[minmax(min(18rem,82vw),22rem)] items-start gap-3 sm:gap-4">
           {children}
@@ -65,6 +79,8 @@ export function KanbanColumn({
     <section
       aria-labelledby={headingId}
       aria-busy={loading || loadingMore}
+      data-kanban-lane
+      tabIndex={-1}
       className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4"
     >
       <header className="mb-3 flex min-w-0 items-center justify-between gap-2">

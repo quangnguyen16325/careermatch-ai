@@ -7,8 +7,16 @@ import {
   KanbanErrorState,
   KanbanViewToggle,
 } from "./KanbanBoard";
+import { nextKanbanLaneIndex } from "../applicationStatus";
 
 describe("shared Kanban primitives", () => {
+  it("keeps keyboard lane navigation within the available columns", () => {
+    expect(nextKanbanLaneIndex(0, -1, 3)).toBe(0);
+    expect(nextKanbanLaneIndex(1, 1, 3)).toBe(2);
+    expect(nextKanbanLaneIndex(-1, 1, 3)).toBe(0);
+    expect(nextKanbanLaneIndex(0, 1, 0)).toBe(-1);
+  });
+
   it("renders a named, keyboard-focusable board scroll region and lane semantics", () => {
     const html = renderToStaticMarkup(
       <KanbanBoard label="Applications" description="Applications grouped by status">
