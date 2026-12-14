@@ -37,7 +37,6 @@ import { ApiError } from "../../../shared/api";
 import {
   APPLICATION_LANES,
   groupByApplicationLane,
-  type ApplicationLaneId,
 } from "../../kanban/applicationStatus";
 import {
   KanbanBoard,
@@ -46,6 +45,7 @@ import {
   KanbanViewToggle,
   type KanbanViewMode,
 } from "../../kanban/components/KanbanBoard";
+import { KanbanSavedJobsSection } from "./KanbanSavedJobsSection";
 
 type ApplicationFilter = "all" | "pending" | "interviews" | "completed";
 
@@ -825,12 +825,13 @@ export function StudentApplicationsPage() {
               </div>
 
               {view === "kanban" ? (
+                <>
                 <KanbanBoard
                   label={ui("Application status board")}
                   description={ui("Your applications are grouped by their current server-reported status.")}
                 >
                   {APPLICATION_LANES.map((lane) => {
-                    const items = applicationsByLane[lane.id as ApplicationLaneId];
+                    const items = applicationsByLane[lane.id];
                     return (
                       <KanbanColumn
                         key={lane.id}
@@ -868,6 +869,8 @@ export function StudentApplicationsPage() {
                     );
                   })}
                 </KanbanBoard>
+                <KanbanSavedJobsSection />
+                </>
               ) : filteredApplications.length === 0 ? (
                 <Card padding="lg" className="text-center">
                   <p className="font-bold text-[#17212c]">
