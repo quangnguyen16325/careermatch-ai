@@ -1,4 +1,5 @@
 import { seedAlexCv } from './seed-alex-cv.js';
+import { assertSeedProfileAllowed, getSeedProfile } from './seed/config.js';
 import { config } from 'dotenv';
 import { PasswordService } from '../src/auth/password.service.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -15,6 +16,14 @@ import {
 
 config({ path: ['../../.env', '.env'] });
 
+const seedProfile = getSeedProfile(process.env.SEED_PROFILE);
+try {
+  assertSeedProfileAllowed(seedProfile, process.env);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'Invalid seed profile.');
+  process.exit(1);
+}
+
 // Safety Guard: Refuse to seed demo credentials or fixtures in production
 if (process.env.NODE_ENV === 'production' || process.env.APP_ENV === 'production') {
   console.error('❌ Refusing to seed demo fixtures or reset database in production environment.');
@@ -28,7 +37,7 @@ const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log('🌱 Starting CareerMatch AI database seeding...');
+  console.log(`🌱 Starting CareerMatch AI database seeding (profile: ${seedProfile.name})...`);
   const DEFAULT_PASSWORD_HASH = await new PasswordService().hash('Password123!');
 
   const isResetRequested =
