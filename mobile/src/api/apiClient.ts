@@ -70,6 +70,10 @@ export class MobileApiClient {
     return this.refreshToken;
   }
 
+  getAccessToken(): string | null {
+    return this.accessToken;
+  }
+
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const method = options.method ?? "GET";
     const requireAuth = options.auth !== false;
@@ -188,6 +192,10 @@ export class MobileApiClient {
 
   patch<T>(path: string, body?: unknown, options?: Omit<RequestOptions, "method" | "body">) {
     return this.request<T>(path, { ...options, method: "PATCH", body });
+  }
+
+  put<T>(path: string, body?: unknown, options?: Omit<RequestOptions, "method" | "body">) {
+    return this.request<T>(path, { ...options, method: "PUT", body });
   }
 
   delete<T>(path: string, options?: Omit<RequestOptions, "method" | "body">) {

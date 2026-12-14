@@ -22,8 +22,10 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="jobs/[id]" options={{ title: "Job Details" }} />
+        <Stack.Screen name="companies/[id]" options={{ title: "Company Profile" }} />
         <Stack.Screen name="compare" options={{ title: "AI Job Comparison" }} />
         <Stack.Screen name="cvs" options={{ title: "My CVs & AI Review" }} />
+        <Stack.Screen name="skills" options={{ title: "Skill Editor" }} />
       </Stack>
     </>
   );
