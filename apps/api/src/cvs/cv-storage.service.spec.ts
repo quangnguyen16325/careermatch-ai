@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
-import { CvStorageService } from './cv-storage.service.js';
+import { CvStorageError, CvStorageService } from './cv-storage.service.js';
 describe('private CV filesystem storage', () => {
   let root: string, storage: CvStorageService;
   beforeEach(async () => {
@@ -23,9 +23,22 @@ describe('private CV filesystem storage', () => {
     expect(await storage.read(key, bytes.length)).toEqual(bytes);
     await expect(storage.write(key, Buffer.from('other'))).rejects.toThrow();
     expect(await readFile(join(root, key))).toEqual(bytes);
-    await expect(storage.read(key, bytes.length + 1)).rejects.toThrow();
+    await expect(storage.read(key, bytes.length + 1)).rejects.toMatchObject({
+      code: 'CV_FILE_INTEGRITY_ERROR',
+    });
     await storage.remove(key);
     await storage.remove(key);
+  });
+  it('distinguishes missing files and verifies readable storage before queueing', async () => {
+    const key = randomUUID();
+    await expect(storage.verify(key, 1)).rejects.toEqual(
+      new CvStorageError('CV_FILE_NOT_FOUND'),
+    );
+
+    const bytes = Buffer.from('readable');
+    await storage.write(key, bytes);
+    await expect(storage.verify(key, bytes.length)).resolves.toBeUndefined();
+    await expect(storage.read(key, bytes.length)).resolves.toEqual(bytes);
   });
   it('rejects traversal keys and never follows a file symlink', async () => {
     await expect(

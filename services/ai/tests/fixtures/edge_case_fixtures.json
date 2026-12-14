@@ -47,7 +47,7 @@
       "student_skills": [],
       "required_skills": [],
       "preferred_skills": [],
-      "expected_score": 0.0
+      "expected_score": null
     },
     {
       "student_skills": ["Python"],

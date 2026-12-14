@@ -45,6 +45,7 @@ enum ApplicationStatus {
   INTERVIEW
   ACCEPTED
   REJECTED
+  DECLINED
   WITHDRAWN
 }
 
@@ -61,6 +62,44 @@ enum CvAnalysisStatus {
   PROCESSING
   COMPLETED
   FAILED
+}
+
+enum RejectionImprovementType {
+  CV
+  STAR
+  COVER_LETTER
+}
+
+enum RejectionImprovementTaskStatus {
+  NOT_STARTED
+  GENERATING
+  PREVIEW_READY
+  APPROVED
+  COMPLETED
+  FAILED
+}
+
+enum RejectionImprovementVersionStatus {
+  PREVIEW_READY
+  APPROVED
+  COMPLETED
+}
+
+enum JobMatchStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  SOURCE_UNAVAILABLE
+  INSUFFICIENT_EVIDENCE
+  UNAVAILABLE
+  FAILED
+  STALE
+}
+
+enum JobMatchRequirementsSource {
+  STRUCTURED
+  DESCRIPTION_INFERRED
+  NONE
 }
 
 enum NotificationType {
@@ -97,7 +136,7 @@ model User {
   sessions      AuthSession[]
   accountTokens AccountToken[]
   createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  updatedAt   DateTime       @updatedAt
 
   @@index([role, status])
 }
@@ -254,6 +293,8 @@ model Cv {
   sizeBytes    Int
   analyses     CvAnalysis[]
   applications Application[]
+  rejectionAnalyses RejectionAnalysis[]
+  jobMatches   JobMatch[]
   createdAt    DateTime       @default(now())
 
   @@index([studentId, createdAt])
@@ -277,6 +318,8 @@ model CvAnalysis {
   summary      Json?
   errorCode    String?
   skills       CvExtractedSkill[]
+  rejectionAnalyses RejectionAnalysis[]
+  jobMatches   JobMatch[]
   completedAt  DateTime?
   createdAt    DateTime           @default(now())
 
@@ -348,20 +391,35 @@ model JobMatch {
   id            String         @id @default(uuid()) @db.Uuid
   studentId     String         @db.Uuid
   jobId         String         @db.Uuid
+  applicationId String?        @unique @db.Uuid
+  cvId          String?        @db.Uuid
+  cvAnalysisId  String?        @db.Uuid
+  cvAnalysisProvider String?
+  cvAnalysisModel String?
   student       StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   job           Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  score         Float
-  skillScore    Float
+  application   Application?   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  cv            Cv?            @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  cvAnalysis    CvAnalysis?    @relation(fields: [cvAnalysisId], references: [id], onDelete: SetNull)
+  status        JobMatchStatus @default(STALE)
+  requirementsSource JobMatchRequirementsSource?
+  score         Float?
+  skillScore    Float?
   semanticScore Float?
   matchedSkills Json
   missingSkills Json
-  explanation   String
+  supportingEvidence Json     @default("[]")
+  explanation   String?
   engineVersion String
+  errorCode     String?
+  processingToken String?     @db.Uuid
+  attemptCount  Int           @default(0)
   createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) @updatedAt
 
-  @@unique([studentId, jobId, engineVersion])
   @@index([jobId, score])
   @@index([studentId, score])
+  @@index([status, updatedAt])
 }
 
 model Application {
@@ -376,6 +434,8 @@ model Application {
   coverLetter String?
   history     ApplicationStatusHistory[]
   interviews  Interview[]
+  match       JobMatch?
+  rejectionAnalysis RejectionAnalysis?
   submittedAt DateTime                   @default(now())
   updatedAt   DateTime                   @updatedAt
 
@@ -393,6 +453,61 @@ model ApplicationStatusHistory {
   reason        String?
   changedById   String             @db.Uuid
   createdAt     DateTime           @default(now())
+}
+
+model RejectionAnalysis {
+  id            String           @id @default(uuid()) @db.Uuid
+  applicationId String           @unique @db.Uuid
+  application   Application      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  cvId          String           @db.Uuid
+  cv            Cv               @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  cvAnalysisId  String?          @db.Uuid
+  cvAnalysis    CvAnalysis?      @relation(fields: [cvAnalysisId], references: [id], onDelete: SetNull)
+  status        CvAnalysisStatus @default(QUEUED)
+  locale        String           @default("en")
+  consentToExternalProcessing Boolean @default(false)
+  result        Json?
+  progress      Json?
+  improvementTasks RejectionImprovementTask[]
+  errorCode     String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
+
+model RejectionImprovementTask {
+  id                    String                            @id @default(uuid()) @db.Uuid
+  analysisId            String                            @db.Uuid
+  analysis              RejectionAnalysis                 @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  taskKey               String                            @db.VarChar(32)
+  type                  RejectionImprovementType
+  status                RejectionImprovementTaskStatus    @default(NOT_STARTED)
+  generationVersion     Int                               @default(0)
+  currentVersion        Int                               @default(0)
+  leaseExpiresAt        DateTime?
+  errorCode             String?
+  versions              RejectionImprovementVersion[]
+  createdAt             DateTime                          @default(now())
+  updatedAt             DateTime                          @updatedAt
+
+  @@unique([analysisId, taskKey])
+  @@index([status, leaseExpiresAt])
+}
+
+model RejectionImprovementVersion {
+  id          String                            @id @default(uuid()) @db.Uuid
+  taskId      String                            @db.Uuid
+  task        RejectionImprovementTask          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  version     Int
+  content     Json
+  editedContent Json?
+  status      RejectionImprovementVersionStatus @default(PREVIEW_READY)
+  approvedAt  DateTime?
+  completedAt DateTime?
+  createdAt   DateTime                          @default(now())
+  updatedAt   DateTime                          @updatedAt
+
+  @@unique([taskId, version])
+  @@index([taskId, status])
 }
 
 model Interview {

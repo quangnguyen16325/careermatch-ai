@@ -16,6 +16,11 @@ describe("backend candidate detail",()=>{
   expect(JSON.stringify(result)).not.toContain("storageKey");
   expect(JSON.stringify(result)).not.toContain("private-unattached");
  });
+ it("maps the application-scoped match and supporting project evidence",async()=>{
+  request.mockResolvedValue({id:"app-match",jobId:"job",status:"SUBMITTED",submittedAt:"2026-11-29T00:00:00Z",job:{title:"Backend Intern"},match:{id:"match",applicationId:"app-match",cvId:"cv-1",cvAnalysisId:"analysis-1",status:"COMPLETED",requirementsSource:"DESCRIPTION_INFERRED",score:90,skillScore:90,semanticScore:null,matchedSkills:["Python"],missingSkills:[],supportingEvidence:[{skill:"Python",source:"PROJECT",excerpt:"Built a Python API"}],explanation:"Rule-based estimate.",engineVersion:"rule-based-v2-description",errorCode:null,cvAnalysisProvider:"mock",cvAnalysisModel:"mock-keyword",createdAt:"2026-11-29T00:00:00Z",updatedAt:"2026-11-29T00:00:00Z"},student:{fullName:"Candidate",user:{email:"candidate@example.com"},location:null,biography:null,headline:null,skills:[]},history:[]});
+  const result=await new BackendCandidateDetailDataSource().get("app-match");
+  expect(result.match).toMatchObject({applicationId:"app-match",cvId:"cv-1",cvAnalysisId:"analysis-1",score:90,status:"COMPLETED",requirementsSource:"DESCRIPTION_INFERRED",cvAnalysisProvider:"mock",cvAnalysisModel:"mock-keyword",supportingEvidence:[{skill:"Python",source:"PROJECT"}]});
+ });
  it("reports persistence only after the API confirms SHORTLISTED",async()=>{
   request.mockResolvedValue({status:"REJECTED"});expect((await new BackendShortlistMutation().setShortlisted("app",true)).ok).toBe(false);
   request.mockResolvedValue({status:"SHORTLISTED"});expect(await new BackendShortlistMutation().setShortlisted("app",true)).toEqual({ok:true,shortlisted:true,persisted:true});

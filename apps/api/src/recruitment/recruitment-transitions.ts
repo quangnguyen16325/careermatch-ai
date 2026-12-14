@@ -58,6 +58,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
   // Terminal states cannot transition to anything
   [ApplicationStatus.ACCEPTED]: {},
   [ApplicationStatus.REJECTED]: {},
+  [ApplicationStatus.DECLINED]: {},
   [ApplicationStatus.WITHDRAWN]: {},
 };
 
@@ -171,7 +172,10 @@ export const ALLOWED_VERIFICATION_TRANSITIONS: Record<
   Partial<Record<UserRole, VerificationStatus[]>>
 > = {
   [VerificationStatus.PENDING]: {
-    [UserRole.ADMIN]: [VerificationStatus.VERIFIED, VerificationStatus.REJECTED],
+    [UserRole.ADMIN]: [
+      VerificationStatus.VERIFIED,
+      VerificationStatus.REJECTED,
+    ],
     [UserRole.EMPLOYER]: [],
   },
   [VerificationStatus.VERIFIED]: {

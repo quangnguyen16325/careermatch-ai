@@ -1,9 +1,42 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { constants } from 'node:fs';
-import { mkdir, open, unlink } from 'node:fs/promises';
+import { mkdir, open, unlink, type FileHandle } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { CV_MAX_BYTES } from './cv-file.js';
+
+export type CvStorageErrorCode =
+  | 'CV_FILE_NOT_FOUND'
+  | 'CV_STORAGE_ACCESS_FAILED'
+  | 'CV_STORAGE_UNAVAILABLE'
+  | 'CV_FILE_INTEGRITY_ERROR';
+
+export class CvStorageError extends Error {
+  constructor(readonly code: CvStorageErrorCode) {
+    super(code);
+    this.name = 'CvStorageError';
+  }
+}
+
+function toCvStorageError(error: unknown): CvStorageError {
+  if (error instanceof CvStorageError) return error;
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? error.code
+      : undefined;
+  if (code === 'ENOENT')
+    return new CvStorageError('CV_FILE_NOT_FOUND');
+  if (code === 'EACCES' || code === 'EPERM')
+    return new CvStorageError('CV_STORAGE_ACCESS_FAILED');
+  if (
+    error instanceof Error &&
+    (error.message === 'Invalid internal storage key' ||
+      error.message === 'Stored CV size mismatch')
+  )
+    return new CvStorageError('CV_FILE_INTEGRITY_ERROR');
+  return new CvStorageError('CV_STORAGE_UNAVAILABLE');
+}
+
 @Injectable()
 export class CvStorageService {
   private readonly root: string;
@@ -39,19 +72,55 @@ export class CvStorageService {
       await handle.close();
     }
   }
-  async read(key: string, size: number) {
-    const handle = await open(
-      this.path(key),
-      constants.O_RDONLY | constants.O_NOFOLLOW,
-    );
+  private async openReadableFile(key: string, size: number) {
+    let handle: FileHandle | undefined;
     try {
+      handle = await open(
+        this.path(key),
+        constants.O_RDONLY | constants.O_NOFOLLOW,
+      );
       const info = await handle.stat();
       if (!info.isFile() || info.size !== size || info.size > CV_MAX_BYTES)
         throw new Error('Stored CV size mismatch');
-      return await handle.readFile();
-    } finally {
-      await handle.close();
+      return handle;
+    } catch (error) {
+      if (handle) {
+        try {
+          await handle.close();
+        } catch (closeError) {
+          throw toCvStorageError(closeError);
+        }
+      }
+      throw toCvStorageError(error);
     }
+  }
+  async verify(key: string, size: number) {
+    const handle = await this.openReadableFile(key, size);
+    try {
+      await handle.close();
+    } catch (error) {
+      throw toCvStorageError(error);
+    }
+  }
+  async read(key: string, size: number) {
+    const handle = await this.openReadableFile(key, size);
+    let bytes: Buffer;
+    try {
+      bytes = await handle.readFile();
+    } catch (error) {
+      try {
+        await handle.close();
+      } catch (closeError) {
+        throw toCvStorageError(closeError);
+      }
+      throw toCvStorageError(error);
+    }
+    try {
+      await handle.close();
+    } catch (error) {
+      throw toCvStorageError(error);
+    }
+    return bytes;
   }
   async remove(key: string) {
     try {

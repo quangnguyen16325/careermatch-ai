@@ -1,4 +1,9 @@
-import { recruitmentRequest, skillNames, type ApplicationRecord } from "../recruitmentApi";
+import {
+  effectiveMatchStatus,
+  recruitmentRequest,
+  skillNames,
+  type ApplicationRecord,
+} from "../recruitmentApi";
 import type {
   CandidateDetailDataSource,
   CandidateDetailRecord,
@@ -47,7 +52,23 @@ export class BackendCandidateDetailDataSource implements CandidateDetailDataSour
   async get(applicationId: string): Promise<CandidateDetailRecord> {
     if (!applicationId) throw new Error("Select an application from the applicant list first.");
     const record=await recruitmentRequest<ApplicationRecord>(`/applications/${encodeURIComponent(applicationId)}`);
-    const match=record.student.matches?.[0];
+    const match=record.match ?? null;
+    const matchStatus=match ? effectiveMatchStatus(match) : null;
+    const supportingEvidence = Array.isArray(match?.supportingEvidence)
+      ? match.supportingEvidence.flatMap((item) =>
+          item &&
+          typeof item === "object" &&
+          !Array.isArray(item) &&
+          "skill" in item &&
+          "source" in item &&
+          "excerpt" in item &&
+          typeof item.skill === "string" &&
+          typeof item.source === "string" &&
+          typeof item.excerpt === "string"
+            ? [{ skill: item.skill, source: item.source, excerpt: item.excerpt }]
+            : [],
+        )
+      : [];
     const attachedCv = record.cv && typeof record.cv.originalName === "string"
       ? {
           fileName: record.cv.originalName,
@@ -61,7 +82,7 @@ export class BackendCandidateDetailDataSource implements CandidateDetailDataSour
     return {applicationId:record.id,jobId:record.jobId,jobTitle:record.job.title,submittedAt:record.submittedAt,applicationStatus:record.status,coverLetter:record.coverLetter ?? null,
       profile:{displayName:record.student.fullName,email:record.student.user.email,location:record.student.location,summary:record.student.biography || record.student.headline,skills:record.student.skills.map(item=>item.skill.name),education:[],experience:[]},
       cv:attachedCv,
-      match:match?{score:match.score,matchedSkills:skillNames(match.matchedSkills),missingSkills:skillNames(match.missingSkills),explanation:match.explanation,engineVersion:match.engineVersion,calculatedAt:match.createdAt}:null,
+      match:match?{status:matchStatus ?? match.status,applicationId:match.applicationId,cvId:match.cvId,cvAnalysisId:match.cvAnalysisId,requirementsSource:match.requirementsSource,errorCode:match.errorCode,score:matchStatus==="COMPLETED"?match.score:null,matchedSkills:skillNames(match.matchedSkills),missingSkills:skillNames(match.missingSkills),supportingEvidence,explanation:match.explanation,engineVersion:match.engineVersion,cvAnalysisProvider:match.cvAnalysisProvider,cvAnalysisModel:match.cvAnalysisModel,calculatedAt:match.updatedAt ?? match.createdAt}:null,
       shortlist:{shortlisted:["SHORTLISTED","INTERVIEW","ACCEPTED"].includes(record.status)},
       history:record.history.map(item=>({id:item.id,status:item.toStatus,changedAt:item.createdAt,actorLabel:null,reason:item.reason || null})),source:"backend"};
   }

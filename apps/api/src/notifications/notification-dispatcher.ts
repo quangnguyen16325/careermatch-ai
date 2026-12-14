@@ -12,24 +12,37 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(NotificationDispatcher.name);
   private timer?: ReturnType<typeof setInterval>;
   private busy = false;
+  private consecutiveFailures = 0;
+  private retryAfter = 0;
   constructor(
     private readonly db: DatabaseService,
     private readonly gateway: NotificationsGateway,
   ) {}
   onModuleInit() {
-    this.timer = setInterval(
-      () =>
-        void this.flush().catch(() =>
-          this.logger.warn(
-            'Notification delivery deferred; inbox remains authoritative.',
-          ),
-        ),
-      1000,
-    );
+    this.timer = setInterval(() => void this.tick(), 1000);
     this.timer.unref();
   }
   onModuleDestroy() {
     if (this.timer) clearInterval(this.timer);
+  }
+  private async tick() {
+    if (Date.now() < this.retryAfter) return;
+    try {
+      await this.flush();
+      this.consecutiveFailures = 0;
+      this.retryAfter = 0;
+    } catch (error) {
+      this.consecutiveFailures += 1;
+      const delay = Math.min(
+        60_000,
+        2_000 * 2 ** Math.min(this.consecutiveFailures - 1, 5),
+      );
+      this.retryAfter = Date.now() + delay;
+      this.logger.warn(
+        'Notification delivery deferred; inbox remains authoritative.',
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
   async flush() {
     if (this.busy) return;

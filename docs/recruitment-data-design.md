@@ -39,6 +39,9 @@ erDiagram
     
     Application ||--o{ ApplicationStatusHistory : "tracks"
     Application ||--o{ Interview : "schedules"
+    Application ||--o| JobMatch : "has application-scoped match"
+    Cv ||--o{ JobMatch : "provides submitted CV version"
+    CvAnalysis ||--o{ JobMatch : "provides extracted CV evidence"
     
     Report }|--|| User : "filed by"
 ```
@@ -149,22 +152,34 @@ Scheduled discussion session linked to an application.
 ### 2.4. Matching & Bookmarks Domain
 
 #### `JobMatch`
-Cached explainable AI matching result comparing a student profile to a job.
+Cached, explainable, advisory match for the exact CV attached to an application.
 * `id` (`UUID`): Primary key.
 * `studentId` (`UUID`): Foreign key to `StudentProfile(id)`, `onDelete: Cascade`.
 * `jobId` (`UUID`): Foreign key to `Job(id)`, `onDelete: Cascade`.
-* `score` (`FLOAT`): Overall score (0.00 – 100.00).
-* `skillScore` (`FLOAT`): Rule-based overlap score.
-* `semanticScore` (`FLOAT`, nullable): Vector embedding similarity score.
-* `matchedSkills` (`JSON`): List of normalized skills satisfied by applicant.
-* `missingSkills` (`JSON`): List of mandatory skills missing (Skill Gap).
-* `explanation` (`TEXT`): Human-readable natural language summary.
-* `engineVersion` (`TEXT`): Matching algorithm version (e.g. `rule-based-v1`).
-* `createdAt` (`TIMESTAMP`): Timestamp of calculation.
+* `applicationId` (`UUID`, nullable and unique): Application being evaluated; nullable only for legacy unlinked rows.
+* `cvId`, `cvAnalysisId` (`UUID`, nullable): Submitted CV and its completed extraction record.
+* `cvAnalysisProvider`, `cvAnalysisModel` (`TEXT`, nullable): Extraction provenance shown with the result.
+* `status` (`JobMatchStatus`): `PENDING`, `PROCESSING`, `COMPLETED`, `SOURCE_UNAVAILABLE`, `INSUFFICIENT_EVIDENCE`, `UNAVAILABLE`, `FAILED`, or `STALE`.
+* `requirementsSource` (`JobMatchRequirementsSource`, nullable): Structured job tags, inferred description skills, or no requirements.
+* `score`, `skillScore` (`FLOAT`, nullable): Advisory score; null means no score was calculated.
+* `semanticScore` (`FLOAT`, nullable): Optional semantic score. Application-scoped employer matches do not enable semantic scoring.
+* `matchedSkills`, `missingSkills`, `supportingEvidence` (`JSON`): Skill overlap and CV/project/experience evidence.
+* `explanation` (`TEXT`, nullable): Human-readable calculation explanation.
+* `engineVersion` (`TEXT`): Matching algorithm version.
+* `errorCode` (`TEXT`, nullable): Safe status code for unavailable or failed calculations.
+* `createdAt`, `updatedAt` (`TIMESTAMP`): Creation and lease/status timestamps.
 * **Constraints:**
-  - `@@unique([studentId, jobId, engineVersion])`: One score per algorithm version.
-  - `@@index([jobId, score])`: Supports employer candidate ranking.
-  - `@@index([studentId, score])`: Supports student job recommendation feed.
+  - Unique `applicationId`: One current result per application, tied to its submitted CV.
+  - `@@index([jobId, score])`, `@@index([studentId, score])`: Retained for score lookups.
+  - `@@index([status, updatedAt])`: Supports stale processing lease recovery.
+
+Application-specific scoring uses the existing deterministic skill-coverage formula,
+not an LLM hiring decision. If structured `JobSkill` tags are absent, known skill
+names may be inferred from the job description and the result is explicitly labeled
+as an estimate. If neither source yields skills, the status is `UNAVAILABLE` and
+the score is null rather than a misleading 0%. Project and experience snippets are
+supporting context, not separately weighted score components. Historical matches
+are marked `STALE` and must be recalculated from the application's attached CV.
 
 #### `SavedJob`
 Student bookmarks for later application.

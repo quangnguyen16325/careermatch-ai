@@ -10,6 +10,8 @@ services:
       AUTH_COOKIE_SECURE: 'true'
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set an independent access signing secret}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set an independent refresh signing secret}
+    volumes:
+      - cv_data:/app/.data/cvs
   edge:
     image: caddy:2-alpine
     restart: unless-stopped

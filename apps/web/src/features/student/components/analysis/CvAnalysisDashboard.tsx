@@ -23,7 +23,10 @@ import type { CvAnalysis, CvReviewResult } from "../../api/analysisApi";
 import { AnalysisMetadata } from "./AnalysisMetadata";
 import { AnalysisProgressSteps } from "./AnalysisProgressSteps";
 import { ExtractedSkillsPanel } from "./ExtractedSkillsPanel";
-import { getAnalysisStatusPresentation } from "./analysisPresentation";
+import {
+  getAnalysisFailurePresentation,
+  getAnalysisStatusPresentation,
+} from "./analysisPresentation";
 
 type CvAnalysisDashboardProps = {
   analysis: CvAnalysis | null;
@@ -399,6 +402,7 @@ export function CvAnalysisDashboard({
   if (!analysis) return <AnalysisLoadError error={tx("No analysis details are available yet.", "Chưa có dữ liệu phân tích nào.")} onRefresh={onRefresh} />;
 
   const status = getAnalysisStatusPresentation(analysis.status, tx);
+  const failure = getAnalysisFailurePresentation(analysis.errorCode, tx);
   const StatusIcon = status.icon;
 
   return (
@@ -447,16 +451,12 @@ export function CvAnalysisDashboard({
               {analysis.errorCode
                 ? tx(`Service reason: ${analysis.errorCode}. `, `Mã lỗi dịch vụ: ${analysis.errorCode}. `)
                 : ""}
-              {analysis.errorCode === "AI_INVALID_RESPONSE" ? tx(
-                "Your CV was read, but the AI result could not be verified. Start a new analysis using the same file.",
-                "Hệ thống đã đọc được CV nhưng chưa xác minh được kết quả AI trả về. Bạn có thể phân tích lại ngay với tệp này.",
-              ) : tx(
-                "Use a readable, text-based PDF or DOCX and check that the analysis service is available before starting another run.",
-                "Hãy dùng tệp PDF/DOCX có văn bản rõ ràng và thử chạy phân tích lại sau giây lát.",
-              )}
+              {failure.detail}
             </p>
           </div>
-          <Button variant="secondary" onClick={onRetryAnalysis}><RotateCcw size={15} aria-hidden="true" /> {tx("Start a new analysis", "Phân tích lại")}</Button>
+          {failure.canRetry && (
+            <Button variant="secondary" onClick={onRetryAnalysis}><RotateCcw size={15} aria-hidden="true" /> {tx("Start a new analysis", "Phân tích lại")}</Button>
+          )}
         </div>
       )}
 

@@ -1,8 +1,11 @@
 import { apiClient } from "../../shared/api/apiClient";
 
 export type JobRecommendationMatch = {
-  score: number;
-  skillScore: number;
+  calculationStatus: "COMPLETED" | "UNAVAILABLE";
+  requirementsSource: "STRUCTURED" | "DESCRIPTION_INFERRED" | "NONE";
+  errorCode: string | null;
+  score: number | null;
+  skillScore: number | null;
   semanticScore: number | null;
   matchedSkills: string[];
   missingSkills: string[];
@@ -110,10 +113,26 @@ function parseJob(value: unknown): RecommendedJob {
 
   if (!isRecord(value.match)) return invalidRecommendations();
   const match = value.match;
+  const calculationStatus = match.calculationStatus;
+  const requirementsSource = match.requirementsSource;
+  const errorCode = match.errorCode;
   const semanticScore = match.semanticScore;
+  const completed =
+    calculationStatus === "COMPLETED" &&
+    (requirementsSource === "STRUCTURED" ||
+      requirementsSource === "DESCRIPTION_INFERRED") &&
+    errorCode === null &&
+    boundedScore(match.score) &&
+    boundedScore(match.skillScore);
+  const unavailable =
+    calculationStatus === "UNAVAILABLE" &&
+    requirementsSource === "NONE" &&
+    errorCode === "JOB_REQUIREMENTS_MISSING" &&
+    match.score === null &&
+    match.skillScore === null &&
+    semanticScore === null;
   if (
-    !boundedScore(match.score) ||
-    !boundedScore(match.skillScore) ||
+    (!completed && !unavailable) ||
     (semanticScore !== null && !boundedScore(semanticScore)) ||
     !stringList(match.matchedSkills) ||
     !stringList(match.missingSkills) ||
@@ -161,8 +180,11 @@ function parseJob(value: unknown): RecommendedJob {
     skills,
     rank: value.rank as number,
     match: {
-      score: match.score,
-      skillScore: match.skillScore,
+      calculationStatus: calculationStatus as JobRecommendationMatch["calculationStatus"],
+      requirementsSource: requirementsSource as JobRecommendationMatch["requirementsSource"],
+      errorCode: errorCode as string | null,
+      score: match.score as number | null,
+      skillScore: match.skillScore as number | null,
       semanticScore: semanticScore as number | null,
       matchedSkills: match.matchedSkills,
       missingSkills: match.missingSkills,
@@ -208,7 +230,7 @@ function parseRecommendations(value: unknown): JobRecommendationsPage {
 
   jobs.sort(
     (left, right) =>
-      right.match.score - left.match.score ||
+      (right.match.score ?? -1) - (left.match.score ?? -1) ||
       left.rank - right.rank ||
       left.id.localeCompare(right.id),
   );

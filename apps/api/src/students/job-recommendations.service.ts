@@ -155,7 +155,7 @@ export class JobRecommendationsService {
         const batch = jobs.slice(offset, offset + 4);
         const results = await Promise.all(
           batch.map(async (job) => {
-            const jobDescription = [job.title, job.description]
+            const jobDescription = [job.title, job.description, job.requirements]
               .filter((part) => part && part.trim())
               .join('\n')
               .slice(0, 6000);
@@ -178,10 +178,10 @@ export class JobRecommendationsService {
                       .filter(({ required }) => !required)
                       .map(({ skill }) => skill.name),
                   ),
+                  jobDescription,
                   ...(includeSemantic
                     ? {
                         studentExperience,
-                        jobDescription,
                         includeSemantic: true,
                       }
                     : {}),
@@ -208,7 +208,7 @@ export class JobRecommendationsService {
 
     scored.sort(
       (left, right) =>
-        right.match.score - left.match.score ||
+        (right.match.score ?? -1) - (left.match.score ?? -1) ||
         (right.job.publishedAt?.getTime() ?? 0) -
           (left.job.publishedAt?.getTime() ?? 0) ||
         left.job.id.localeCompare(right.job.id),
@@ -317,17 +317,27 @@ export class JobRecommendationsService {
         studentSkills,
         requiredSkills,
         preferredSkills,
+        jobDescription,
         ...(includeSemantic
-          ? { studentExperience, jobDescription, includeSemantic: true }
+          ? { studentExperience, includeSemantic: true }
           : {}),
       });
+      if (match.score === null) {
+        throw new BadRequestException({
+          code: 'JOB_REQUIREMENTS_MISSING',
+          message: 'No match score is available because job skills are missing.',
+        });
+      }
       return await this.ai.adviseJobFit({
         studentSkills,
         studentHeadline: profile.headline ?? null,
         studentCareerGoal: profile.careerGoal ?? null,
         studentExperienceSummary: studentExperience || null,
         jobTitle: job.title,
-        jobDescription: job.description,
+        jobDescription: [job.title, job.description, job.requirements]
+          .filter((part) => part && part.trim())
+          .join('\n')
+          .slice(0, 100000),
         requiredSkills,
         preferredSkills,
         matchedSkills: match.matchedSkills,

@@ -7,10 +7,14 @@ from fastapi.responses import JSONResponse
 
 from .advisor import (
     CareerAdvisor,
+    CoverLetterResponse,
+    CvImprovementResponse,
     CvReviewRequest,
     CvReviewResponse,
+    ImprovementContext,
     JobFitAdviceRequest,
     JobFitAdviceResponse,
+    StarImprovementResponse,
 )
 from .config import settings
 from .document_api import router as document_router
@@ -226,3 +230,51 @@ async def advisor_job_fit(
     correlation_id = trace_response(response, correlation_header, request.correlation_id)
     response.headers["Cache-Control"] = "no-store"
     return await advisor.advise_job_fit(request, correlation_id)
+
+
+@app.post(
+    "/v1/advisor/improvement/cv-preview",
+    response_model=CvImprovementResponse,
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
+)
+async def advisor_cv_improvement(
+    request: ImprovementContext,
+    response: Response,
+    advisor: Annotated[CareerAdvisor, Depends(get_career_advisor)],
+    correlation_header: CorrelationHeader = None,
+) -> CvImprovementResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await advisor.generate_cv_improvement(request, correlation_id)
+
+
+@app.post(
+    "/v1/advisor/improvement/star-examples",
+    response_model=StarImprovementResponse,
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
+)
+async def advisor_star_improvement(
+    request: ImprovementContext,
+    response: Response,
+    advisor: Annotated[CareerAdvisor, Depends(get_career_advisor)],
+    correlation_header: CorrelationHeader = None,
+) -> StarImprovementResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await advisor.generate_star_examples(request, correlation_id)
+
+
+@app.post(
+    "/v1/advisor/improvement/cover-letter",
+    response_model=CoverLetterResponse,
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
+)
+async def advisor_cover_letter(
+    request: ImprovementContext,
+    response: Response,
+    advisor: Annotated[CareerAdvisor, Depends(get_career_advisor)],
+    correlation_header: CorrelationHeader = None,
+) -> CoverLetterResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await advisor.generate_cover_letter(request, correlation_id)

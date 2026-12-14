@@ -9,9 +9,19 @@ import { ApplicationsService } from './applications.service.js';
 import { DatabaseService } from '../database/database.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import {
+  AnalysisFailure,
+  CvAnalysisClient,
+} from '../cvs/cv-analysis-client.js';
+import {
+  CvStorageError,
+  CvStorageService,
+} from '../cvs/cv-storage.service.js';
+import {
   ApplicationStatus,
+  CvAnalysisStatus,
   InterviewStatus,
   JobStatus,
+  JobMatchStatus,
   NotificationType,
   UserRole,
 } from '../generated/prisma/enums.js';
@@ -33,6 +43,14 @@ describe('ApplicationsService', () => {
         findUnique: ReturnType<typeof vi.fn>;
         findMany: ReturnType<typeof vi.fn>;
         count: ReturnType<typeof vi.fn>;
+      };
+      cvAnalysis: {
+        findFirst: ReturnType<typeof vi.fn>;
+      };
+      jobMatch: {
+        findUnique: ReturnType<typeof vi.fn>;
+        create: ReturnType<typeof vi.fn>;
+        updateMany: ReturnType<typeof vi.fn>;
       };
       auditLog: {
         create: ReturnType<typeof vi.fn>;
@@ -87,6 +105,14 @@ describe('ApplicationsService', () => {
           findMany: vi.fn(),
           count: vi.fn(),
         },
+        cvAnalysis: {
+          findFirst: vi.fn(),
+        },
+        jobMatch: {
+          findUnique: vi.fn(),
+          create: vi.fn(),
+          updateMany: vi.fn(),
+        },
         auditLog: {
           create: vi.fn(),
         },
@@ -104,6 +130,486 @@ describe('ApplicationsService', () => {
       await expect(
         service.applyForJob(mockStudentUser.id, 'job-1', {}),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    describe('recalculateApplicationMatch', () => {
+      const application = {
+        id: 'application-1',
+        studentId: 'student-profile-1',
+        jobId: 'job-1',
+        cvId: 'submitted-cv-1',
+        student: {
+          userId: 'student-user-1',
+          fullName: 'Candidate',
+          user: { id: 'student-user-1', email: 'candidate@example.test' },
+          skills: [{ skill: { name: 'React' } }],
+        },
+        job: {
+          id: 'job-1',
+          title: 'Backend Engineer',
+          description: 'Build Node.js and REST API services.',
+          requirements: 'Experience with PostgreSQL.',
+          skills: [],
+          company: { employers: [{ userId: 'employer-user-1' }] },
+          category: null,
+        },
+        cv: {
+          id: 'submitted-cv-1',
+          storageKey: 'b98ac354-7bb0-4b6c-aad7-25182f24cf54',
+          sizeBytes: 123,
+          deletedAt: null,
+        },
+        history: [],
+        interviews: [],
+      };
+
+      it('matches against the submitted CV analysis and keeps inferred requirements disclosed', async () => {
+        const calculateMatch = vi.fn().mockResolvedValue({
+          calculationStatus: 'COMPLETED',
+          requirementsSource: 'DESCRIPTION_INFERRED',
+          errorCode: null,
+          score: 90,
+          skillScore: 90,
+          semanticScore: null,
+          matchedSkills: ['node.js'],
+          missingSkills: ['postgresql'],
+          explanation: 'Rule-based estimate from the job description.',
+          engineVersion: 'rule-based-v2-description',
+          advisoryOnly: true,
+        });
+        const ai = { calculateMatch } as unknown as CvAnalysisClient;
+        const storage = {
+          verify: vi.fn().mockResolvedValue(undefined),
+        } as unknown as CvStorageService;
+        const matchRecord = {
+          id: 'match-1',
+          status: 'COMPLETED',
+          score: 90,
+          requirementsSource: 'DESCRIPTION_INFERRED',
+        };
+        mockDb.client.application.findUnique.mockResolvedValue(application);
+        mockDb.client.jobMatch.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(matchRecord);
+        mockDb.client.jobMatch.create.mockResolvedValue({ id: 'match-1' });
+        mockDb.client.jobMatch.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.client.cvAnalysis.findFirst.mockResolvedValue({
+          id: 'submitted-cv-analysis-1',
+          provider: 'mock',
+          model: 'mock-keyword',
+          summary: { projects: ['Built an internal Node.js API.'] },
+          skills: [
+            {
+              evidence: 'Node.js',
+              skill: { name: 'node.js' },
+            },
+          ],
+        });
+
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          ai,
+          storage,
+        );
+        await expect(
+          serviceWithAi.recalculateApplicationMatch(
+            mockEmployerUser.id,
+            application.id,
+            UserRole.EMPLOYER,
+          ),
+        ).resolves.toEqual(matchRecord);
+
+        expect(calculateMatch).toHaveBeenCalledWith(
+          expect.objectContaining({
+            studentId: application.studentId,
+            jobId: application.jobId,
+            studentSkills: ['node.js'],
+            requiredSkills: [],
+            preferredSkills: [],
+            includeSemantic: false,
+            jobDescription: expect.stringContaining('PostgreSQL'),
+          }),
+          expect.any(AbortSignal),
+        );
+        expect(calculateMatch.mock.calls[0][0].studentSkills).not.toContain(
+          'React',
+        );
+        expect(mockDb.client.jobMatch.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              applicationId: application.id,
+              cvId: 'submitted-cv-1',
+            }),
+          }),
+        );
+        expect(mockDb.client.jobMatch.updateMany).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              cvAnalysisId: 'submitted-cv-analysis-1',
+              cvAnalysisProvider: 'mock',
+              cvAnalysisModel: 'mock-keyword',
+              status: 'COMPLETED',
+              requirementsSource: 'DESCRIPTION_INFERRED',
+              supportingEvidence: expect.arrayContaining([
+                expect.objectContaining({
+                  skill: 'node.js',
+                  source: 'PROJECT',
+                  excerpt: 'Built an internal Node.js API.',
+                }),
+              ]),
+            }),
+          }),
+        );
+      });
+
+      it('retains the submitted analysis source when matching fails', async () => {
+        const calculateMatch = vi
+          .fn()
+          .mockRejectedValue(new AnalysisFailure('AI_INVALID_RESPONSE'));
+        const storage = {
+          verify: vi.fn().mockResolvedValue(undefined),
+        } as unknown as CvStorageService;
+        mockDb.client.application.findUnique.mockResolvedValue(application);
+        mockDb.client.jobMatch.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'match-1',
+            status: JobMatchStatus.FAILED,
+            errorCode: 'AI_INVALID_RESPONSE',
+            cvAnalysisId: 'submitted-cv-analysis-1',
+            cvAnalysisProvider: 'mock',
+            cvAnalysisModel: 'mock-keyword',
+          });
+        mockDb.client.jobMatch.create.mockResolvedValue({ id: 'match-1' });
+        mockDb.client.jobMatch.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.client.cvAnalysis.findFirst.mockResolvedValue({
+          id: 'submitted-cv-analysis-1',
+          provider: 'mock',
+          model: 'mock-keyword',
+          summary: { projects: ['Built an internal Node.js API.'] },
+          skills: [
+            {
+              evidence: 'Node.js',
+              skill: { name: 'node.js' },
+            },
+          ],
+        });
+
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          { calculateMatch } as unknown as CvAnalysisClient,
+          storage,
+        );
+        await serviceWithAi.recalculateApplicationMatch(
+          mockEmployerUser.id,
+          application.id,
+          UserRole.EMPLOYER,
+        );
+
+        expect(mockDb.client.jobMatch.updateMany).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              processingToken: expect.any(String),
+            }),
+            data: expect.objectContaining({
+              status: JobMatchStatus.FAILED,
+              errorCode: 'AI_INVALID_RESPONSE',
+              cvAnalysisId: 'submitted-cv-analysis-1',
+              cvAnalysisProvider: 'mock',
+              cvAnalysisModel: 'mock-keyword',
+            }),
+          }),
+        );
+      });
+
+      it('reports pending extraction separately from an unavailable CV source', async () => {
+        const calculateMatch = vi.fn();
+        mockDb.client.application.findUnique.mockResolvedValue(application);
+        mockDb.client.jobMatch.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'match-1',
+            status: JobMatchStatus.PENDING,
+            errorCode: 'CV_ANALYSIS_NOT_READY',
+          });
+        mockDb.client.jobMatch.create.mockResolvedValue({ id: 'match-1' });
+        mockDb.client.jobMatch.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.client.cvAnalysis.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'pending-analysis-1',
+            status: CvAnalysisStatus.PROCESSING,
+            provider: 'mock',
+            model: 'mock-keyword',
+            errorCode: null,
+          });
+
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          { calculateMatch } as unknown as CvAnalysisClient,
+        );
+        await serviceWithAi.recalculateApplicationMatch(
+          mockEmployerUser.id,
+          application.id,
+          UserRole.EMPLOYER,
+        );
+
+        expect(calculateMatch).not.toHaveBeenCalled();
+        expect(mockDb.client.jobMatch.updateMany).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              status: JobMatchStatus.PENDING,
+              errorCode: 'CV_ANALYSIS_NOT_READY',
+              cvAnalysisId: 'pending-analysis-1',
+              cvAnalysisProvider: 'mock',
+              cvAnalysisModel: 'mock-keyword',
+            }),
+          }),
+        );
+      });
+
+      it('does not requeue a fresh pending analysis check', async () => {
+        const calculateMatch = vi.fn();
+        const pending = {
+          id: 'match-1',
+          status: JobMatchStatus.PENDING,
+          updatedAt: new Date(),
+          cvId: application.cvId,
+        };
+        mockDb.client.application.findUnique.mockResolvedValue(application);
+        mockDb.client.jobMatch.findUnique
+          .mockResolvedValueOnce(pending)
+          .mockResolvedValueOnce(pending);
+
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          { calculateMatch } as unknown as CvAnalysisClient,
+        );
+        await serviceWithAi.recalculateApplicationMatch(
+          mockEmployerUser.id,
+          application.id,
+          UserRole.EMPLOYER,
+        );
+
+        expect(calculateMatch).not.toHaveBeenCalled();
+        expect(mockDb.client.jobMatch.updateMany).not.toHaveBeenCalled();
+        expect(mockDb.client.cvAnalysis.findFirst).not.toHaveBeenCalled();
+      });
+
+      it('marks a missing submitted CV as source unavailable', async () => {
+        const calculateMatch = vi.fn();
+        mockDb.client.application.findUnique.mockResolvedValue({
+          ...application,
+          cvId: null,
+        });
+        mockDb.client.jobMatch.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'match-1',
+            status: JobMatchStatus.SOURCE_UNAVAILABLE,
+            errorCode: 'SUBMITTED_CV_UNAVAILABLE',
+          });
+        mockDb.client.jobMatch.create.mockResolvedValue({ id: 'match-1' });
+        mockDb.client.jobMatch.updateMany.mockResolvedValue({ count: 1 });
+
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          { calculateMatch } as unknown as CvAnalysisClient,
+        );
+        await serviceWithAi.recalculateApplicationMatch(
+          mockEmployerUser.id,
+          application.id,
+          UserRole.EMPLOYER,
+        );
+
+        expect(calculateMatch).not.toHaveBeenCalled();
+        expect(mockDb.client.jobMatch.updateMany).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              status: JobMatchStatus.SOURCE_UNAVAILABLE,
+              errorCode: 'SUBMITTED_CV_UNAVAILABLE',
+              score: null,
+            }),
+          }),
+        );
+      });
+
+      it('preserves the storage failure reason when extraction has no completed analysis', async () => {
+        const calculateMatch = vi.fn();
+        mockDb.client.application.findUnique.mockResolvedValue(application);
+        mockDb.client.jobMatch.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'match-1',
+            status: JobMatchStatus.SOURCE_UNAVAILABLE,
+            errorCode: 'CV_FILE_NOT_FOUND',
+            cvAnalysisId: 'failed-analysis-1',
+            cvAnalysisProvider: 'mock',
+            cvAnalysisModel: 'mock-keyword',
+          });
+        mockDb.client.jobMatch.create.mockResolvedValue({ id: 'match-1' });
+        mockDb.client.jobMatch.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.client.cvAnalysis.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'failed-analysis-1',
+            status: CvAnalysisStatus.FAILED,
+            provider: 'mock',
+            model: 'mock-keyword',
+            errorCode: 'CV_FILE_NOT_FOUND',
+          });
+
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          { calculateMatch } as unknown as CvAnalysisClient,
+        );
+        await serviceWithAi.recalculateApplicationMatch(
+          mockEmployerUser.id,
+          application.id,
+          UserRole.EMPLOYER,
+        );
+
+        expect(calculateMatch).not.toHaveBeenCalled();
+        expect(mockDb.client.jobMatch.updateMany).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              status: JobMatchStatus.SOURCE_UNAVAILABLE,
+              errorCode: 'CV_FILE_NOT_FOUND',
+              cvAnalysisId: 'failed-analysis-1',
+              cvAnalysisProvider: 'mock',
+              cvAnalysisModel: 'mock-keyword',
+            }),
+          }),
+        );
+      });
+
+      it('does not match with a completed extraction when the submitted CV file is missing', async () => {
+        const calculateMatch = vi.fn();
+        const verify = vi
+          .fn()
+          .mockRejectedValue(new CvStorageError('CV_FILE_NOT_FOUND'));
+        const storage = {
+          verify,
+        } as unknown as CvStorageService;
+        mockDb.client.application.findUnique.mockResolvedValue(application);
+        mockDb.client.jobMatch.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'match-1',
+            status: JobMatchStatus.SOURCE_UNAVAILABLE,
+            errorCode: 'CV_FILE_NOT_FOUND',
+            cvAnalysisId: 'submitted-cv-analysis-1',
+            cvAnalysisProvider: 'mock',
+            cvAnalysisModel: 'mock-keyword',
+          });
+        mockDb.client.jobMatch.create.mockResolvedValue({ id: 'match-1' });
+        mockDb.client.jobMatch.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.client.cvAnalysis.findFirst.mockResolvedValue({
+          id: 'submitted-cv-analysis-1',
+          provider: 'mock',
+          model: 'mock-keyword',
+          summary: { projects: [] },
+          skills: [{ evidence: 'Node.js', skill: { name: 'node.js' } }],
+        });
+
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          { calculateMatch } as unknown as CvAnalysisClient,
+          storage,
+        );
+        await serviceWithAi.recalculateApplicationMatch(
+          mockEmployerUser.id,
+          application.id,
+          UserRole.EMPLOYER,
+        );
+
+        expect(verify).toHaveBeenCalledWith(
+          application.cv.storageKey,
+          application.cv.sizeBytes,
+        );
+        expect(calculateMatch).not.toHaveBeenCalled();
+        expect(mockDb.client.jobMatch.updateMany).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              status: JobMatchStatus.SOURCE_UNAVAILABLE,
+              errorCode: 'CV_FILE_NOT_FOUND',
+              cvAnalysisId: 'submitted-cv-analysis-1',
+              cvAnalysisProvider: 'mock',
+              cvAnalysisModel: 'mock-keyword',
+            }),
+          }),
+        );
+      });
+
+      it('reports completed analysis with no extracted skills as insufficient evidence', async () => {
+        mockDb.client.application.findUnique.mockResolvedValue(application);
+        mockDb.client.jobMatch.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'match-1',
+            status: JobMatchStatus.INSUFFICIENT_EVIDENCE,
+            errorCode: 'CV_SKILLS_NOT_EXTRACTED',
+          });
+        mockDb.client.jobMatch.create.mockResolvedValue({ id: 'match-1' });
+        mockDb.client.jobMatch.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.client.cvAnalysis.findFirst.mockResolvedValue({
+          id: 'submitted-cv-analysis-1',
+          provider: 'mock',
+          model: 'mock-keyword',
+          summary: { projects: [] },
+          skills: [],
+        });
+
+        const storage = {
+          verify: vi.fn().mockResolvedValue(undefined),
+        } as unknown as CvStorageService;
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          { calculateMatch: vi.fn() } as unknown as CvAnalysisClient,
+          storage,
+        );
+        await serviceWithAi.recalculateApplicationMatch(
+          mockEmployerUser.id,
+          application.id,
+          UserRole.EMPLOYER,
+        );
+
+        expect(mockDb.client.jobMatch.updateMany).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              status: JobMatchStatus.INSUFFICIENT_EVIDENCE,
+              errorCode: 'CV_SKILLS_NOT_EXTRACTED',
+              cvAnalysisId: 'submitted-cv-analysis-1',
+              cvAnalysisProvider: 'mock',
+              cvAnalysisModel: 'mock-keyword',
+            }),
+          }),
+        );
+      });
+
+      it('checks employer ownership before requesting a recalculation', async () => {
+        const calculateMatch = vi.fn();
+        mockDb.client.application.findUnique.mockResolvedValue({
+          ...application,
+          job: {
+            ...application.job,
+            company: { employers: [{ userId: 'another-employer' }] },
+          },
+        });
+        const serviceWithAi = new ApplicationsService(
+          mockDb as unknown as DatabaseService,
+          { calculateMatch } as unknown as CvAnalysisClient,
+        );
+
+        await expect(
+          serviceWithAi.recalculateApplicationMatch(
+            mockEmployerUser.id,
+            application.id,
+            UserRole.EMPLOYER,
+          ),
+        ).rejects.toThrow(ForbiddenException);
+        expect(calculateMatch).not.toHaveBeenCalled();
+      });
     });
 
     it('throws NotFoundException if job does not exist', async () => {

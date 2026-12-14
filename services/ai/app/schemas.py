@@ -197,9 +197,17 @@ class SemanticSimilarityResponse(EmbeddingOptions):
 
 class MatchResponse(BaseModel):
     correlation_id: str | None = None
-    score: float = Field(ge=0, le=100, description="Overall match score (0-100)")
-    skill_score: float = Field(
-        default=0.0,
+    calculation_status: Literal["COMPLETED", "UNAVAILABLE"] = "COMPLETED"
+    requirements_source: Literal["STRUCTURED", "DESCRIPTION_INFERRED", "NONE"] = "NONE"
+    error_code: str | None = None
+    score: float | None = Field(
+        default=None,
+        ge=0,
+        le=100,
+        description="Overall match score (0-100)",
+    )
+    skill_score: float | None = Field(
+        default=None,
         ge=0,
         le=100,
         description="Rule-based skill coverage score",

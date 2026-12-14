@@ -141,7 +141,7 @@ def test_readiness_checks_local_configuration(monkeypatch, provider, opt_in, key
         assert result.json()["error_code"] == "AI_CONFIGURATION_ERROR"
 
 
-def test_blank_required_labels_do_not_activate_hybrid_scoring():
+def test_blank_required_labels_use_description_skills_without_hybrid_scoring():
     result = client.post("/v1/matches/calculate", json={
         "student_skills": [" ", "Python"], "required_skills": ["", "  "],
         "preferred_skills": [" "], "include_semantic": True,
@@ -149,5 +149,7 @@ def test_blank_required_labels_do_not_activate_hybrid_scoring():
     })
     assert result.status_code == 200
     data = result.json()
-    assert data["score"] == 0 and data["semantic_score"] is None
-    assert data["matched_skills"] == data["missing_skills"] == []
+    assert data["score"] == 90 and data["semantic_score"] is None
+    assert data["requirements_source"] == "DESCRIPTION_INFERRED"
+    assert data["matched_skills"] == ["python"]
+    assert data["missing_skills"] == []

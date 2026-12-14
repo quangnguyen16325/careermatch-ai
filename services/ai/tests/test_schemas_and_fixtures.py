@@ -115,6 +115,15 @@ def test_matching_benchmarks_regression():
         )
         res = calculate_match(req)
 
+        if case.get("expected_status") == "UNAVAILABLE":
+            assert res.calculation_status == "UNAVAILABLE"
+            assert res.score is None
+            assert res.error_code == "JOB_REQUIREMENTS_MISSING"
+            assert res.missing_skills == case["expected_missing_skills"]
+            continue
+
+        assert res.calculation_status == "COMPLETED"
+        assert res.score is not None
         assert case["expected_min_score"] <= res.score <= case["expected_max_score"], (
             f"Case '{case['case_id']}' score {res.score} out of bounds "
             f"[{case['expected_min_score']}, {case['expected_max_score']}]"

@@ -142,7 +142,9 @@ def test_blank_text_has_no_semantic_evidence(text):
     (["python"], "   ", "python"),
     (["python"], "python", "\t\n"),
 ])
-def test_hybrid_requires_required_skills_and_nonblank_text(required, experience, description):
+def test_hybrid_requires_structured_requirements_and_nonblank_text(
+    required, experience, description
+):
     response = client.post("/v1/matches/calculate", json={
         "student_skills": [], "required_skills": required,
         "include_semantic": True, "student_experience": experience,
@@ -152,7 +154,12 @@ def test_hybrid_requires_required_skills_and_nonblank_text(required, experience,
     data = response.json()
     assert data["score"] == data["skill_score"] == 0.0
     assert data["semantic_score"] is None
-    assert data["engine_version"] == "rule-based-v1"
+    if not required:
+        assert data["requirements_source"] == "DESCRIPTION_INFERRED"
+        assert data["engine_version"] == "rule-based-v2-description"
+    else:
+        assert data["requirements_source"] == "STRUCTURED"
+        assert data["engine_version"] == "rule-based-v1"
 
 
 @pytest.mark.parametrize("field", ["student_experience", "job_description"])

@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, normalizeApiFailure, apiClient } from "../../../shared/api";
 import { CvAnalysisDashboard } from "../components/analysis/CvAnalysisDashboard";
 import { ExtractedSkillsPanel } from "../components/analysis/ExtractedSkillsPanel";
-import { getAnalysisStatusPresentation } from "../components/analysis/analysisPresentation";
+import {
+  getAnalysisFailurePresentation,
+  getAnalysisStatusPresentation,
+} from "../components/analysis/analysisPresentation";
 import type { CvAnalysis } from "./analysisApi";
 import { AnalysisResponseError, getAnalysis, parseCvAnalysis, startAnalysis, validateCvUpload } from "./analysisApi";
 import { studentError } from "../studentErrors";
@@ -132,7 +135,22 @@ describe("CV analysis dashboard", () => {
     const html = renderToStaticMarkup(createElement(CvAnalysisDashboard, { analysis: makeAnalysis({ status: "FAILED", errorCode: "CV_TEXT_UNREADABLE" }), loading: false, error: "", onRefresh: () => undefined, onRetryAnalysis: () => undefined }));
     expect(html).toContain("Analysis could not finish");
     expect(html).toContain("CV_TEXT_UNREADABLE");
-    expect(html).toContain("Start a new analysis");
+    expect(html).toContain("Text could not be extracted");
+    expect(html).not.toContain("Start a new analysis");
+  });
+
+  it("asks for re-upload when the file is missing but keeps transient storage retries available", () => {
+    const missing = getAnalysisFailurePresentation("CV_FILE_NOT_FOUND");
+    expect(missing.detail).toContain("Upload the CV again");
+    expect(missing.canRetry).toBe(false);
+
+    const unavailable = getAnalysisFailurePresentation("CV_STORAGE_UNAVAILABLE");
+    expect(unavailable.detail).toContain("without uploading it again");
+    expect(unavailable.canRetry).toBe(true);
+
+    const html = renderToStaticMarkup(createElement(CvAnalysisDashboard, { analysis: makeAnalysis({ status: "FAILED", errorCode: "CV_FILE_NOT_FOUND" }), loading: false, error: "", onRefresh: () => undefined, onRetryAnalysis: () => undefined }));
+    expect(html).toContain("Upload the CV again");
+    expect(html).not.toContain("Start a new analysis");
   });
 
   it("renders extracted names, catalog matching, confidence and source evidence", () => {

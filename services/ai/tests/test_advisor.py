@@ -6,7 +6,12 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from app.advisor import CareerAdvisor, CvReviewRequest, JobFitAdviceRequest
+from app.advisor import (
+    CareerAdvisor,
+    CvReviewRequest,
+    ImprovementContext,
+    JobFitAdviceRequest,
+)
 from app.config import Settings
 from app.main import app, get_career_advisor, settings
 from app.provider import ProviderFailure
@@ -62,6 +67,93 @@ def test_mock_cv_review_and_job_fit_endpoints():
         assert fit_body["provider"] == "mock"
         assert fit_body["advisory_only"] is True
         assert fit_body["action_plan"]
+
+        improvement_context = {
+            "student": {
+                "full_name": "Jane Doe",
+                "confirmed_skills": ["Node.js", "PostgreSQL"],
+                "projects": [
+                    {
+                        "source_id": "profile-0",
+                        "source": "PROFILE",
+                        "title": "Inventory API",
+                        "description": "Built REST endpoints with Node.js and PostgreSQL.",
+                        "technologies": ["Node.js", "PostgreSQL"],
+                    }
+                ],
+            },
+            "submitted_cv": {
+                "skills": ["Node.js", "PostgreSQL"],
+                "projects": ["Inventory API: built REST endpoints."],
+            },
+            "job": {
+                "title": "Backend Developer",
+                "required_skills": ["Node.js", "PostgreSQL"],
+            },
+        }
+        for path, key in [
+            ("/v1/advisor/improvement/cv-preview", "project_order"),
+            ("/v1/advisor/improvement/star-examples", "examples"),
+            ("/v1/advisor/improvement/cover-letter", "content"),
+        ]:
+            generated = client.post(path, json=improvement_context)
+            assert generated.status_code == 200
+            assert generated.json()["provider"] == "mock"
+            assert generated.json()["advisory_only"] is True
+            assert generated.json()[key]
+
+
+def test_mock_improvement_content_uses_source_projects_and_marks_unknown_facts():
+    advisor = CareerAdvisor(Settings(_env_file=None, llm_provider="mock"))
+    request = ImprovementContext(
+        student={
+            "full_name": "Jane Doe",
+            "confirmed_skills": ["Node.js", "PostgreSQL"],
+            "projects": [
+                {
+                    "source_id": "profile-0",
+                    "source": "PROFILE",
+                    "title": "Inventory API",
+                    "description": "Built REST endpoints with Node.js and PostgreSQL.",
+                    "technologies": ["Node.js", "PostgreSQL"],
+                }
+            ],
+        },
+        submitted_cv={"skills": ["Node.js"], "projects": []},
+        job={"title": "Backend Developer", "required_skills": ["Node.js"]},
+    )
+
+    cv = advisor._mock_cv_improvement(request)
+    star = advisor._mock_star_improvement(request)
+    letter = advisor._mock_cover_letter(request)
+
+    assert cv.project_order == ["profile-0"]
+    assert "Inventory API" not in cv.professional_summary
+    assert star.examples[0].source_id == "profile-0"
+    assert "no result or metrics are documented" in star.examples[0].result
+    assert "Jane Doe" in letter.content
+    assert "Inventory API" in letter.content
+    assert "Dear Hiring Team" in letter.content
+    assert letter.missing_information
+
+
+def test_improvement_routes_require_explicit_external_provider_consent():
+    advisor = CareerAdvisor(groq_config())
+    app.dependency_overrides[get_career_advisor] = lambda: advisor
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/advisor/improvement/cover-letter",
+            json={
+                "student": {"full_name": "Jane Doe"},
+                "submitted_cv": {},
+                "job": {"title": "Backend Developer"},
+                "consent_to_external_processing": False,
+            },
+        )
+    app.dependency_overrides.pop(get_career_advisor, None)
+
+    assert response.status_code == 403
+    assert response.json()["error_code"] == "AI_CONSENT_REQUIRED"
 
 
 @pytest.mark.parametrize(
@@ -182,8 +274,15 @@ def test_advisor_uses_requested_language_for_both_prompts(monkeypatch, locale, l
     monkeypatch.setattr(advisor, "_call_llm", fake_call)
     shared = {"locale": locale, "consent_to_external_processing": True}
     asyncio.run(advisor.review_cv(CvReviewRequest(**shared)))
-    asyncio.run(advisor.advise_job_fit(JobFitAdviceRequest(
-        **shared, job_title="Developer", job_description="Build APIs", match_score=50,
-    )))
+    asyncio.run(
+        advisor.advise_job_fit(
+            JobFitAdviceRequest(
+                **shared,
+                job_title="Developer",
+                job_description="Build APIs",
+                match_score=50,
+            )
+        )
+    )
     assert len(prompts) == 2
     assert all(f"all user-facing text in {language}" in prompt for prompt in prompts)

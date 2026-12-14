@@ -96,8 +96,9 @@ function RecommendationCard({
   const fmt = (value: number) =>
     new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
 
-  const score = fmt(job.match.score);
-  const skillScore = fmt(job.match.skillScore);
+  const score = job.match.score === null ? null : fmt(job.match.score);
+  const skillScore =
+    job.match.skillScore === null ? null : fmt(job.match.skillScore);
   const semanticScore =
     job.match.semanticScore !== null ? fmt(job.match.semanticScore) : null;
 
@@ -108,6 +109,15 @@ function RecommendationCard({
   );
 
   async function handleAdviceClick() {
+    if (job.match.score === null) {
+      setAdviceError(
+        tx(
+          "AI fit advice is unavailable because no match score could be calculated.",
+          "Chưa thể tư vấn vì không tính được điểm phù hợp.",
+        ),
+      );
+      return;
+    }
     if (advice) {
       setAdviceOpen((open) => !open);
       return;
@@ -185,22 +195,30 @@ function RecommendationCard({
             {tx("Hybrid AI Match", "Mức độ phù hợp")}
           </p>
           <p
-            aria-label={tx(`Advisory match score ${score}%`, `Điểm phù hợp tham khảo ${score}%`)}
+            aria-label={
+              score === null
+                ? tx("Match score unavailable", "Chưa có điểm phù hợp")
+                : tx(`Advisory match score ${score}%`, `Điểm phù hợp tham khảo ${score}%`)
+            }
             className="text-2xl font-extrabold tracking-tight text-indigo-950"
           >
-            {score}%
+            {score === null ? tx("Not available", "Chưa có") : `${score}%`}
           </p>
         </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-indigo-100">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500"
-            style={{ width: `${Math.min(100, Math.max(4, Math.round(job.match.score)))}%` }}
-          />
-        </div>
+        {job.match.score !== null ? (
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-indigo-100">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500"
+              style={{ width: `${Math.min(100, Math.max(4, Math.round(job.match.score)))}%` }}
+            />
+          </div>
+        ) : null}
         <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-semibold">
-          <span className="rounded-lg border border-emerald-200/80 bg-white/90 px-2.5 py-0.5 text-emerald-800">
-            {tx("Skills:", "Kỹ năng:")} {skillScore}%
-          </span>
+          {skillScore !== null ? (
+            <span className="rounded-lg border border-emerald-200/80 bg-white/90 px-2.5 py-0.5 text-emerald-800">
+              {tx("Skills:", "Kỹ năng:")} {skillScore}%
+            </span>
+          ) : null}
           {semanticScore !== null && (
             <span className="rounded-lg border border-indigo-200/80 bg-white/90 px-2.5 py-0.5 text-indigo-800">
               {tx("Profile fit:", "Độ phù hợp của hồ sơ:")} {semanticScore}%
@@ -213,15 +231,34 @@ function RecommendationCard({
         <SkillList
           title={tx("Matched skills", "Kỹ năng phù hợp")}
           skills={job.match.matchedSkills}
-          emptyText={tx("No matched skills reported.", "Chưa ghi nhận kỹ năng phù hợp.")}
+          emptyText={
+            job.match.score === null
+              ? tx("No match score is available.", "Chưa có điểm phù hợp.")
+              : tx("No matched skills reported.", "Chưa ghi nhận kỹ năng phù hợp.")
+          }
           tone="matched"
         />
         <SkillList
-          title={tx("Missing required skills", "Kỹ năng cần bổ sung")}
+          title={
+            job.match.requirementsSource === "DESCRIPTION_INFERRED"
+              ? tx("Job skills not evidenced in the submitted CV", "Kỹ năng trong mô tả chưa có bằng chứng trong CV đã nộp")
+              : job.match.requirementsSource === "NONE"
+                ? tx("Job requirements unavailable", "Không có yêu cầu công việc để đối chiếu")
+                : tx("Missing required skills", "Kỹ năng cần bổ sung")
+          }
           skills={job.match.missingSkills}
-          emptyText={tx("All required skills covered!", "Đã đáp ứng đủ kỹ năng yêu cầu!")}
+          emptyText={
+            job.match.requirementsSource === "NONE"
+              ? tx("No job requirements were available to compare.", "Không có yêu cầu công việc để so sánh.")
+              : tx("All required skills covered!", "Đã đáp ứng đủ kỹ năng yêu cầu!")
+          }
           tone="missing"
         />
+        {job.match.requirementsSource === "DESCRIPTION_INFERRED" ? (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
+            {tx("Job skills were inferred from the description; this score is an estimate, not employer-tagged requirements.", "Kỹ năng được suy ra từ mô tả công việc; đây là điểm ước tính, không phải yêu cầu được nhà tuyển dụng gắn thẻ.")}
+          </p>
+        ) : null}
         <p className="break-words text-xs leading-5 text-slate-600">
           {tx(job.match.explanation, `Đã khớp ${job.match.matchedSkills.length} kỹ năng. ${job.match.missingSkills.length ? "Kỹ năng còn thiếu: " + job.match.missingSkills.join(", ") + "." : "Đã đáp ứng đủ kỹ năng yêu cầu."}`)}
         </p>
@@ -289,7 +326,7 @@ function RecommendationCard({
         <Button
           size="sm"
           variant={adviceOpen ? "secondary" : "ai"}
-          disabled={adviceLoading}
+          disabled={adviceLoading || job.match.score === null}
           onClick={() => void handleAdviceClick()}
         >
           {adviceLoading ? (
