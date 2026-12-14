@@ -479,3 +479,11 @@ All self-service job comparison routes require an ACTIVE STUDENT session (`AuthG
   - Requires `consentToExternalProcessing: true` whenever `CV_ANALYSIS_PROVIDER !== "mock"` (returns `400 AI_CONSENT_REQUIRED` otherwise).
   - Calls internal FastAPI `POST /v1/advisor/compare-jobs` with contact-minimized student & job payloads and returns `200` advisory-only output: `{ "summary", "recommendedOrder": [{ "jobId", "rank", "reason" }], "jobAnalyses": [{ "jobId", "pros", "cons", "careerGoalAlignment" }], "decisionTip", "provider", "model", "advisoryOnly": true }`.
   - Internal FastAPI `POST /v1/advisor/compare-jobs` supports `mock` (deterministic EN/VI), `groq` (including strict JSON schema for `openai/gpt-oss-20b`/`120b`), and `gemini`, and rejects unknown or duplicated `job_id` outputs with `502 AI_INVALID_RESPONSE`.
+
+## Native Mobile Authentication — implemented
+
+To support React Native (Expo) clients storing refresh tokens in OS Keychain/Keystore (`expo-secure-store`) without loosening browser cookie/Origin CSRF enforcement on Web `/auth/*`, three dedicated mobile session routes reuse `SessionService` and return `Cache-Control: no-store` without `Set-Cookie`:
+
+- `POST /api/v1/auth/mobile/login`: `{ "email", "password" }` -> returns `200` with `{ "user", "accessToken", "refreshToken", "refreshExpiresAt", "tokenType", "expiresIn" }`.
+- `POST /api/v1/auth/mobile/refresh`: `{ "refreshToken": "<43-char-opaque-token>" }` -> rotates the refresh token atomically and returns `200` with `{ "accessToken", "refreshToken", "refreshExpiresAt", "tokenType", "expiresIn" }`. Invalid/reused tokens return `401 INVALID_REFRESH_TOKEN`.
+- `POST /api/v1/auth/mobile/logout`: `{ "refreshToken"?: "<43-char-opaque-token>" }` -> idempotently revokes the session family and returns `204`.
