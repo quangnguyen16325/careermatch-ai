@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { EMPLOYER_LANE_ORDER, loadEmployerKanbanLane } from "./employerKanbanData";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { EMPLOYER_LANE_ORDER, loadEmployerKanbanLane, mergeApplicantLanePages } from "./employerKanbanData";
 import { getAvailableEmployerTransitions } from "../../kanban/applicationStatus";
 import type { ApplicantDataSource } from "./applicantDataSource";
 import type { Applicant, ApplicantListResult, ApplicantStatus } from "./types";
@@ -7,7 +7,7 @@ import { KanbanBoard, KanbanCard, KanbanColumn } from "../../kanban/components/K
 import { getCandidateDetailHref, getInterviewWorkspaceHref } from "../components/candidateWorkflowLinks";
 
 type LaneState = { status: "loading" } | { status: "error"; message: string } | {
-  status: "success"; applicants: Applicant[]; pagination: NonNullable<ApplicantListResult["pagination"]>; loadingMore: boolean;
+  status: "success"; applicants: Applicant[]; pagination: NonNullable<ApplicantListResult["pagination"]>; loadingMore: boolean; loadMoreError?: string;
 };
 
 export function EmployerApplicantKanban({
@@ -23,6 +23,8 @@ export function EmployerApplicantKanban({
 }) {
   const [laneResult, setLaneResult] = useState<{ key: string; lanes: Partial<Record<ApplicantStatus, LaneState>> }>({ key: "", lanes: {} });
   const [attempt, setAttempt] = useState(0);
+  const loadMoreInFlight = useRef(new Set<string>());
+  const loadMoreControllers = useRef(new Map<string, AbortController>());
   const statuses = useMemo(() => statusFilter === "all" ? EMPLOYER_LANE_ORDER : [statusFilter], [statusFilter]);
   const requestKey = `${jobId}|${query}|${statusFilter}|${attempt}`;
   const loadingLanes = Object.fromEntries(statuses.map((status) => [status, { status: "loading" }])) as Partial<Record<ApplicantStatus, LaneState>>;
@@ -50,21 +52,40 @@ export function EmployerApplicantKanban({
         if (active && !controller.signal.aborted) updateLane(status, { status: "error", message: error instanceof Error ? error.message : "Unable to load this lane." });
       }
     }));
-    return () => { active = false; controller.abort(); };
+    return () => {
+      active = false;
+      controller.abort();
+      for (const pending of loadMoreControllers.current.values()) pending.abort();
+      loadMoreControllers.current.clear();
+      loadMoreInFlight.current.clear();
+    };
   }, [jobId, query, source, statuses, attempt, requestKey]);
 
   async function loadMore(status: ApplicantStatus, lane: Extract<LaneState, { status: "success" }>) {
-    setLaneResult((current) => ({ key: requestKey, lanes: { ...(current.key === requestKey ? current.lanes : {}), [status]: { ...lane, loadingMore: true } } }));
+    const requestId = `${requestKey}:${status}`;
+    if (loadMoreInFlight.current.has(requestId)) return;
+    loadMoreInFlight.current.add(requestId);
+    const controller = new AbortController();
+    loadMoreControllers.current.set(requestId, controller);
+    setLaneResult((current) => current.key !== requestKey ? current : ({ ...current, lanes: { ...current.lanes, [status]: { ...lane, loadingMore: true, loadMoreError: undefined } } }));
     try {
-      const result = await loadEmployerKanbanLane(source, jobId, status, lane.pagination.page + 1, 8, query);
+      const result = await loadEmployerKanbanLane(source, jobId, status, lane.pagination.page + 1, 8, query, controller.signal);
+      if (controller.signal.aborted) return;
       setLaneResult((current) => {
         if (current.key !== requestKey) return current;
         const latest = current.lanes[status];
         if (!result || latest?.status !== "success") return current;
-        return { ...current, lanes: { ...current.lanes, [status]: { status: "success", applicants: [...latest.applicants, ...result.applicants], pagination: result.pagination ?? latest.pagination, loadingMore: false } } };
+        return { ...current, lanes: { ...current.lanes, [status]: { status: "success", applicants: mergeApplicantLanePages(latest.applicants, result.applicants), pagination: result.pagination ?? latest.pagination, loadingMore: false } } };
       });
     } catch (error) {
-      setLaneResult((current) => current.key !== requestKey ? current : ({ ...current, lanes: { ...current.lanes, [status]: { status: "error", message: error instanceof Error ? error.message : "Unable to load more applicants." } } }));
+      if (!controller.signal.aborted) setLaneResult((current) => {
+        const latest = current.key === requestKey ? current.lanes[status] : null;
+        if (!latest || latest.status !== "success") return current;
+        return { ...current, lanes: { ...current.lanes, [status]: { ...latest, loadingMore: false, loadMoreError: error instanceof Error ? error.message : "Unable to load more applicants." } } };
+      });
+    } finally {
+      loadMoreControllers.current.delete(requestId);
+      loadMoreInFlight.current.delete(requestId);
     }
   }
 
@@ -105,6 +126,7 @@ export function EmployerApplicantKanban({
                 </div>
               </KanbanCard>
             ))}
+            {success?.loadMoreError ? <div role="alert" className="rounded-lg bg-rose-50 p-2 text-xs text-rose-800">{success.loadMoreError}<button type="button" className="ml-2 underline" onClick={() => { if (success) void loadMore(status, success); }}>Retry</button></div> : null}
           </KanbanColumn>
         );
       })}

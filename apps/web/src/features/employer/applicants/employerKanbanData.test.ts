@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ApplicantDataSource } from "./applicantDataSource";
-import { EMPLOYER_LANE_ORDER, loadEmployerKanbanLane } from "./employerKanbanData";
+import type { Applicant } from "./types";
+import { EMPLOYER_LANE_ORDER, loadEmployerKanbanLane, mergeApplicantLanePages } from "./employerKanbanData";
 
 describe("employer Kanban lane loading", () => {
+  const applicant = (applicationId: string, candidateName: string): Applicant => ({
+    applicationId, jobId: "job-1", candidateName, candidateEmail: `${applicationId}@example.com`,
+    status: "REVIEWING", submittedAt: "2026-11-22T00:00:00.000Z", matchScore: null, rankingEvidence: null,
+  });
+
   it("uses one supported status-filtered page per lane", async () => {
     const listForJob = vi.fn().mockResolvedValue({
       job: { id: "job-1", title: "Engineer" },
@@ -23,5 +29,16 @@ describe("employer Kanban lane loading", () => {
       "SUBMITTED", "REVIEWING", "SHORTLISTED", "INTERVIEW", "ACCEPTED", "REJECTED", "WITHDRAWN",
     ]);
     expect(EMPLOYER_LANE_ORDER).not.toContain("SAVED");
+  });
+
+  it("deduplicates an overlapping page without replacing the already displayed record", () => {
+    const existing = [applicant("app-1", "Earlier")];
+    const incoming = [
+      applicant("app-1", "Stale duplicate"),
+      applicant("app-2", "New applicant"),
+    ];
+    expect(mergeApplicantLanePages(existing, incoming).map((applicant) => applicant.candidateName)).toEqual([
+      "Earlier", "New applicant",
+    ]);
   });
 });
