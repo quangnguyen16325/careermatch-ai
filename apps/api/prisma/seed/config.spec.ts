@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertSeedProfileAllowed, getSeedProfile } from './config.js';
 import { createSeedRandom, demoEmail, stableSeedUuid, uniqueBy } from './helpers.js';
+import { DEMO_CATEGORIES, DEMO_SKILLS } from './catalog.js';
 
 describe('seed profiles', () => {
   it('defaults to the minimal fixture profile and exposes configured targets', () => {
@@ -18,6 +19,13 @@ describe('seed profiles', () => {
 });
 
 describe('deterministic seed helpers', () => {
+  it('provides enough unique catalog fixtures for both expanded profiles', () => {
+    expect(DEMO_CATEGORIES.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(DEMO_CATEGORIES).size).toBe(DEMO_CATEGORIES.length);
+    expect(DEMO_SKILLS.length).toBeGreaterThanOrEqual(200);
+    expect(new Set(DEMO_SKILLS.map((skill) => skill.toLocaleLowerCase('en-US'))).size).toBe(DEMO_SKILLS.length);
+  });
+
   it('generates stable valid UUIDs independent of invocation order', () => {
     const uuid = stableSeedUuid('student:001');
     expect(uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
