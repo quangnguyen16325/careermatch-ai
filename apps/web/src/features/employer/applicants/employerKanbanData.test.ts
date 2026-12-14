@@ -12,10 +12,10 @@ describe("employer Kanban lane loading", () => {
     const source: ApplicantDataSource = { listForJob };
     const signal = new AbortController().signal;
 
-    await expect(loadEmployerKanbanLane(source, "job-1", "REVIEWING", 2, 8, signal)).resolves.toMatchObject({
+    await expect(loadEmployerKanbanLane(source, "job-1", "REVIEWING", 2, 8, "Ada", signal)).resolves.toMatchObject({
       pagination: { total: 17, page: 2, totalPages: 3 },
     });
-    expect(listForJob).toHaveBeenCalledWith("job-1", { status: "REVIEWING", page: 2, pageSize: 8 }, signal);
+    expect(listForJob).toHaveBeenCalledWith("job-1", { status: "REVIEWING", page: 2, pageSize: 8, search: "Ada" }, signal);
   });
 
   it("covers only the backend application statuses", () => {

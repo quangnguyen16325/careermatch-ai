@@ -11,8 +11,9 @@ export function loadEmployerKanbanLane(
   status: ApplicationLaneId,
   page = 1,
   pageSize = 8,
+  search = "",
   signal?: AbortSignal,
 ): Promise<ApplicantListResult | null> {
-  const query: ApplicantDataSourceQuery = { status, page, pageSize };
+  const query: ApplicantDataSourceQuery = { status, page, pageSize, search };
   return source.listForJob(jobId, query, signal);
 }
