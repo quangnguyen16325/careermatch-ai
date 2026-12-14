@@ -12,6 +12,8 @@ from .advisor import (
     CvReviewRequest,
     CvReviewResponse,
     ImprovementContext,
+    JobComparisonRequest,
+    JobComparisonResponse,
     JobFitAdviceRequest,
     JobFitAdviceResponse,
     StarImprovementResponse,
@@ -278,3 +280,16 @@ async def advisor_cover_letter(
     correlation_id = trace_response(response, correlation_header, request.correlation_id)
     response.headers["Cache-Control"] = "no-store"
     return await advisor.generate_cover_letter(request, correlation_id)
+    "/v1/advisor/compare-jobs",
+    response_model=JobComparisonResponse,
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
+)
+async def advisor_compare_jobs(
+    request: JobComparisonRequest,
+    response: Response,
+    advisor: Annotated[CareerAdvisor, Depends(get_career_advisor)],
+    correlation_header: CorrelationHeader = None,
+) -> JobComparisonResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await advisor.compare_jobs(request, correlation_id)

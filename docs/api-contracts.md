@@ -465,3 +465,17 @@ up to four concurrent internal AI requests, and cancellation on failure; it neve
 enables semantic/external processing. Out-of-range pages return empty results
 without scoring. Larger catalogs need a separate bounded batch/cache or retrieval
 implementation before this limit can be raised.
+
+## AI Job Comparison — implemented
+
+All self-service job comparison routes require an ACTIVE STUDENT session (`AuthGuard`, `RolesGuard`, `@Roles('STUDENT')`) and return `Cache-Control: no-store`. Comparison is stateless on-demand with no additional database table.
+
+- `POST /api/v1/students/me/jobs/compare`: `{ "jobIds": ["<uuid>", "<uuid>"] }` (2 to 3 unique published job UUIDs).
+  - Returns `200` with `{ "jobs": ComparedJobItem[], "profileStatus": "PROFILE_MISSING" | "SKILLS_MISSING" | "READY", "hasCareerGoal": boolean }`.
+  - Preserves requested `jobIds` order and includes structured job attributes (`salary`, `workMode`, `employmentType`, `experienceLevel`, `location`, `requirements`, `benefits`, `company`, `skills`, `isSaved`) alongside deterministic/hybrid `match` breakdown (`score`, `skillScore`, `semanticScore`, `matchedSkills`, `missingSkills`).
+  - Returns `404 JOB_NOT_FOUND` if any requested job does not exist or is not `PUBLISHED`.
+  - When `profileStatus !== "READY"`, job attributes are still returned with `match: null` so students can compare job facts immediately.
+- `POST /api/v1/students/me/jobs/compare/ai-advice`: `{ "jobIds": ["<uuid>", "<uuid>"], "locale": "vi" | "en", "consentToExternalProcessing": true }`.
+  - Requires `consentToExternalProcessing: true` whenever `CV_ANALYSIS_PROVIDER !== "mock"` (returns `400 AI_CONSENT_REQUIRED` otherwise).
+  - Calls internal FastAPI `POST /v1/advisor/compare-jobs` with contact-minimized student & job payloads and returns `200` advisory-only output: `{ "summary", "recommendedOrder": [{ "jobId", "rank", "reason" }], "jobAnalyses": [{ "jobId", "pros", "cons", "careerGoalAlignment" }], "decisionTip", "provider", "model", "advisoryOnly": true }`.
+  - Internal FastAPI `POST /v1/advisor/compare-jobs` supports `mock` (deterministic EN/VI), `groq` (including strict JSON schema for `openai/gpt-oss-20b`/`120b`), and `gemini`, and rejects unknown or duplicated `job_id` outputs with `502 AI_INVALID_RESPONSE`.

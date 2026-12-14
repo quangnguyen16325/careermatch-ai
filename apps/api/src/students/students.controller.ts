@@ -36,6 +36,11 @@ import {
 } from './dto/profile.dto.js';
 import { StudentValidationFilter } from './student-validation.filter.js';
 import { QueryRecommendationsDto } from './dto/query-recommendations.dto.js';
+import {
+  CompareJobsAiAdviceDto,
+  CompareJobsDto,
+} from './dto/compare-jobs.dto.js';
+import { JobComparisonService } from './job-comparison.service.js';
 import { JobRecommendationsService } from './job-recommendations.service.js';
 import { StudentsService } from './students.service.js';
 class JobFitAdviceDto {
@@ -63,6 +68,7 @@ export class StudentsController {
   constructor(
     private readonly students: StudentsService,
     private readonly recommendations: JobRecommendationsService,
+    private readonly comparison: JobComparisonService,
   ) {}
 
   @Get('recommendations')
@@ -105,6 +111,44 @@ export class StudentsController {
       body?.consentToExternalProcessing === true,
       body?.locale ?? 'en',
     );
+  }
+
+  @Post('jobs/compare')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary:
+      'Compare 2 to 3 published jobs side by side with match scores and skill gaps',
+  })
+  @ApiResponse({ status: 404, description: 'JOB_NOT_FOUND' })
+  @ApiResponse({
+    status: 503,
+    description: 'Job comparison scoring unavailable',
+  })
+  compareJobs(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CompareJobsDto,
+  ) {
+    return this.comparison.compareJobs(user.id, dto.jobIds);
+  }
+
+  @Post('jobs/compare/ai-advice')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary:
+      'Generate advisory AI pros/cons and application priority ranking for 2 to 3 published jobs',
+  })
+  @ApiResponse({ status: 404, description: 'JOB_NOT_FOUND' })
+  @ApiResponse({
+    status: 503,
+    description: 'AI comparison advisor unavailable',
+  })
+  getJobComparisonAiAdvice(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CompareJobsAiAdviceDto,
+  ) {
+    return this.comparison.getComparisonAiAdvice(user.id, dto);
   }
 
   @Get('profile')

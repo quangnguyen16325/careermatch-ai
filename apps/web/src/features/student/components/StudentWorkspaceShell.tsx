@@ -8,6 +8,7 @@ import {
   FileText,
   GraduationCap,
   List,
+  Scales,
   Sparkle,
   UserCircle,
 } from "@phosphor-icons/react";
@@ -41,6 +42,7 @@ const navGroups: readonly {
       { id: "recommendations", labelKey: "student.nav.recommendations", Icon: Sparkle, tone: "violet" },
       { id: "jobs", labelKey: "student.nav.jobs", Icon: Compass, tone: "sky" },
       { id: "saved-jobs", labelKey: "student.nav.savedJobs", Icon: BookmarkSimple, tone: "amber" },
+      { id: "compare", labelKey: "student.nav.compare", Icon: Scales, tone: "teal" },
       { id: "applications", labelKey: "student.nav.applications", Icon: Briefcase, tone: "teal" },
     ],
   },
