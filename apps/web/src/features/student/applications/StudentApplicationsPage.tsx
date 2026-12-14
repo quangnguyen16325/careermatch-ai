@@ -1802,7 +1802,6 @@ export function StudentApplicationsPage() {
     statusFilteredApplications,
     query,
   );
-  const applicationsByLane = groupByApplicationLane(filteredApplications);
 
   const filterOptions: Array<{
     value: ApplicationFilter;
