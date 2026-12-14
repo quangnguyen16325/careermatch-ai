@@ -17,6 +17,8 @@ from .advisor import (
     JobFitAdviceRequest,
     JobFitAdviceResponse,
     StarImprovementResponse,
+    StartupTeammateFitRequest,
+    StartupTeammateFitResponse,
 )
 from .config import settings
 from .document_api import router as document_router
@@ -296,3 +298,19 @@ async def advisor_compare_jobs(
     correlation_id = trace_response(response, correlation_header, request.correlation_id)
     response.headers["Cache-Control"] = "no-store"
     return await advisor.compare_jobs(request, correlation_id)
+
+
+@app.post(
+    "/v1/advisor/startup-fit",
+    response_model=StartupTeammateFitResponse,
+    responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},
+)
+async def advisor_startup_fit(
+    request: StartupTeammateFitRequest,
+    response: Response,
+    advisor: Annotated[CareerAdvisor, Depends(get_career_advisor)],
+    correlation_header: CorrelationHeader = None,
+) -> StartupTeammateFitResponse:
+    correlation_id = trace_response(response, correlation_header, request.correlation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await advisor.advise_startup_fit(request, correlation_id)
