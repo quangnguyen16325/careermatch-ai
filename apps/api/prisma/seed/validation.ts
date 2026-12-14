@@ -1,4 +1,7 @@
-import { ApplicationStatus, UserRole } from '../../src/generated/prisma/enums.js';
+import {
+  ApplicationStatus,
+  UserRole,
+} from '../../src/generated/prisma/enums.js';
 import type { Prisma } from '../../src/generated/prisma/client.js';
 import type { SeedProfile } from './config.js';
 import { demoEmail } from './helpers.js';
@@ -6,21 +9,49 @@ import { demoEmail } from './helpers.js';
 export type ApplicationHistorySnapshot = {
   id: string;
   status: ApplicationStatus;
-  history: { toStatus: ApplicationStatus; createdAt: Date }[];
+  history: {
+    fromStatus: ApplicationStatus | null;
+    toStatus: ApplicationStatus;
+    createdAt: Date;
+  }[];
 };
 
-export function findApplicationHistoryIssues(applications: readonly ApplicationHistorySnapshot[]): string[] {
+export function findApplicationHistoryIssues(
+  applications: readonly ApplicationHistorySnapshot[],
+): string[] {
   const issues: string[] = [];
   for (const application of applications) {
     if (application.history.length === 0) {
       issues.push(`${application.id}: missing status history`);
       continue;
     }
+    if (application.history[0]!.fromStatus !== null) {
+      issues.push(
+        `${application.id}: first status history entry must have no previous status`,
+      );
+    }
     const last = application.history.at(-1)!;
-    if (last.toStatus !== application.status) issues.push(`${application.id}: latest history status differs from application status`);
+    if (last.toStatus !== application.status)
+      issues.push(
+        `${application.id}: latest history status differs from application status`,
+      );
     for (let index = 1; index < application.history.length; index += 1) {
-      if (application.history[index]!.createdAt < application.history[index - 1]!.createdAt) {
-        issues.push(`${application.id}: status history timestamps are out of order`);
+      if (
+        application.history[index]!.fromStatus !==
+        application.history[index - 1]!.toStatus
+      ) {
+        issues.push(
+          `${application.id}: status history transition chain is inconsistent`,
+        );
+        break;
+      }
+      if (
+        application.history[index]!.createdAt <
+        application.history[index - 1]!.createdAt
+      ) {
+        issues.push(
+          `${application.id}: status history timestamps are out of order`,
+        );
         break;
       }
     }
@@ -63,21 +94,50 @@ export type SeedValidationSummary = {
   };
 };
 
-function groupCounts<T extends string>(entries: readonly { key: T; count: number }[]): Record<string, number> {
+function groupCounts<T extends string>(
+  entries: readonly { key: T; count: number }[],
+): Record<string, number> {
   return Object.fromEntries(entries.map((entry) => [entry.key, entry.count]));
 }
 
-export async function validateSeedData(tx: Prisma.TransactionClient, profile: SeedProfile): Promise<SeedValidationSummary> {
+export async function validateSeedData(
+  tx: Prisma.TransactionClient,
+  profile: SeedProfile,
+): Promise<SeedValidationSummary> {
   const studentEmails = [
-    'student.alex@careermatch.local', 'student.baole@careermatch.local',
-    ...Array.from({ length: Math.max(profile.users.student - 2, 0) }, (_, index) => demoEmail('student', index + 3)),
+    'student.alex@careermatch.local',
+    'student.baole@careermatch.local',
+    ...Array.from(
+      { length: Math.max(profile.users.student - 2, 0) },
+      (_, index) => demoEmail('student', index + 3),
+    ),
   ];
   const [
-    users, usersByRole, usersByStatus, studentProfiles, employerProfiles, companiesByStatus,
-    categories, skills, jobsByStatus, studentSkills, jobSkills, cvs, cvAnalysesByStatus,
-    extractedSkills, matches, savedJobs, applicationsByStatus, applicationHistories,
-    interviewsByStatus, notifications, reports, auditLogs,
-    demoApplications, demoJobs, interviewApplicationsWithoutInterview,
+    users,
+    usersByRole,
+    usersByStatus,
+    studentProfiles,
+    employerProfiles,
+    companiesByStatus,
+    categories,
+    skills,
+    jobsByStatus,
+    studentSkills,
+    jobSkills,
+    cvs,
+    cvAnalysesByStatus,
+    extractedSkills,
+    matches,
+    savedJobs,
+    applicationsByStatus,
+    applicationHistories,
+    interviewsByStatus,
+    notifications,
+    reports,
+    auditLogs,
+    demoApplications,
+    demoJobs,
+    interviewApplicationsWithoutInterview,
     acceptedApplicationsWithoutInterview,
   ] = await Promise.all([
     tx.user.count(),
@@ -103,42 +163,110 @@ export async function validateSeedData(tx: Prisma.TransactionClient, profile: Se
     tx.report.count(),
     tx.auditLog.count(),
     tx.application.findMany({
-      where: { student: { user: { email: { in: studentEmails } } }, job: { title: { startsWith: '[DEMO ' } } },
-      select: { id: true, status: true, history: { select: { toStatus: true, createdAt: true }, orderBy: { createdAt: 'asc' } } },
+      where: {
+        student: { user: { email: { in: studentEmails } } },
+        job: { title: { startsWith: '[DEMO ' } },
+      },
+      select: {
+        id: true,
+        status: true,
+        history: {
+          select: { fromStatus: true, toStatus: true, createdAt: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
     }),
     tx.job.findMany({
       where: { title: { startsWith: '[DEMO ' } },
-      select: { company: { select: { employers: { select: { user: { select: { status: true } } } } } } },
+      select: {
+        company: {
+          select: {
+            employers: { select: { user: { select: { status: true } } } },
+          },
+        },
+      },
     }),
-    tx.application.count({ where: { status: ApplicationStatus.INTERVIEW, student: { user: { email: { in: studentEmails } } }, job: { title: { startsWith: '[DEMO ' } }, interviews: { none: {} } } }),
-    tx.application.count({ where: { status: ApplicationStatus.ACCEPTED, student: { user: { email: { in: studentEmails } } }, job: { title: { startsWith: '[DEMO ' } }, interviews: { none: {} } } }),
+    tx.application.count({
+      where: {
+        status: ApplicationStatus.INTERVIEW,
+        student: { user: { email: { in: studentEmails } } },
+        job: { title: { startsWith: '[DEMO ' } },
+        interviews: { none: {} },
+      },
+    }),
+    tx.application.count({
+      where: {
+        status: ApplicationStatus.ACCEPTED,
+        student: { user: { email: { in: studentEmails } } },
+        job: { title: { startsWith: '[DEMO ' } },
+        interviews: { none: {} },
+      },
+    }),
   ]);
   const jobsSnapshot = demoApplications as ApplicationHistorySnapshot[];
-  const jobsWithoutActiveEmployer = (demoJobs as { company: { employers: { user: { status: string } }[] } }[])
-    .filter((job) => !job.company.employers.some((employer) => employer.user.status === 'ACTIVE')).length;
-  const roleMap = Object.fromEntries(usersByRole.map((entry) => [entry.role, entry._count._all])) as Partial<Record<UserRole, number>>;
+  const jobsWithoutActiveEmployer = (
+    demoJobs as { company: { employers: { user: { status: string } }[] } }[]
+  ).filter(
+    (job) =>
+      !job.company.employers.some(
+        (employer) => employer.user.status === 'ACTIVE',
+      ),
+  ).length;
+  const roleMap = Object.fromEntries(
+    usersByRole.map((entry) => [entry.role, entry._count._all]),
+  ) as Partial<Record<UserRole, number>>;
   return {
     profile: profile.name,
     totals: {
       users,
       usersByRole: roleMap,
-      usersByStatus: groupCounts(usersByStatus.map((entry) => ({ key: entry.status, count: entry._count._all }))),
+      usersByStatus: groupCounts(
+        usersByStatus.map((entry) => ({
+          key: entry.status,
+          count: entry._count._all,
+        })),
+      ),
       studentProfiles,
       employerProfiles,
-      companiesByStatus: groupCounts(companiesByStatus.map((entry) => ({ key: entry.verificationStatus, count: entry._count._all }))),
+      companiesByStatus: groupCounts(
+        companiesByStatus.map((entry) => ({
+          key: entry.verificationStatus,
+          count: entry._count._all,
+        })),
+      ),
       categories,
       skills,
-      jobsByStatus: groupCounts(jobsByStatus.map((entry) => ({ key: entry.status, count: entry._count._all }))),
+      jobsByStatus: groupCounts(
+        jobsByStatus.map((entry) => ({
+          key: entry.status,
+          count: entry._count._all,
+        })),
+      ),
       studentSkills,
       jobSkills,
       cvs,
-      cvAnalysesByStatus: groupCounts(cvAnalysesByStatus.map((entry) => ({ key: entry.status, count: entry._count._all }))),
+      cvAnalysesByStatus: groupCounts(
+        cvAnalysesByStatus.map((entry) => ({
+          key: entry.status,
+          count: entry._count._all,
+        })),
+      ),
       extractedSkills,
       matches,
       savedJobs,
-      applicationsByStatus: groupCounts(applicationsByStatus.map((entry) => ({ key: entry.status, count: entry._count._all }))),
+      applicationsByStatus: groupCounts(
+        applicationsByStatus.map((entry) => ({
+          key: entry.status,
+          count: entry._count._all,
+        })),
+      ),
       applicationHistories,
-      interviewsByStatus: groupCounts(interviewsByStatus.map((entry) => ({ key: entry.status, count: entry._count._all }))),
+      interviewsByStatus: groupCounts(
+        interviewsByStatus.map((entry) => ({
+          key: entry.status,
+          count: entry._count._all,
+        })),
+      ),
       notifications,
       reports,
       auditLogs,
@@ -147,8 +275,10 @@ export async function validateSeedData(tx: Prisma.TransactionClient, profile: Se
       demoApplicationsChecked: jobsSnapshot.length,
       applicationHistoryIssues: findApplicationHistoryIssues(jobsSnapshot),
       demoJobsWithoutActiveEmployer: jobsWithoutActiveEmployer,
-      interviewApplicationsWithoutInterview: interviewApplicationsWithoutInterview,
-      acceptedApplicationsWithoutInterview: acceptedApplicationsWithoutInterview,
+      interviewApplicationsWithoutInterview:
+        interviewApplicationsWithoutInterview,
+      acceptedApplicationsWithoutInterview:
+        acceptedApplicationsWithoutInterview,
     },
   };
 }
