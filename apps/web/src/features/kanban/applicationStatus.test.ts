@@ -8,6 +8,7 @@ import {
   applicationLaneLabel,
   canStudentWithdrawFromLane,
   getEmployerTransition,
+  groupByApplicationLane,
   isApplicationStatus,
   isTerminalApplicationStatus,
 } from "./applicationStatus";
@@ -57,6 +58,17 @@ describe("application lane mapping", () => {
 
   it("keeps Saved Jobs outside the application lifecycle", () => {
     expect(isApplicationStatus("SAVED_JOB")).toBe(false);
+  });
+
+  it("groups applications into every lane without losing empty lanes", () => {
+    const grouped = groupByApplicationLane([
+      { id: "a", status: "SUBMITTED" as const },
+      { id: "b", status: "INTERVIEW" as const },
+      { id: "c", status: "SUBMITTED" as const },
+    ]);
+    expect(grouped.SUBMITTED.map(({ id }) => id)).toEqual(["a", "c"]);
+    expect(grouped.INTERVIEW.map(({ id }) => id)).toEqual(["b"]);
+    expect(grouped.ACCEPTED).toEqual([]);
   });
 });
 

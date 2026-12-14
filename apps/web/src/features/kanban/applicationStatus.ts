@@ -35,6 +35,17 @@ export const STUDENT_LANE_ORDER: readonly ApplicationLaneId[] = APPLICATION_LANE
   ({ id }) => id,
 );
 
+export function groupByApplicationLane<T extends { status: ApplicationLaneId }>(
+  applications: readonly T[],
+): Record<ApplicationLaneId, T[]> {
+  const lanes = {} as Record<ApplicationLaneId, T[]>;
+  for (const status of STUDENT_LANE_ORDER) lanes[status] = [];
+  for (const application of applications) {
+    lanes[applicationLaneForStatus(application.status)].push(application);
+  }
+  return lanes;
+}
+
 /** Employer's active workflow ends at INTERVIEW; outcomes remain distinct in a decision lane. */
 export const EMPLOYER_LANE_ORDER: readonly ApplicationLaneId[] = [
   "SUBMITTED",
