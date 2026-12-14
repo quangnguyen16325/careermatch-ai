@@ -56,6 +56,11 @@ export function applicationStatusTargets(profile: SeedProfile): Record<Applicati
   };
 }
 
+export function interviewFixtureStatus(applicationStatus: ApplicationStatus, ordinal: number): InterviewStatus {
+  if (applicationStatus === ApplicationStatus.ACCEPTED) return InterviewStatus.COMPLETED;
+  return [InterviewStatus.PROPOSED, InterviewStatus.ACCEPTED, InterviewStatus.DECLINED, InterviewStatus.CANCELLED][ordinal % 4]!;
+}
+
 function inChunks<T>(items: readonly T[], size: number): T[][] {
   const chunks: T[][] = [];
   for (let index = 0; index < items.length; index += size) chunks.push(items.slice(index, index + size));
@@ -145,13 +150,21 @@ export async function seedExpandedApplications(
         });
       });
       if (status === ApplicationStatus.INTERVIEW || status === ApplicationStatus.ACCEPTED) {
+        const interviewStatus = interviewFixtureStatus(status, interviewRows.length);
+        const scheduledAt = interviewStatus === InterviewStatus.PROPOSED
+          ? new Date(Date.UTC(2026, 11, 15 + (interviewRows.length % 10)))
+          : interviewStatus === InterviewStatus.ACCEPTED
+            ? new Date(Date.UTC(2026, 11, 14, 9 + (interviewRows.length % 8)))
+            : status === ApplicationStatus.ACCEPTED
+              ? new Date(submittedAt.getTime() + 86400000)
+              : new Date(Date.UTC(2026, 9, 1 + (interviewRows.length % 30)));
         interviewRows.push({
           id: stableSeedUuid(`application-interview:${id}`),
           applicationId: id,
-          scheduledAt: status === ApplicationStatus.ACCEPTED ? new Date(submittedAt.getTime() + 86400000) : new Date(Date.UTC(2026, 11, 15 + (interviewRows.length % 10))),
+          scheduledAt,
           durationMin: 45,
-          status: status === ApplicationStatus.ACCEPTED ? InterviewStatus.COMPLETED : InterviewStatus.PROPOSED,
-          location: status === ApplicationStatus.ACCEPTED ? 'CareerMatch demo interview room' : null,
+          status: interviewStatus,
+          location: interviewStatus === InterviewStatus.ACCEPTED ? 'CareerMatch demo interview room' : null,
           notes: 'Synthetic interview fixture; no meeting invitation was sent.',
         });
       }

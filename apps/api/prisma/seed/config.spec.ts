@@ -3,9 +3,9 @@ import { assertSeedProfileAllowed, getSeedProfile } from './config.js';
 import { createSeedRandom, demoEmail, stableSeedUuid, uniqueBy } from './helpers.js';
 import { DEMO_CATEGORIES, DEMO_SKILLS } from './catalog.js';
 import { createDemoResumePdf, targetJobCounts } from './career-data.js';
-import { ApplicationStatus, UserRole } from '../../src/generated/prisma/enums.js';
+import { ApplicationStatus, InterviewStatus, UserRole } from '../../src/generated/prisma/enums.js';
 import { canTransitionApplication } from '../../src/recruitment/recruitment-transitions.js';
-import { applicationStatusTargets, buildApplicationHistory } from './applications.js';
+import { applicationStatusTargets, buildApplicationHistory, interviewFixtureStatus } from './applications.js';
 
 describe('seed profiles', () => {
   it('defaults to the minimal fixture profile and exposes configured targets', () => {
@@ -57,6 +57,12 @@ describe('deterministic seed helpers', () => {
     expect(Object.values(targets).reduce((sum, count) => sum + count, 0)).toBe(600);
     expect(targets[ApplicationStatus.INTERVIEW] + targets[ApplicationStatus.ACCEPTED]).toBe(120);
     expect(applicationStatusTargets(getSeedProfile('large'))[ApplicationStatus.INTERVIEW] + applicationStatusTargets(getSeedProfile('large'))[ApplicationStatus.ACCEPTED]).toBe(500);
+  });
+
+  it('uses only supported interview states for the demo schedule and hiring outcomes', () => {
+    const interviewStates = Array.from({ length: 4 }, (_, index) => interviewFixtureStatus(ApplicationStatus.INTERVIEW, index));
+    expect(new Set(interviewStates)).toEqual(new Set([InterviewStatus.PROPOSED, InterviewStatus.ACCEPTED, InterviewStatus.DECLINED, InterviewStatus.CANCELLED]));
+    expect(interviewFixtureStatus(ApplicationStatus.ACCEPTED, 0)).toBe(InterviewStatus.COMPLETED);
   });
 
   it('generates stable valid UUIDs independent of invocation order', () => {

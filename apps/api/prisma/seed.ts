@@ -3,6 +3,7 @@ import { assertSeedProfileAllowed, getSeedProfile } from './seed/config.js';
 import { seedExpandedCatalogAndUsers } from './seed/catalog.js';
 import { seedExpandedCareerData } from './seed/career-data.js';
 import { seedExpandedApplications } from './seed/applications.js';
+import { seedExpandedAdminScenarios } from './seed/communications-admin.js';
 import { config } from 'dotenv';
 import { PasswordService } from '../src/auth/password.service.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -677,7 +678,8 @@ async function main() {
       const identitySummary = await seedExpandedCatalogAndUsers(tx, seedProfile, DEFAULT_PASSWORD_HASH);
       const careerSummary = await seedExpandedCareerData(tx, seedProfile);
       const applicationSummary = await seedExpandedApplications(tx, seedProfile);
-      return { ...identitySummary, ...careerSummary, ...applicationSummary };
+      const adminSummary = await seedExpandedAdminScenarios(tx, seedProfile);
+      return { ...identitySummary, ...careerSummary, ...applicationSummary, ...adminSummary };
     },
     { timeout: 60000 },
   );
