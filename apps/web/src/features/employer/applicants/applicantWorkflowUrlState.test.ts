@@ -34,6 +34,19 @@ describe("applicant workflow URL state", () => {
     });
   });
 
+  it("restores and serializes the declined status filter", () => {
+    const state = parseApplicantWorkflowUrlState(
+      "?jobId=job-1&status=DECLINED",
+    );
+    expect(state.filters.status).toBe("DECLINED");
+    expect(
+      serializeApplicantWorkflowUrlState({
+        ...state,
+        page: 1,
+      }),
+    ).toBe("?jobId=job-1&status=DECLINED");
+  });
+
   it("persists only supported server filters and page state", () => {
     const state = {
       jobId: "job-1",

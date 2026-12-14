@@ -8,6 +8,7 @@ const statuses: readonly ApplicantStatus[] = [
   "INTERVIEW",
   "ACCEPTED",
   "REJECTED",
+  "DECLINED",
   "WITHDRAWN",
 ];
 

@@ -10,6 +10,7 @@ export const APPLICANT_LANES: Array<{
   { id: "INTERVIEW", label: "Interview" },
   { id: "ACCEPTED", label: "Accepted" },
   { id: "REJECTED", label: "Rejected" },
+  { id: "DECLINED", label: "Declined" },
   { id: "WITHDRAWN", label: "Withdrawn" },
 ];
 
@@ -23,6 +24,7 @@ function groupApplicantsByStatus(
     INTERVIEW: [],
     ACCEPTED: [],
     REJECTED: [],
+    DECLINED: [],
     WITHDRAWN: [],
   };
 

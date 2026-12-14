@@ -51,7 +51,7 @@ describe('Recruitment State Transitions (CM-081)', () => {
       ).toBe(true);
     });
 
-    it('allows employer to reject candidates from any non-terminal state', () => {
+    it('allows employer to reject or decline candidates from any non-terminal state', () => {
       const nonTerminalStates = [
         ApplicationStatus.SUBMITTED,
         ApplicationStatus.REVIEWING,
@@ -60,13 +60,14 @@ describe('Recruitment State Transitions (CM-081)', () => {
       ];
 
       for (const state of nonTerminalStates) {
-        expect(
-          canTransitionApplication(
-            state,
-            ApplicationStatus.REJECTED,
-            UserRole.EMPLOYER,
-          ),
-        ).toBe(true);
+        for (const outcome of [
+          ApplicationStatus.REJECTED,
+          ApplicationStatus.DECLINED,
+        ]) {
+          expect(
+            canTransitionApplication(state, outcome, UserRole.EMPLOYER),
+          ).toBe(true);
+        }
       }
     });
 
@@ -127,6 +128,7 @@ describe('Recruitment State Transitions (CM-081)', () => {
       const terminalStates = [
         ApplicationStatus.ACCEPTED,
         ApplicationStatus.REJECTED,
+        ApplicationStatus.DECLINED,
         ApplicationStatus.WITHDRAWN,
       ];
       const allStates = Object.values(ApplicationStatus);

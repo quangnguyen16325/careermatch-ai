@@ -24,6 +24,8 @@ import {
   KanbanBoard,
   KanbanCard,
   KanbanColumn,
+} from "../../kanban/components/KanbanBoard";
+import {
   KanbanViewToggle,
   type KanbanViewMode,
 } from "../../../components/ui/KanbanView";
@@ -55,6 +57,7 @@ import {
 } from "./studentApplicationApi";
 import { ApiError } from "../../../shared/api";
 import { rejectionAnalysisErrorMessage } from "../studentErrors";
+import { KanbanSavedJobsSection } from "./KanbanSavedJobsSection";
 import {
   APPLICATION_LANES,
   completedStatuses,
@@ -1983,54 +1986,7 @@ export function StudentApplicationsPage() {
                 </div>
               </div>
 
-              {view === "kanban" ? (
-                <>
-                <KanbanBoard
-                  label={ui("Application status board")}
-                  description={ui("Your applications are grouped by their current server-reported status.")}
-                >
-                  {APPLICATION_LANES.map((lane) => {
-                    const items = applicationsByLane[lane.id];
-                    return (
-                      <KanbanColumn
-                        key={lane.id}
-                        id={`student-${lane.id.toLowerCase()}`}
-                        label={lane.studentLabel}
-                        count={items.length}
-                        itemsCount={items.length}
-                        emptyMessage={ui("No applications in this status.")}
-                      >
-                        {items.map((application) => (
-                          <KanbanCard key={application.id} label={`${application.job.title} — ${lane.studentLabel}`}>
-                            <p className="font-bold text-slate-950">{application.job.title}</p>
-                            <p className="mt-1 text-sm text-slate-600">{application.job.company.name}</p>
-                            {application.job.location ? <p className="mt-1 text-xs text-slate-500">{application.job.location}</p> : null}
-                            <p className="mt-3 text-xs text-slate-500">{ui("Applied")}: {formatDate(application.submittedAt)}</p>
-                            <button
-                              type="button"
-                              className="mt-3 min-h-10 text-sm font-semibold text-emerald-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-emerald-700"
-                              onClick={() => setExpandedApplicationId(application.id)}
-                            >
-                              {ui("View application details")}
-                            </button>
-                            {expandedApplicationId === application.id ? (
-                              <div className="mt-3 border-t border-slate-100 pt-3">
-                                <ApplicationCard
-                                  application={application}
-                                  expanded
-                                  onToggle={() => setExpandedApplicationId(null)}
-                                />
-                              </div>
-                            ) : null}
-                          </KanbanCard>
-                        ))}
-                      </KanbanColumn>
-                    );
-                  })}
-                </KanbanBoard>
-                <KanbanSavedJobsSection />
-                </>
-              ) : filteredApplications.length === 0 ? (
+              {filteredApplications.length === 0 ? (
                 <Card padding="lg" className="text-center">
                   <p className="font-bold text-[#17212c]">
                     {ui("No applications match this view")}
@@ -2052,7 +2008,75 @@ export function StudentApplicationsPage() {
                     {ui("Clear filters")}
                   </Button>
                 </Card>
-              ) : view === "list" ? (
+              ) : view === "kanban" ? (
+                <>
+                  <KanbanBoard
+                    label={ui("Application status board")}
+                    description={ui(
+                      "Your applications are grouped by their current status.",
+                    )}
+                  >
+                    {APPLICATION_LANES.map((lane) => {
+                      const laneApplications = applicationsByLane[lane.id];
+                      const laneLabel = tx(lane.label, lane.labelVi);
+                      return (
+                        <KanbanColumn
+                          key={lane.id}
+                          id={`student-${lane.id}`}
+                          label={laneLabel}
+                          count={laneApplications.length}
+                          itemsCount={laneApplications.length}
+                          emptyMessage={ui("No applications in this status.")}
+                        >
+                          {laneApplications.map((application) => (
+                            <KanbanCard
+                              key={application.id}
+                              label={`${application.job.title} — ${laneLabel}`}
+                            >
+                              <p className="font-bold text-slate-950">
+                                {application.job.title}
+                              </p>
+                              <p className="mt-1 text-sm text-slate-600">
+                                {application.job.company.name}
+                              </p>
+                              {application.job.location ? (
+                                <p className="mt-1 text-xs text-slate-500">
+                                  {application.job.location}
+                                </p>
+                              ) : null}
+                              <p className="mt-3 text-xs text-slate-500">
+                                {ui("Applied")}:{" "}
+                                {formatDate(application.submittedAt)}
+                              </p>
+                              <button
+                                type="button"
+                                className="mt-3 min-h-10 text-sm font-semibold text-emerald-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                                onClick={() =>
+                                  setExpandedApplicationId(application.id)
+                                }
+                              >
+                                {ui("View application details")}
+                              </button>
+                              {expandedApplicationId === application.id ? (
+                                <div className="mt-3 border-t border-slate-100 pt-3">
+                                  <ApplicationCard
+                                    application={application}
+                                    expanded
+                                    onToggle={() =>
+                                      setExpandedApplicationId(null)
+                                    }
+                                  />
+                                </div>
+                              ) : null}
+                            </KanbanCard>
+                          ))}
+                        </KanbanColumn>
+                      );
+                    })}
+                  </KanbanBoard>
+                  <KanbanSavedJobsSection />
+                </>
+              ) : (
                 <div className="grid gap-5 xl:grid-cols-2">
                   {filteredApplications.map((application) => (
                     <ApplicationCard
@@ -2067,43 +2091,6 @@ export function StudentApplicationsPage() {
                     />
                   ))}
                 </div>
-              ) : (
-                <KanbanBoard label={ui("Applications grouped by status")}>
-                  {APPLICATION_LANES.map((lane) => {
-                    const laneApplications = applicationsByLane[lane.id];
-                    return (
-                      <KanbanColumn
-                        key={lane.id}
-                        title={tx(lane.label, lane.labelVi)}
-                        count={laneApplications.length}
-                      >
-                        {laneApplications.length > 0 ? (
-                          laneApplications.map((application) => (
-                            <KanbanCard key={application.id}>
-                              <ApplicationCard
-                                application={application}
-                                expanded={
-                                  expandedApplicationId === application.id
-                                }
-                                onToggle={() =>
-                                  setExpandedApplicationId((current) =>
-                                    current === application.id
-                                      ? null
-                                      : application.id,
-                                  )
-                                }
-                              />
-                            </KanbanCard>
-                          ))
-                        ) : (
-                          <p className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-4 text-sm text-slate-500">
-                            {ui("No applications in this stage")}
-                          </p>
-                        )}
-                      </KanbanColumn>
-                    );
-                  })}
-                </KanbanBoard>
               )}
             </>
           )}

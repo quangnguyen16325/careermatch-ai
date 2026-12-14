@@ -15,6 +15,7 @@ export type ApplicantStatus =
   | "INTERVIEW"
   | "ACCEPTED"
   | "REJECTED"
+  | "DECLINED"
   | "WITHDRAWN";
 
 export type RankingEvidence = {

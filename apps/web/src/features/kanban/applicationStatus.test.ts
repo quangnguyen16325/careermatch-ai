@@ -24,10 +24,10 @@ describe("application lane mapping", () => {
 
   it("defines a stable lane order for both audiences", () => {
     expect(STUDENT_LANE_ORDER).toEqual([
-      "SUBMITTED", "REVIEWING", "SHORTLISTED", "INTERVIEW", "ACCEPTED", "REJECTED", "WITHDRAWN",
+      "SUBMITTED", "REVIEWING", "SHORTLISTED", "INTERVIEW", "ACCEPTED", "REJECTED", "DECLINED", "WITHDRAWN",
     ]);
     expect(EMPLOYER_LANE_ORDER).toEqual([
-      "SUBMITTED", "REVIEWING", "SHORTLISTED", "INTERVIEW", "ACCEPTED", "REJECTED", "WITHDRAWN",
+      "SUBMITTED", "REVIEWING", "SHORTLISTED", "INTERVIEW", "ACCEPTED", "REJECTED", "DECLINED", "WITHDRAWN",
     ]);
   });
 
@@ -38,15 +38,16 @@ describe("application lane mapping", () => {
     ["INTERVIEW", "Interview", "Interview"],
     ["ACCEPTED", "Accepted", "Accepted"],
     ["REJECTED", "Rejected", "Rejected"],
+    ["DECLINED", "Declined", "Declined"],
     ["WITHDRAWN", "Withdrawn", "Withdrawn"],
   ] as const)("uses audience labels for %s", (status, studentLabel, employerLabel) => {
     expect(applicationLaneLabel(status, "student")).toBe(studentLabel);
     expect(applicationLaneLabel(status, "employer")).toBe(employerLabel);
   });
 
-  it("marks only accepted, rejected and withdrawn as terminal", () => {
+  it("marks accepted, rejected, declined and withdrawn as terminal", () => {
     expect(APPLICATION_STATUSES.filter(isTerminalApplicationStatus)).toEqual([
-      "ACCEPTED", "REJECTED", "WITHDRAWN",
+      "ACCEPTED", "REJECTED", "DECLINED", "WITHDRAWN",
     ]);
   });
 
@@ -66,9 +67,11 @@ describe("application lane mapping", () => {
       { id: "a", status: "SUBMITTED" as const },
       { id: "b", status: "INTERVIEW" as const },
       { id: "c", status: "SUBMITTED" as const },
+      { id: "d", status: "DECLINED" as const },
     ]);
     expect(grouped.SUBMITTED.map(({ id }) => id)).toEqual(["a", "c"]);
     expect(grouped.INTERVIEW.map(({ id }) => id)).toEqual(["b"]);
+    expect(grouped.DECLINED.map(({ id }) => id)).toEqual(["d"]);
     expect(grouped.ACCEPTED).toEqual([]);
   });
 });

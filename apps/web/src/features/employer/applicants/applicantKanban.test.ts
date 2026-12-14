@@ -26,6 +26,7 @@ describe("applicant kanban grouping", () => {
       applicant("application-1", "SUBMITTED"),
       applicant("application-2", "INTERVIEW"),
       applicant("application-3", "REJECTED"),
+      applicant("application-4", "DECLINED"),
     ];
 
     const grouped = groupApplicantsByStatus(applicants);
@@ -38,6 +39,9 @@ describe("applicant kanban grouping", () => {
     );
     expect(grouped.REJECTED.map(({ applicationId }) => applicationId)).toEqual([
       "application-3",
+    ]);
+    expect(grouped.DECLINED.map(({ applicationId }) => applicationId)).toEqual([
+      "application-4",
     ]);
     expect(
       Object.values(grouped).reduce((total, lane) => total + lane.length, 0),

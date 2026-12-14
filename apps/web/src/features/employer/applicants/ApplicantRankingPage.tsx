@@ -52,6 +52,7 @@ const statuses = [
   "INTERVIEW",
   "ACCEPTED",
   "REJECTED",
+  "DECLINED",
   "WITHDRAWN",
 ] as const;
 

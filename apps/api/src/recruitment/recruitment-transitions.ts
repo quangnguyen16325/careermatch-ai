@@ -30,6 +30,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
       ApplicationStatus.REVIEWING,
       ApplicationStatus.SHORTLISTED,
       ApplicationStatus.REJECTED,
+      ApplicationStatus.DECLINED,
     ],
     [UserRole.STUDENT]: [ApplicationStatus.WITHDRAWN],
   },
@@ -37,6 +38,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
     [UserRole.EMPLOYER]: [
       ApplicationStatus.SHORTLISTED,
       ApplicationStatus.REJECTED,
+      ApplicationStatus.DECLINED,
     ],
     [UserRole.STUDENT]: [ApplicationStatus.WITHDRAWN],
   },
@@ -44,6 +46,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
     [UserRole.EMPLOYER]: [
       ApplicationStatus.INTERVIEW,
       ApplicationStatus.REJECTED,
+      ApplicationStatus.DECLINED,
     ],
     [UserRole.STUDENT]: [ApplicationStatus.WITHDRAWN],
   },
@@ -51,6 +54,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
     [UserRole.EMPLOYER]: [
       ApplicationStatus.ACCEPTED,
       ApplicationStatus.REJECTED,
+      ApplicationStatus.DECLINED,
     ],
     // In INTERVIEW, student must cancel/decline interview before withdrawing
     [UserRole.STUDENT]: [],

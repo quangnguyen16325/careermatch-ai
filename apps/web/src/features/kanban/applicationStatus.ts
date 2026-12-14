@@ -23,6 +23,7 @@ export const APPLICATION_LANES: readonly ApplicationLaneDefinition[] = [
   { id: "INTERVIEW", studentLabel: "Interview", employerLabel: "Interview", isTerminal: false },
   { id: "ACCEPTED", studentLabel: "Accepted", employerLabel: "Accepted", isTerminal: true },
   { id: "REJECTED", studentLabel: "Rejected", employerLabel: "Rejected", isTerminal: true },
+  { id: "DECLINED", studentLabel: "Declined", employerLabel: "Declined", isTerminal: true },
   { id: "WITHDRAWN", studentLabel: "Withdrawn", employerLabel: "Withdrawn", isTerminal: true },
 ] as const satisfies readonly ApplicationLaneDefinition[];
 
@@ -54,6 +55,7 @@ export const EMPLOYER_LANE_ORDER: readonly ApplicationLaneId[] = [
   "INTERVIEW",
   "ACCEPTED",
   "REJECTED",
+  "DECLINED",
   "WITHDRAWN",
 ];
 
