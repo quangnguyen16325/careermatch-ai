@@ -280,6 +280,9 @@ async def advisor_cover_letter(
     correlation_id = trace_response(response, correlation_header, request.correlation_id)
     response.headers["Cache-Control"] = "no-store"
     return await advisor.generate_cover_letter(request, correlation_id)
+
+
+@app.post(
     "/v1/advisor/compare-jobs",
     response_model=JobComparisonResponse,
     responses={status: {"model": ErrorResponse} for status in (403, 422, 429, 502, 503, 504)},

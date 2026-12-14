@@ -191,6 +191,11 @@ export interface StarImprovementGenerationResult {
 export interface CoverLetterGenerationResult {
   content: string;
   missingInformation: string[];
+  provider: string;
+  model: string;
+  advisoryOnly: true;
+}
+
 export interface ComparableJobPayload {
   jobId: string;
   title: string;
@@ -806,6 +811,12 @@ export class CvAnalysisClient {
     return {
       content: data.content as string,
       missingInformation: data.missing_information as string[],
+      provider: data.provider as string,
+      model: data.model as string,
+      advisoryOnly: true,
+    };
+  }
+
   async compareJobs(request: JobComparisonRequest): Promise<JobComparisonResult> {
     const data = await this.call(
       '/v1/advisor/compare-jobs',

@@ -130,6 +130,11 @@ class ImprovementContext(BaseModel):
     submitted_cv: SubmittedCvSummary
     job: ImprovementJob
     rejection_feedback: str | None = Field(default=None, max_length=2000)
+    locale: Literal["vi", "en"] = "en"
+    consent_to_external_processing: bool = Field(default=False, strict=True)
+    correlation_id: CorrelationId | None = None
+
+
 class ComparableJobInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     job_id: str = Field(min_length=1, max_length=100)
@@ -160,6 +165,13 @@ class JobComparisonRequest(BaseModel):
     locale: Literal["vi", "en"] = "en"
     consent_to_external_processing: bool = Field(default=False, strict=True)
     correlation_id: CorrelationId | None = None
+
+    @model_validator(mode="after")
+    def validate_unique_job_ids(self) -> "JobComparisonRequest":
+        ids = [job.job_id for job in self.jobs]
+        if len(set(ids)) != len(ids):
+            raise ValueError("job_id values must be unique")
+        return self
 
 
 class CvProjectRewrite(BaseModel):
@@ -201,12 +213,10 @@ class StarImprovementPayload(BaseModel):
 
 
 class StarImprovementResponse(StarImprovementPayload):
-    @model_validator(mode="after")
-    def validate_unique_job_ids(self) -> "JobComparisonRequest":
-        ids = [job.job_id for job in self.jobs]
-        if len(set(ids)) != len(ids):
-            raise ValueError("job_id values must be unique")
-        return self
+    provider: str
+    model: str
+    advisory_only: Literal[True] = True
+    correlation_id: str | None = None
 
 
 class JobRankItem(BaseModel):
@@ -480,11 +490,6 @@ class CareerAdvisor:
         system_prompt: str,
         payload_type: type[ImprovementPayloadT],
     ) -> ImprovementPayloadT:
-    async def compare_jobs(
-        self, request: JobComparisonRequest, correlation_id: str | None = None
-    ) -> JobComparisonResponse:
-        if self.config.llm_provider == "mock":
-            return self._mock_compare_jobs(request, correlation_id)
         if self.config.llm_provider not in {"gemini", "groq"}:
             raise ProviderFailure("AI_CONFIGURATION_ERROR")
         if not request.consent_to_external_processing:
@@ -502,6 +507,15 @@ class CareerAdvisor:
         except ValidationError:
             raise ProviderFailure("AI_INVALID_RESPONSE", 502) from None
 
+    async def compare_jobs(
+        self, request: JobComparisonRequest, correlation_id: str | None = None
+    ) -> JobComparisonResponse:
+        if self.config.llm_provider == "mock":
+            return self._mock_compare_jobs(request, correlation_id)
+        if self.config.llm_provider not in {"gemini", "groq"}:
+            raise ProviderFailure("AI_CONFIGURATION_ERROR")
+        if not request.consent_to_external_processing:
+            raise ProviderFailure("AI_CONSENT_REQUIRED", 403)
 
         user_payload = {
             "student": {
@@ -1182,6 +1196,9 @@ class CareerAdvisor:
         return CoverLetterPayload(
             content="\n".join(paragraphs)[:5000],
             missing_information=missing[:8],
+        )
+
+    @staticmethod
     def _mock_compare_jobs(
         request: JobComparisonRequest, correlation_id: str | None
     ) -> JobComparisonResponse:

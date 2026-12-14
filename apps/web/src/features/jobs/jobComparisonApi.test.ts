@@ -40,6 +40,9 @@ describe("jobComparisonApi", () => {
             { skill: { id: "s-1", name: "TypeScript" }, required: true },
           ],
           match: {
+            calculationStatus: "COMPLETED",
+            requirementsSource: "STRUCTURED",
+            errorCode: null,
             score: 88,
             skillScore: 90,
             semanticScore: 84,
