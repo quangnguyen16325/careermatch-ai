@@ -187,3 +187,198 @@ def test_advisor_uses_requested_language_for_both_prompts(monkeypatch, locale, l
     )))
     assert len(prompts) == 2
     assert all(f"all user-facing text in {language}" in prompt for prompt in prompts)
+
+
+def _sample_compare_payload(**overrides):
+    base = {
+        "student_skills": ["TypeScript", "React", "Node.js"],
+        "student_headline": "Final-year CS student",
+        "student_career_goal": "Become a Full-Stack Backend Engineer",
+        "student_experience_summary": "Built CareerMatch AI with NestJS and React",
+        "jobs": [
+            {
+                "job_id": "job-1",
+                "title": "Backend Intern",
+                "company_name": "Acme Cloud",
+                "location": "Da Nang",
+                "work_mode": "Hybrid",
+                "employment_type": "Internship",
+                "salary": "8M - 12M VND",
+                "experience_level": "Intern",
+                "description": "Build NestJS microservices and PostgreSQL APIs.",
+                "requirements": "TypeScript, Node.js, PostgreSQL",
+                "benefits": "Mentorship and lunch allowance",
+                "required_skills": ["TypeScript", "Node.js", "PostgreSQL"],
+                "preferred_skills": ["Docker"],
+                "matched_skills": ["TypeScript", "Node.js"],
+                "missing_skills": ["PostgreSQL"],
+                "match_score": 82.0,
+            },
+            {
+                "job_id": "job-2",
+                "title": "Frontend Intern",
+                "company_name": "Pixel Labs",
+                "location": "Ho Chi Minh City",
+                "work_mode": "Remote",
+                "employment_type": "Internship",
+                "salary": None,
+                "experience_level": "Intern",
+                "description": "Build React design system components.",
+                "requirements": "React, TypeScript, Figma",
+                "benefits": "Flexible hours",
+                "required_skills": ["React", "TypeScript", "Figma"],
+                "preferred_skills": [],
+                "matched_skills": ["React", "TypeScript"],
+                "missing_skills": ["Figma"],
+                "match_score": 74.0,
+            },
+        ],
+        "locale": "en",
+        "consent_to_external_processing": False,
+    }
+    return base | overrides
+
+
+@pytest.mark.parametrize("locale", ["en", "vi"])
+def test_mock_compare_jobs_endpoint(locale):
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/advisor/compare-jobs",
+            json=_sample_compare_payload(locale=locale),
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["provider"] == "mock"
+        assert body["advisory_only"] is True
+        assert [item["job_id"] for item in body["recommended_order"]] == ["job-1", "job-2"]
+        assert [item["rank"] for item in body["recommended_order"]] == [1, 2]
+        assert {item["job_id"] for item in body["job_analyses"]} == {"job-1", "job-2"}
+        assert all(item["pros"] and item["cons"] for item in body["job_analyses"])
+        assert body["decision_tip"]
+
+
+def test_compare_jobs_rejects_invalid_counts_and_duplicates():
+    with TestClient(app) as client:
+        too_few = client.post(
+            "/v1/advisor/compare-jobs",
+            json=_sample_compare_payload(jobs=[_sample_compare_payload()["jobs"][0]]),
+        )
+        assert too_few.status_code == 422
+
+        dup_job = _sample_compare_payload()["jobs"][0]
+        duplicate = client.post(
+            "/v1/advisor/compare-jobs",
+            json=_sample_compare_payload(jobs=[dup_job, dup_job]),
+        )
+        assert duplicate.status_code == 422
+
+
+def test_groq_compare_jobs_enforces_consent_strict_schema_and_job_id_integrity(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+
+    def ok_handler(request):
+        body = json.loads(request.content)
+        schema = body["response_format"]["json_schema"]["schema"]
+        assert body["response_format"]["json_schema"]["strict"] is True
+        assert set(schema["required"]) == set(schema["properties"])
+        assert schema["additionalProperties"] is False
+        for definition in schema.get("$defs", {}).values():
+            if definition.get("type") == "object":
+                assert set(definition["required"]) == set(definition["properties"])
+                assert definition["additionalProperties"] is False
+
+        content = {
+            "summary": "Backend Intern aligns closer with your full-stack backend goal.",
+            "recommended_order": [
+                {"job_id": "job-1", "rank": 1, "reason": "Higher match score and clear salary."},
+                {"job_id": "job-2", "rank": 2, "reason": "Good React practice but less backend."},
+            ],
+            "job_analyses": [
+                {
+                    "job_id": "job-1",
+                    "pros": ["Transparent salary", "Matches TypeScript and Node.js"],
+                    "cons": ["Missing PostgreSQL"],
+                    "career_goal_alignment": "Strong alignment with backend engineering goal.",
+                },
+                {
+                    "job_id": "job-2",
+                    "pros": ["Remote work mode", "Matches React"],
+                    "cons": ["Salary not listed"],
+                    "career_goal_alignment": "Moderate alignment; primarily frontend focus.",
+                },
+            ],
+            "decision_tip": "Apply to Backend Intern first and review PostgreSQL fundamentals.",
+        }
+        payload = {
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(content)}}]
+        }
+        return httpx.Response(200, json=payload)
+
+    advisor = CareerAdvisor(
+        groq_config(llm_model="openai/gpt-oss-20b"),
+        httpx.MockTransport(ok_handler),
+    )
+    app.dependency_overrides[get_career_advisor] = lambda: advisor
+    try:
+        with TestClient(app) as client:
+            no_consent = client.post(
+                "/v1/advisor/compare-jobs",
+                json=_sample_compare_payload(consent_to_external_processing=False),
+            )
+            assert no_consent.status_code == 403
+            assert no_consent.json()["error_code"] == "AI_CONSENT_REQUIRED"
+
+            ok = client.post(
+                "/v1/advisor/compare-jobs",
+                json=_sample_compare_payload(consent_to_external_processing=True),
+            )
+            assert ok.status_code == 200
+            assert ok.json()["provider"] == "groq"
+            assert ok.json()["recommended_order"][0]["job_id"] == "job-1"
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_groq_compare_jobs_rejects_mismatched_job_ids(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+
+    def bad_ids_handler(_request):
+        content = {
+            "summary": "Comparison summary.",
+            "recommended_order": [
+                {"job_id": "job-1", "rank": 1, "reason": "First"},
+                {"job_id": "hallucinated-job", "rank": 2, "reason": "Second"},
+            ],
+            "job_analyses": [
+                {
+                    "job_id": "job-1",
+                    "pros": ["Good"],
+                    "cons": ["Gap"],
+                    "career_goal_alignment": "Fits.",
+                },
+                {
+                    "job_id": "job-2",
+                    "pros": ["Good"],
+                    "cons": ["Gap"],
+                    "career_goal_alignment": "Fits.",
+                },
+            ],
+            "decision_tip": "Apply soon.",
+        }
+        payload = {
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(content)}}]
+        }
+        return httpx.Response(200, json=payload)
+
+    advisor = CareerAdvisor(groq_config(), httpx.MockTransport(bad_ids_handler))
+    app.dependency_overrides[get_career_advisor] = lambda: advisor
+    try:
+        with TestClient(app) as client:
+            resp = client.post(
+                "/v1/advisor/compare-jobs",
+                json=_sample_compare_payload(consent_to_external_processing=True),
+            )
+            assert resp.status_code == 502
+            assert resp.json()["error_code"] == "AI_INVALID_RESPONSE"
+    finally:
+        app.dependency_overrides.clear()

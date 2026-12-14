@@ -6,6 +6,9 @@ import { StudentCvsPage } from "./StudentCvsPage";
 import { JobDiscoveryPage } from "../../jobs/JobDiscoveryPage";
 import { SavedJobsPage } from "../../jobs/SavedJobsPage";
 import { JobRecommendationsPage } from "../../jobs/JobRecommendationsPage";
+import { JobComparisonPage } from "../../jobs/JobComparisonPage";
+import { JobCompareProvider } from "../../jobs/JobCompareContext";
+import { JobCompareTray } from "../../jobs/JobCompareTray";
 import { StudentApplicationsProvider } from "../applications/StudentApplicationsProvider";
 import { StudentApplicationsPage } from "../applications/StudentApplicationsPage";
 import { StudentApplicationsStatusNotice } from "../applications/StudentApplicationsStatusNotice";
@@ -17,6 +20,7 @@ type StudentSection =
   | "cvs"
   | "jobs"
   | "saved-jobs"
+  | "compare"
   | "recommendations"
   | "applications"
   | "notifications";
@@ -26,6 +30,7 @@ const sectionTitleKeys: Record<StudentSection, TranslationKey> = {
   cvs: "student.title.cvs",
   jobs: "student.title.jobs",
   "saved-jobs": "student.title.savedJobs",
+  compare: "student.title.compare",
   recommendations: "student.title.recommendations",
   applications: "student.title.applications",
   notifications: "student.title.notifications",
@@ -37,6 +42,7 @@ function readSectionFromUrl(): StudentSection {
     requested === "cvs" ||
     requested === "jobs" ||
     requested === "saved-jobs" ||
+    requested === "compare" ||
     requested === "recommendations" ||
     requested === "notifications" ||
     requested === "applications"
@@ -77,28 +83,36 @@ export function StudentDashboardPage() {
 
   return (
     <StudentApplicationsProvider>
-      <StudentWorkspaceShell
-        section={section}
-        notifications={notifications}
-        onNavigate={navigate}
-      >
-        <StudentApplicationsStatusNotice />
-        {section === "notifications" ? (
-          <NotificationInboxPage {...notifications} onNavigate={navigate} />
-        ) : section === "cvs" ? (
-          <StudentCvsPage key={urlKey} onNavigate={navigate} />
-        ) : section === "jobs" ? (
-          <JobDiscoveryPage student />
-        ) : section === "saved-jobs" ? (
-          <SavedJobsPage />
-        ) : section === "applications" ? (
-          <StudentApplicationsPage />
-        ) : section === "recommendations" ? (
-          <JobRecommendationsPage onNavigate={navigate} />
-        ) : (
-          <StudentProfilePage onNavigate={navigate} />
-        )}
-      </StudentWorkspaceShell>
+      <JobCompareProvider>
+        <StudentWorkspaceShell
+          section={section}
+          notifications={notifications}
+          onNavigate={navigate}
+        >
+          <StudentApplicationsStatusNotice />
+          {section === "notifications" ? (
+            <NotificationInboxPage {...notifications} onNavigate={navigate} />
+          ) : section === "cvs" ? (
+            <StudentCvsPage key={urlKey} onNavigate={navigate} />
+          ) : section === "jobs" ? (
+            <JobDiscoveryPage student />
+          ) : section === "saved-jobs" ? (
+            <SavedJobsPage />
+          ) : section === "compare" ? (
+            <JobComparisonPage onNavigate={navigate} />
+          ) : section === "applications" ? (
+            <StudentApplicationsPage />
+          ) : section === "recommendations" ? (
+            <JobRecommendationsPage onNavigate={navigate} />
+          ) : (
+            <StudentProfilePage onNavigate={navigate} />
+          )}
+        </StudentWorkspaceShell>
+        <JobCompareTray
+          hidden={section === "compare"}
+          onCompare={() => navigate("/student?section=compare")}
+        />
+      </JobCompareProvider>
     </StudentApplicationsProvider>
   );
 }

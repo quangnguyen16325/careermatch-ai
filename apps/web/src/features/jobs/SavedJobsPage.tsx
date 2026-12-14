@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { useI18n } from "../../shared/i18n";
 import { SavedJobButton } from "./SavedJobButton";
+import { CompareJobToggleButton } from "./CompareJobToggleButton";
 import {
   getSavedJobs,
   type SavedJobsPage as SavedJobsResult,
@@ -213,13 +214,20 @@ export function SavedJobsPage() {
                     >
                       {tx("View job", "Xem chi tiết")} <ArrowUpRight aria-hidden="true" size={15} />
                     </a>
-                    <SavedJobButton
-                      jobId={job.id}
-                      size="sm"
-                      onSavedChange={(isSaved) =>
-                        handleSavedChange(job.id, isSaved)
-                      }
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CompareJobToggleButton
+                        jobId={job.id}
+                        title={job.title}
+                        companyName={job.company.name}
+                      />
+                      <SavedJobButton
+                        jobId={job.id}
+                        size="sm"
+                        onSavedChange={(isSaved) =>
+                          handleSavedChange(job.id, isSaved)
+                        }
+                      />
+                    </div>
                   </div>
                   <StudentJobApplicationAction
                     jobId={job.id}

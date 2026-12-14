@@ -14,6 +14,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { useI18n } from "../../shared/i18n";
 import { SavedJobButton } from "./SavedJobButton";
+import { CompareJobToggleButton } from "./CompareJobToggleButton";
 import { EMPTY_JOB_SEARCH_FILTERS, jobSearchUrl } from "./jobSearchState";
 import { CompanyAvatar } from "../companies/CompanyBrandElements";
 import { companyProfileUrl } from "../companies/publicCompanyApi";
@@ -307,6 +308,11 @@ function RecommendationCard({
         <a className="action-link text-xs" href={href}>
           {tx("Details", "Chi tiết")} <ArrowUpRight aria-hidden="true" size={14} weight="bold" />
         </a>
+        <CompareJobToggleButton
+          jobId={job.id}
+          title={job.title}
+          companyName={job.company.name}
+        />
         <SavedJobButton jobId={job.id} />
       </div>
     </Card>
