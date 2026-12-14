@@ -2,9 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   getCandidateActionNoteLimit,
   getCandidateWorkflowActions,
+  isCandidateWorkflowAction,
 } from "./candidateWorkflowActions";
 
 describe("Employer candidate workflow actions", () => {
+  it("accepts only action names backed by the candidate workflow API", () => {
+    expect(isCandidateWorkflowAction("review")).toBe(true);
+    expect(isCandidateWorkflowAction("shortlist")).toBe(true);
+    expect(isCandidateWorkflowAction("schedule-interview")).toBe(false);
+    expect(isCandidateWorkflowAction("move-status")).toBe(false);
+    expect(isCandidateWorkflowAction(null)).toBe(false);
+  });
+
   it.each([
     ["SUBMITTED", ["review", "shortlist", "reject"]],
     ["REVIEWING", ["shortlist", "reject"]],

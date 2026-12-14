@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { DragEventHandler, ReactNode } from "react";
 import { nextKanbanLaneIndex } from "../applicationStatus";
 
 export type KanbanBoardProps = {
@@ -56,6 +56,9 @@ export type KanbanColumnProps = {
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
+  onDragOver?: DragEventHandler<HTMLElement>;
+  onDrop?: DragEventHandler<HTMLElement>;
+  dropTarget?: boolean;
   children: ReactNode;
 };
 
@@ -71,6 +74,9 @@ export function KanbanColumn({
   hasMore = false,
   loadingMore = false,
   onLoadMore,
+  onDragOver,
+  onDrop,
+  dropTarget = false,
   children,
 }: KanbanColumnProps) {
   const headingId = `kanban-lane-${id}-heading`;
@@ -81,7 +87,9 @@ export function KanbanColumn({
       aria-busy={loading || loadingMore}
       data-kanban-lane
       tabIndex={-1}
-      className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4"
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      className={`min-w-0 rounded-2xl border p-3 transition-colors sm:p-4 ${dropTarget ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-300" : "border-slate-200 bg-slate-50/80"}`}
     >
       <header className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h2 id={headingId} className="min-w-0 truncate text-sm font-semibold text-slate-900">
@@ -120,13 +128,19 @@ export type KanbanCardProps = {
   label: string;
   children: ReactNode;
   className?: string;
+  draggable?: boolean;
+  onDragStart?: DragEventHandler<HTMLElement>;
+  onDragEnd?: DragEventHandler<HTMLElement>;
 };
 
-export function KanbanCard({ label, children, className = "" }: KanbanCardProps) {
+export function KanbanCard({ label, children, className = "", draggable = false, onDragStart, onDragEnd }: KanbanCardProps) {
   return (
     <article
       aria-label={label}
-      className={`min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}
+      draggable={draggable}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      className={`min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${draggable ? "cursor-grab active:cursor-grabbing" : ""} ${className}`}
     >
       {children}
     </article>

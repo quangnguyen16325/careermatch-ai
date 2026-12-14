@@ -17,6 +17,14 @@ describe("shared Kanban primitives", () => {
     expect(nextKanbanLaneIndex(0, 1, 0)).toBe(-1);
   });
 
+  it("exposes native drag affordance only when the consumer explicitly enables it", () => {
+    const html = renderToStaticMarkup(
+      <KanbanCard label="Movable application" draggable>Application</KanbanCard>,
+    );
+    expect(html).toContain('draggable="true"');
+    expect(renderToStaticMarkup(<KanbanCard label="Read only">Application</KanbanCard>)).not.toContain('draggable="true"');
+  });
+
   it("renders a named, keyboard-focusable board scroll region and lane semantics", () => {
     const html = renderToStaticMarkup(
       <KanbanBoard label="Applications" description="Applications grouped by status">

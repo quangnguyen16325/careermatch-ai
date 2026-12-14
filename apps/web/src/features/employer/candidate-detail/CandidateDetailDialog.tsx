@@ -41,6 +41,7 @@ type CandidateDetailDialogProps = {
     action: CandidateWorkflowAction,
     note: string,
   ) => Promise<CandidateWorkflowActionResult>;
+  initialAction?: CandidateWorkflowAction | null;
 };
 
 function CandidateDetailDialog({
@@ -49,6 +50,7 @@ function CandidateDetailDialog({
   shortlistEnabled = false,
   onShortlistChange,
   onWorkflowAction,
+  initialAction = null,
 }: CandidateDetailDialogProps) {
   const ui = useUiCopy();
   const [shortlisted, setShortlisted] = useState(
@@ -58,7 +60,11 @@ function CandidateDetailDialog({
   const [saving, setSaving] = useState(false);
   const [shortlistMessage, setShortlistMessage] = useState("");
   const [currentStatus, setCurrentStatus] = useState(candidate.applicationStatus ?? "");
-  const [pendingAction, setPendingAction] = useState<CandidateWorkflowAction | null>(null);
+  const [pendingAction, setPendingAction] = useState<CandidateWorkflowAction | null>(() =>
+    initialAction && getCandidateWorkflowActions(candidate.applicationStatus).includes(initialAction)
+      ? initialAction
+      : null,
+  );
   const [actionNote, setActionNote] = useState("");
   const [actionSaving, setActionSaving] = useState(false);
   const [actionMessage, setActionMessage] = useState("");

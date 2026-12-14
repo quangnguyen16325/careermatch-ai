@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ApplicantDataSource } from "./applicantDataSource";
 import type { Applicant } from "./types";
-import { EMPLOYER_LANE_ORDER, loadEmployerKanbanLane, mergeApplicantLanePages } from "./employerKanbanData";
+import { decideEmployerKanbanDrop, EMPLOYER_LANE_ORDER, loadEmployerKanbanLane, mergeApplicantLanePages } from "./employerKanbanData";
 
 describe("employer Kanban lane loading", () => {
   const applicant = (applicationId: string, candidateName: string): Applicant => ({
@@ -40,5 +40,13 @@ describe("employer Kanban lane loading", () => {
     expect(mergeApplicantLanePages(existing, incoming).map((applicant) => applicant.candidateName)).toEqual([
       "Earlier", "New applicant",
     ]);
+  });
+
+  it("routes only valid same-job drops to their existing action workflow", () => {
+    expect(decideEmployerKanbanDrop("job-1", "job-1", "SUBMITTED", "REVIEWING")).toEqual({ kind: "candidate-action", action: "review" });
+    expect(decideEmployerKanbanDrop("job-1", "job-1", "SHORTLISTED", "INTERVIEW")).toEqual({ kind: "schedule-interview" });
+    expect(decideEmployerKanbanDrop("job-1", "job-1", "INTERVIEW", "INTERVIEW")).toEqual({ kind: "blocked", reason: "same-lane" });
+    expect(decideEmployerKanbanDrop("job-1", "job-1", "SUBMITTED", "ACCEPTED")).toEqual({ kind: "blocked", reason: "invalid-transition" });
+    expect(decideEmployerKanbanDrop("job-other", "job-1", "SUBMITTED", "REVIEWING")).toEqual({ kind: "blocked", reason: "different-job" });
   });
 });

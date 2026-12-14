@@ -138,11 +138,9 @@ Do chưa có Kanban-specific realtime contract, dữ liệu được đồng b�
 
 ## 11. Drag-and-drop và accessibility
 
-Drag-and-drop là cách nhập lệnh, không phải API/status engine. Chỉ cho kéo giữa các cặp lane được ma trận cho phép; SHORTLISTED → INTERVIEW phải mở flow tạo lịch thay vì gọi status mutation chung. Drop phải gọi route nghiệp vụ tương ứng và chỉ di chuyển card sau khi server xác nhận. Cấm kéo vào terminal state nếu chưa qua confirm/action hợp lệ.
+Employer board hỗ trợ kéo thẻ bằng HTML Drag and Drop API, không thêm dependency. Drop chỉ được nhận trong cùng job và chỉ khi `getEmployerTransition` cho phép. Thả hợp lệ không tự cập nhật status: các hành động Review/Shortlist/Accept/Reject mở Candidate Detail với action đã chọn để Employer xem, nhập ghi chú/lý do và xác nhận qua mutation nghiệp vụ hiện có. SHORTLISTED → INTERVIEW mở Interview Workspace để tạo lịch. Card chỉ đổi lane sau khi response backend được tải lại; drop cùng lane, khác job hoặc chuyển trạng thái không hợp lệ không gọi mutation.
 
-Ưu tiên đánh giá thư viện đã có trong repo trước khi chọn dependency; khảo sát hiện tại chưa thấy `@dnd-kit`, `@hello-pangea/dnd` hoặc `react-beautiful-dnd` trong frontend. Không cài thư viện ở Commit 01. Cần xác minh license, bundle, React compatibility và keyboard support trước commit triển khai.
-
-Mọi thao tác kéo phải có phương án bàn phím/nút hành động tương đương, focus rõ ràng, tên lane và trạng thái dễ đọc bởi screen reader, live announcement kết quả, target đủ lớn và dialog có focus management. Trên mobile, không ép toàn page rộng theo số lane; dùng board scroll container có nhãn/controls phù hợp hoặc bố cục lane theo từng lượt xem.
+Phương án không dùng chuột là mở Candidate Detail từ card bằng keyboard và dùng các nút hành động hiện có. Board region có thể nhận focus; Arrow Left/Right di chuyển focus giữa các lane. Thẻ terminal không draggable. Drag status không có hiệu lực cho Student. Trên mobile, dùng action link/button, không phụ thuộc touch drag. Các lane cuộn ngang trong vùng có accessible name riêng.
 
 ## 12. Responsive
 
@@ -183,7 +181,36 @@ Mỗi commit chỉ được tạo khi có thay đổi thực chất, độc lậ
 6. API list phân trang nên lane count chỉ chính xác theo `meta`, không suy từ cards đã tải.
 7. Không có xác nhận realtime cho ApplicationStatus; cần refresh/refetch có kiểm soát.
 8. Candidate legacy mock module còn trong source nhưng hiện không phải entry production; xóa chỉ sau khi rà soát toàn bộ import/dependency.
-9. DnD dependency chưa được cài/xác minh; accessibility và mobile interaction cần là tiêu chí chọn giải pháp.
+9. Native HTML drag-and-drop hỗ trợ desktop pointer; touch users dùng keyboard-accessible detail/action links. Browser-level DnD/mobile QA vẫn cần xác minh trong môi trường E2E.
+
+## 16. Triển khai hiện tại và hướng dẫn QA
+
+- Student Applications có List/Kanban toggle trên cùng trang và cùng dữ liệu `StudentApplicationsProvider`; có tìm kiếm cục bộ theo title/company/location trên danh sách đã tải đầy đủ, lọc nhóm trạng thái hiện có và sắp xếp activity mới nhất. Đây không phải server search.
+- Saved Jobs được tải riêng bằng `GET /saved-jobs` với pagination, retry/error/empty states; chúng không thuộc application lanes. Trang Saved Jobs độc lập vẫn được giữ nguyên.
+- Employer Applicant Ranking có List/Kanban toggle. Board scope theo job đã chọn, gửi status/search/page/pageSize qua `GET /applications`, dùng `meta.total` và phân trang độc lập từng lane. Match score/evidence chỉ lấy từ backend.
+- Candidate cards liên kết tới Candidate Detail và Interview Workspace hiện có. Drop workflows chỉ chọn flow/action; confirmation và lưu vẫn do form hiện tại và API backend thực hiện.
+- Unit checks: `pnpm --filter web exec vitest run src/features/kanban src/features/student/applications/studentApplicationBoard.test.ts src/features/employer/applicants/employerKanbanData.test.ts`.
+- Chạy toàn frontend: đặt `VITE_API_URL=/api/v1` chỉ trong process PowerShell khi local `.env` khiến API client tests nhận sai base URL, rồi chạy `pnpm --filter web test`, `pnpm --filter web typecheck`, `pnpm --filter web lint`, `pnpm --filter web build`.
+- Playwright yêu cầu `E2E_DISPOSABLE=1` và localhost stack disposable. Không chạy E2E trên database local không xác minh được là disposable. Docker Engine hiện bị sandbox chặn; E2E/full-stack và kiểm thử trực quan chưa xác minh trong sandbox.
+- Không có thay đổi API/backend, Prisma, migration hoặc database. Không có realtime application-status event được giả định.
+
+### Commit delivery record
+
+1. `docs(kanban): document architecture and backend contracts`
+2. `feat(kanban): define application lane mapping`
+3. `feat(kanban): add accessible shared board primitives`
+4. `feat(student): add application tracking kanban view`
+5. `feat(student): show saved jobs separately on tracking board`
+6. `feat(student): add tracking board search and filters`
+7. `feat(employer): load applications by pipeline lane`
+8. `feat(employer): add job-scoped applicant kanban`
+9. `feat(employer): link pipeline cards to candidate workflows`
+10. `feat(employer): enforce valid application pipeline actions`
+11. `feat(kanban): add keyboard-accessible lane interactions`
+12. `fix(kanban): reconcile failed and concurrent lane updates`
+13. `test(kanban): verify workflows and document limitations`
+
+The official Kanban GitHub Issue was not verified in this environment. This document describes only the backend contracts and frontend behavior confirmed from the repository; E2E and visual QA must be completed in a disposable browser stack before claiming full Definition of Done.
 
 ## Tham chiếu source chính
 
