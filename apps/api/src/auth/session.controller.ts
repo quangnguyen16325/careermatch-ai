@@ -23,7 +23,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { LoginDto } from './session.dto.js';
+import {
+  LoginDto,
+  MobileLogoutDto,
+  MobileRefreshTokenDto,
+} from './session.dto.js';
 import { SessionService } from './session.service.js';
 import { RegistrationFilter } from './registration.filter.js';
 import { RefreshRateGuard, SessionRateGuard } from './registration.guard.js';
@@ -183,5 +187,96 @@ export class SessionController {
   @ApiResponse({ status: 401, description: 'AUTHENTICATION_REQUIRED' })
   me(@CurrentUser() user: AuthenticatedUser) {
     return user;
+  }
+
+  @Post('mobile/login')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionRateGuard)
+  @ApiOperation({
+    summary:
+      'Native mobile login returning access and refresh tokens in JSON for SecureStore',
+  })
+  @ApiBody({ type: LoginDto })
+  @ApiResponse({
+    status: 200,
+    description:
+      'user, accessToken, refreshToken, refreshExpiresAt, tokenType, expiresIn',
+  })
+  @ApiResponse({ status: 401, description: 'INVALID_CREDENTIALS' })
+  async mobileLogin(
+    @Body(
+      new ValidationPipe({
+        expectedType: LoginDto,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    )
+    input: LoginDto,
+  ) {
+    const { refreshToken, expiresAt, ...result } =
+      await this.sessions.login(input);
+    return {
+      ...result,
+      refreshToken,
+      refreshExpiresAt: expiresAt.toISOString(),
+    };
+  }
+
+  @Post('mobile/refresh')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(RefreshRateGuard)
+  @ApiOperation({
+    summary: 'Rotate native mobile refresh token passed in JSON body',
+  })
+  @ApiBody({ type: MobileRefreshTokenDto })
+  @ApiResponse({
+    status: 200,
+    description:
+      'accessToken, refreshToken, refreshExpiresAt, tokenType, expiresIn',
+  })
+  @ApiResponse({ status: 401, description: 'INVALID_REFRESH_TOKEN' })
+  async mobileRefresh(
+    @Body(
+      new ValidationPipe({
+        expectedType: MobileRefreshTokenDto,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    )
+    input: MobileRefreshTokenDto,
+  ) {
+    const { refreshToken, expiresAt, ...result } =
+      await this.sessions.refresh(input.refreshToken);
+    return {
+      ...result,
+      refreshToken,
+      refreshExpiresAt: expiresAt.toISOString(),
+    };
+  }
+
+  @Post('mobile/logout')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Idempotently revoke a native mobile session by refresh token',
+  })
+  @ApiBody({ type: MobileLogoutDto, required: false })
+  @ApiResponse({ status: 204, description: 'No response body' })
+  async mobileLogout(
+    @Body(
+      new ValidationPipe({
+        expectedType: MobileLogoutDto,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    )
+    input?: MobileLogoutDto,
+  ) {
+    await this.sessions.logout(input?.refreshToken ?? null);
   }
 }

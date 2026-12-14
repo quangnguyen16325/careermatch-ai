@@ -206,6 +206,53 @@ describe('session HTTP boundary', () => {
       .expect(200);
     expect(me).toHaveBeenCalledWith('Bearer access');
   });
+  it('mobile login works without browser Origin and returns JSON refreshToken without Set-Cookie', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/auth/mobile/login')
+      .send(payload)
+      .expect(200);
+    expect(login).toHaveBeenCalledWith({
+      email: 'student@example.com',
+      password: payload.password,
+    });
+    expect(response.body).toEqual(
+      expect.objectContaining({
+        accessToken: 'access',
+        refreshToken: raw,
+        tokenType: 'Bearer',
+        expiresIn: 900,
+        user: { id: 'public-user' },
+      }),
+    );
+    expect(typeof response.body.refreshExpiresAt).toBe('string');
+    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(response.headers['cache-control']).toBe('no-store');
+  });
+  it('mobile refresh rotates token via JSON body and rejects malformed tokens', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/mobile/refresh')
+      .send({ refreshToken: 'short' })
+      .expect(400);
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/auth/mobile/refresh')
+      .send({ refreshToken: raw })
+      .expect(200);
+    expect(refresh).toHaveBeenCalledWith(raw);
+    expect(response.body.refreshToken).toBe(raw);
+    expect(response.headers['set-cookie']).toBeUndefined();
+  });
+  it('mobile logout revokes session idempotently without browser Origin', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/mobile/logout')
+      .send({ refreshToken: raw })
+      .expect(204);
+    expect(logout).toHaveBeenCalledWith(raw);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/mobile/logout')
+      .send({})
+      .expect(204);
+    expect(logout).toHaveBeenLastCalledWith(null);
+  });
 });
 
 describe('session input helpers', () => {
