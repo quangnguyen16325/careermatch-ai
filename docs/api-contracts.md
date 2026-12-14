@@ -487,3 +487,16 @@ To support React Native (Expo) clients storing refresh tokens in OS Keychain/Key
 - `POST /api/v1/auth/mobile/login`: `{ "email", "password" }` -> returns `200` with `{ "user", "accessToken", "refreshToken", "refreshExpiresAt", "tokenType", "expiresIn" }`.
 - `POST /api/v1/auth/mobile/refresh`: `{ "refreshToken": "<43-char-opaque-token>" }` -> rotates the refresh token atomically and returns `200` with `{ "accessToken", "refreshToken", "refreshExpiresAt", "tokenType", "expiresIn" }`. Invalid/reused tokens return `401 INVALID_REFRESH_TOKEN`.
 - `POST /api/v1/auth/mobile/logout`: `{ "refreshToken"?: "<43-char-opaque-token>" }` -> idempotently revokes the session family and returns `204`.
+
+## Student Startup Hub — implemented
+
+All Startup Hub routes require an ACTIVE STUDENT session (`AuthGuard`, `RolesGuard`, `@Roles('STUDENT')`) and return `Cache-Control: no-store`.
+
+- `GET /api/v1/startups/projects`: explore active student startup projects (`search`, `stage`, `domain`, pagination) with automatic viewer skill-fit scoring.
+- `GET /api/v1/startups/projects/my`: list projects founded by the authenticated student with incoming applications, CV attachment flag, and Teammate Fit Scores (candidate email is hidden until `ACCEPTED`).
+- `POST /api/v1/startups/projects` & `PATCH /api/v1/startups/projects/:projectId`: create (max 3 active projects per student) or update startup project lifecycle (`RECRUITING` -> `IN_PROGRESS` -> `CLOSED`).
+- `GET/PUT /api/v1/startups/availability/me` & `GET /api/v1/startups/teammates`: two-way teammate discovery pool (hides CV files and personal emails).
+- `POST /api/v1/startups/projects/:projectId/requests` & `POST /api/v1/startups/projects/:projectId/invitations`: submit join request (with optional owned `cvId`) or invite an available teammate; automatically computes `Teammate Fit Score` and emits real-time `NotificationOutbox` events.
+- `GET /api/v1/startups/requests/me` & `POST /api/v1/startups/requests/:requestId/decision`: manage requests/invitations (`ACCEPTED`, `REJECTED`, `WITHDRAWN`); unlocks contact channel/email only after `ACCEPTED`.
+- `GET /api/v1/startups/requests/:requestId/cv/download`: authorized project founder downloads CV attached to an application (`404` for unauthorized callers).
+- `POST /api/v1/startups/requests/:requestId/ai-fit`: calls internal FastAPI `POST /v1/advisor/startup-fit` (consent required for Groq/Gemini) to generate advisory `summary`, `teamValueAdd`, `risksAndGaps`, and `interviewQuestions`.
