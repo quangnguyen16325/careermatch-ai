@@ -47,6 +47,14 @@ export async function forgotPassword(email: string) {
   );
 }
 
+export async function resendVerification(email: string) {
+  return apiClient.post<{ message: string }>(
+    "/auth/resend-verification",
+    { email },
+    { auth: false },
+  );
+}
+
 export async function fetchCurrentUser(): Promise<AuthUser> {
   return apiClient.get<AuthUser>("/auth/me");
 }

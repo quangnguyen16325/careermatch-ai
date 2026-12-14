@@ -146,6 +146,13 @@ export default function LoginScreen() {
                 </Pressable>
               </Link>
             </View>
+            <Link href="/(auth)/resend-verification" asChild>
+              <Pressable>
+                <Text style={[styles.link, { color: theme.muted, textAlign: "center" }]}>
+                  {tx("Resend verification email", "Gửi lại email xác thực")}
+                </Text>
+              </Pressable>
+            </Link>
           </Card>
 
           <Text style={[styles.apiHint, { color: theme.muted }]}>

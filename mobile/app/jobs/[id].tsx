@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScreenContainer } from "../../src/components/ScreenContainer";
 import { Card } from "../../src/components/Card";
 import { Badge } from "../../src/components/Badge";
@@ -15,6 +16,7 @@ import { Button } from "../../src/components/Button";
 import {
   applyToJob,
   getJobDetail,
+  reportContent,
   saveJob,
   type JobSummary,
 } from "../../src/api/jobsApi";
@@ -26,6 +28,7 @@ import { RADIUS, SPACING } from "../../src/theme/tokens";
 
 export default function JobDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const { tx } = useI18n();
   const { theme } = useTheme();
   const compare = useCompare();
@@ -34,6 +37,8 @@ export default function JobDetailScreen() {
   const [cvs, setCvs] = useState<StudentCv[]>([]);
   const [selectedCvId, setSelectedCvId] = useState<string | undefined>(undefined);
   const [coverLetter, setCoverLetter] = useState("");
+  const [reportReason, setReportReason] = useState("");
+  const [reporting, setReporting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -106,9 +111,11 @@ export default function JobDetailScreen() {
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Card>
-          <Text style={{ color: theme.accent, fontWeight: "700", fontSize: 13 }}>
-            {job.company.name}
-          </Text>
+          <Pressable onPress={() => router.push(`/companies/${job.company.id}`)}>
+            <Text style={{ color: theme.accent, fontWeight: "700", fontSize: 13 }}>
+              {job.company.name} →
+            </Text>
+          </Pressable>
           <Text style={{ color: theme.ink, fontSize: 22, fontWeight: "800" }}>
             {job.title}
           </Text>
@@ -225,6 +232,45 @@ export default function JobDetailScreen() {
             label={tx("Submit Application", "Nộp hồ sơ ứng tuyển")}
             loading={applying}
             onPress={() => void handleApply()}
+          />
+        </Card>
+
+        <Card>
+          <Text style={{ color: theme.ink, fontWeight: "800", fontSize: 15 }}>
+            {tx("Report suspicious job", "Báo cáo tin tuyển dụng vi phạm")}
+          </Text>
+          <TextInput
+            value={reportReason}
+            onChangeText={setReportReason}
+            placeholder={tx("Reason (e.g. spam, misleading info)…", "Lý do báo cáo (VD: spam, thông tin sai lệch)…")}
+            placeholderTextColor={theme.muted}
+            style={[
+              styles.input,
+              { color: theme.ink, borderColor: theme.border, backgroundColor: theme.bg, minHeight: 44 },
+            ]}
+          />
+          <Button
+            label={tx("Submit Report", "Gửi báo cáo")}
+            variant="danger"
+            compact
+            loading={reporting}
+            onPress={() => {
+              if (!reportReason.trim()) return;
+              setReporting(true);
+              void reportContent({
+                targetType: "JOB",
+                targetId: job.id,
+                reason: reportReason.trim(),
+              })
+                .then(() => {
+                  setReportReason("");
+                  setFeedback(tx("Report submitted for admin review.", "Đã gửi báo cáo tới quản trị viên."));
+                })
+                .catch((err: unknown) =>
+                  setError(err instanceof Error ? err.message : "Could not submit report."),
+                )
+                .finally(() => setReporting(false));
+            }}
           />
         </Card>
       </ScrollView>

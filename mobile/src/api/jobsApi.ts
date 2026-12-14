@@ -76,21 +76,66 @@ export interface JobFitAdvice {
   advisoryOnly: true;
 }
 
+export interface CareerCategory {
+  id: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface CompanyPublicProfile {
+  id: string;
+  name: string;
+  description: string | null;
+  location: string | null;
+  website: string | null;
+  industry?: string | null;
+  companySize?: string | null;
+  foundedYear?: number | null;
+  benefits?: string[];
+  techStack?: string[];
+  logoUrl?: string | null;
+  coverUrl?: string | null;
+  verificationStatus: string;
+  jobs?: JobSummary[];
+}
+
 export function searchPublicJobs(params: {
   search?: string;
   workMode?: string;
+  categoryId?: string;
   page?: number;
   pageSize?: number;
 }) {
   const query = new URLSearchParams();
   if (params.search?.trim()) query.set("search", params.search.trim());
   if (params.workMode && params.workMode !== "ALL") query.set("workMode", params.workMode);
+  if (params.categoryId && params.categoryId !== "ALL") query.set("categoryId", params.categoryId);
   query.set("page", String(params.page ?? 1));
   query.set("pageSize", String(params.pageSize ?? 12));
   return apiClient.get<{
     data: JobSummary[];
     meta: { page: number; pageSize: number; total: number; totalPages: number };
   }>(`/jobs?${query.toString()}`, { auth: false });
+}
+
+export function listCategories() {
+  return apiClient.get<CareerCategory[]>("/categories", { auth: false });
+}
+
+export function getCompanyProfile(companyId: string) {
+  return apiClient.get<CompanyPublicProfile>(
+    `/companies/${encodeURIComponent(companyId)}`,
+    { auth: false },
+  );
+}
+
+export function reportContent(payload: {
+  targetType: "JOB" | "COMPANY" | "USER";
+  targetId: string;
+  reason: string;
+  details?: string;
+}) {
+  return apiClient.post("/reports", payload);
 }
 
 export function getJobDetail(jobId: string) {

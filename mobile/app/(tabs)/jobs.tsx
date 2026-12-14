@@ -4,6 +4,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -17,9 +18,11 @@ import { Button } from "../../src/components/Button";
 import { EmptyState } from "../../src/components/EmptyState";
 import {
   getSavedJobs,
+  listCategories,
   saveJob,
   searchPublicJobs,
   unsaveJob,
+  type CareerCategory,
   type JobSummary,
 } from "../../src/api/jobsApi";
 import { MAX_COMPARE_JOBS, useCompare } from "../../src/context/CompareContext";
@@ -38,6 +41,8 @@ export default function JobsTabScreen() {
   const [view, setView] = useState<"all" | "saved">("all");
   const [search, setSearch] = useState("");
   const [workMode, setWorkMode] = useState<(typeof WORK_MODES)[number]>("ALL");
+  const [categoryId, setCategoryId] = useState<string>("ALL");
+  const [categories, setCategories] = useState<CareerCategory[]>([]);
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -54,7 +59,13 @@ export default function JobsTabScreen() {
       if (view === "saved") {
         setJobs(savedRes.data);
       } else {
-        const res = await searchPublicJobs({ search, workMode, page: 1, pageSize: 20 });
+        const res = await searchPublicJobs({
+          search,
+          workMode,
+          categoryId,
+          page: 1,
+          pageSize: 20,
+        });
         setJobs(res.data);
       }
     } catch (err: unknown) {
@@ -67,7 +78,13 @@ export default function JobsTabScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [search, workMode, view, tx]);
+  }, [search, workMode, categoryId, view, tx]);
+
+  useEffect(() => {
+    void listCategories()
+      .then((res) => setCategories(Array.isArray(res) ? res : []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -171,6 +188,58 @@ export default function JobsTabScreen() {
                 );
               })}
             </View>
+            {categories.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View style={styles.filterRow}>
+                  <Pressable
+                    onPress={() => setCategoryId("ALL")}
+                    style={[
+                      styles.filterChip,
+                      {
+                        backgroundColor: categoryId === "ALL" ? theme.ai : theme.surface,
+                        borderColor: categoryId === "ALL" ? theme.ai : theme.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: categoryId === "ALL" ? theme.white : theme.muted,
+                        fontSize: 12,
+                        fontWeight: "700",
+                      }}
+                    >
+                      {tx("All Categories", "Tất cả ngành")}
+                    </Text>
+                  </Pressable>
+                  {categories.map((cat) => {
+                    const active = categoryId === cat.id;
+                    return (
+                      <Pressable
+                        key={cat.id}
+                        onPress={() => setCategoryId(cat.id)}
+                        style={[
+                          styles.filterChip,
+                          {
+                            backgroundColor: active ? theme.ai : theme.surface,
+                            borderColor: active ? theme.ai : theme.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            color: active ? theme.white : theme.muted,
+                            fontSize: 12,
+                            fontWeight: "700",
+                          }}
+                        >
+                          {cat.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+            ) : null}
           </>
         ) : null}
 
@@ -257,9 +326,14 @@ export default function JobsTabScreen() {
             return (
               <Card>
                 <View style={styles.cardHeader}>
-                  <Text style={[styles.company, { color: theme.accent }]} numberOfLines={1}>
-                    {item.company.name}
-                  </Text>
+                  <Pressable
+                    style={{ flex: 1 }}
+                    onPress={() => router.push(`/companies/${item.company.id}`)}
+                  >
+                    <Text style={[styles.company, { color: theme.accent }]} numberOfLines={1}>
+                      {item.company.name}
+                    </Text>
+                  </Pressable>
                   {item.workMode ? <Badge label={item.workMode} tone="accent" /> : null}
                 </View>
 

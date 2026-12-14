@@ -22,6 +22,18 @@ export interface StudentApplication {
   }[];
 }
 
+export interface RejectionAnalysis {
+  id?: string;
+  status: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED" | string;
+  summary?: string | null;
+  missingSkills?: string[];
+  strengths?: string[];
+  actionPlan?: string[];
+  completedActionIds?: string[];
+  provider?: string;
+  errorCode?: string | null;
+}
+
 export interface StudentNotification {
   id: string;
   type: string;
@@ -35,13 +47,40 @@ export function getMyApplications(page = 1, pageSize = 20) {
   return apiClient.get<{
     data: StudentApplication[];
     meta: { page: number; pageSize: number; total: number; totalPages: number };
-  }>(`/applications?page=${page}&pageSize=${pageSize}`);
+  }>(`/applications/my?page=${page}&pageSize=${pageSize}`);
 }
 
 export function withdrawApplication(applicationId: string) {
   return apiClient.post(
     `/applications/${encodeURIComponent(applicationId)}/withdraw`,
     {},
+  );
+}
+
+export function getRejectionAnalysis(applicationId: string) {
+  return apiClient.get<RejectionAnalysis>(
+    `/applications/${encodeURIComponent(applicationId)}/rejection-analysis`,
+  );
+}
+
+export function startRejectionAnalysis(
+  applicationId: string,
+  consentToExternalProcessing: boolean,
+  locale: "vi" | "en",
+) {
+  return apiClient.post<RejectionAnalysis>(
+    `/applications/${encodeURIComponent(applicationId)}/rejection-analysis`,
+    { consentToExternalProcessing, locale },
+  );
+}
+
+export function updateRejectionProgress(
+  applicationId: string,
+  completedActionIds: string[],
+) {
+  return apiClient.post<RejectionAnalysis>(
+    `/applications/${encodeURIComponent(applicationId)}/rejection-analysis/progress`,
+    { completedActionIds },
   );
 }
 
