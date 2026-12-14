@@ -3,6 +3,9 @@ import { assertSeedProfileAllowed, getSeedProfile } from './config.js';
 import { createSeedRandom, demoEmail, stableSeedUuid, uniqueBy } from './helpers.js';
 import { DEMO_CATEGORIES, DEMO_SKILLS } from './catalog.js';
 import { createDemoResumePdf, targetJobCounts } from './career-data.js';
+import { ApplicationStatus, UserRole } from '../../src/generated/prisma/enums.js';
+import { canTransitionApplication } from '../../src/recruitment/recruitment-transitions.js';
+import { applicationStatusTargets, buildApplicationHistory } from './applications.js';
 
 describe('seed profiles', () => {
   it('defaults to the minimal fixture profile and exposes configured targets', () => {
@@ -33,6 +36,27 @@ describe('deterministic seed helpers', () => {
     expect(createDemoResumePdf('Demo Candidate', 'Frontend Developer')).toEqual(first);
     expect(targetJobCounts(getSeedProfile('demo'))).toEqual({ PUBLISHED: 100, DRAFT: 15, PENDING_APPROVAL: 15, CLOSED: 15, REJECTED: 5 });
     expect(Object.values(targetJobCounts(getSeedProfile('large'))).reduce((sum, count) => sum + count, 0)).toBe(500);
+  });
+
+  it('builds legal, actor-consistent histories for every application lane', () => {
+    const statuses = Object.values(ApplicationStatus);
+    for (const status of statuses) {
+      const history = buildApplicationHistory(status);
+      expect(history.at(-1)?.toStatus).toBe(status);
+      expect(history[0]).toMatchObject({ fromStatus: null, toStatus: ApplicationStatus.SUBMITTED, actorRole: 'STUDENT' });
+      for (const step of history.slice(1)) {
+        expect(step.fromStatus).not.toBeNull();
+        const role = step.actorRole === 'STUDENT' ? UserRole.STUDENT : UserRole.EMPLOYER;
+        expect(canTransitionApplication(step.fromStatus!, step.toStatus, role)).toBe(true);
+      }
+    }
+  });
+
+  it('plans the demo application count and interview lane consistently', () => {
+    const targets = applicationStatusTargets(getSeedProfile('demo'));
+    expect(Object.values(targets).reduce((sum, count) => sum + count, 0)).toBe(600);
+    expect(targets[ApplicationStatus.INTERVIEW] + targets[ApplicationStatus.ACCEPTED]).toBe(120);
+    expect(applicationStatusTargets(getSeedProfile('large'))[ApplicationStatus.INTERVIEW] + applicationStatusTargets(getSeedProfile('large'))[ApplicationStatus.ACCEPTED]).toBe(500);
   });
 
   it('generates stable valid UUIDs independent of invocation order', () => {
