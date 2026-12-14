@@ -32,8 +32,10 @@ import type {
   ApplicantDataState,
   ApplicantListResult,
 } from "./types";
+import { KanbanViewToggle, type KanbanViewMode } from "../../kanban/components/KanbanBoard";
+import { EmployerApplicantKanban } from "./EmployerApplicantKanban";
 
-const applicantSourcePromise = Promise.resolve(new BackendApplicantDataSource());
+const applicantSource = new BackendApplicantDataSource();
 const pageSize = 8;
 const statuses = [
   "all",
@@ -68,6 +70,7 @@ function ApplicantRankingPage() {
   });
   const [filters, setFilters] = useState<ApplicantListFilters>(initialUrlState.filters);
   const [page, setPage] = useState(initialUrlState.page);
+  const [view, setView] = useState<KanbanViewMode>("list");
   const requestGate = useRef(new LatestRequestGate());
   const activeRequest = useRef<AbortController | null>(null);
 
@@ -76,7 +79,6 @@ function ApplicantRankingPage() {
   > => {
     try {
       if (!jobId) return {status:"empty",source:"backend"};
-      const applicantSource = await applicantSourcePromise;
       const result = await applicantSource.listForJob(jobId, {
         search: filters.query,
         status: filters.status,
@@ -258,6 +260,7 @@ function ApplicantRankingPage() {
                 {resultCount} {ui("applicants match filters")}
               </p>
             </div>
+            <KanbanViewToggle value={view} onChange={setView} />
           </div>
           <Card
             padding="sm"
@@ -306,7 +309,14 @@ function ApplicantRankingPage() {
               </select>
             </label>
           </Card>
-          {pageResult.items.length ? (
+          {view === "kanban" ? (
+            <EmployerApplicantKanban
+              jobId={jobId}
+              query={filters.query}
+              statusFilter={filters.status}
+              source={applicantSource}
+            />
+          ) : pageResult.items.length ? (
             <div className="space-y-3">
               {pageResult.items.map((applicant) => (
                 <ApplicantRow
@@ -341,7 +351,7 @@ function ApplicantRankingPage() {
               </Button>
             </Card>
           )}
-          {pageResult.total > pageSize ? (
+          {view === "list" && pageResult.total > pageSize ? (
             <nav
               aria-label={ui("Applicant pages")}
               className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4"

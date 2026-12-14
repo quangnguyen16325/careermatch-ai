@@ -1,4 +1,10 @@
 import { seedAlexCv } from './seed-alex-cv.js';
+import { assertSeedProfileAllowed, getSeedProfile } from './seed/config.js';
+import { seedExpandedCatalogAndUsers } from './seed/catalog.js';
+import { seedExpandedCareerData } from './seed/career-data.js';
+import { seedExpandedApplications } from './seed/applications.js';
+import { seedExpandedAdminScenarios } from './seed/communications-admin.js';
+import { validateSeedData } from './seed/validation.js';
 import { config } from 'dotenv';
 import { PasswordService } from '../src/auth/password.service.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -15,6 +21,14 @@ import {
 
 config({ path: ['../../.env', '.env'] });
 
+const seedProfile = getSeedProfile(process.env.SEED_PROFILE);
+try {
+  assertSeedProfileAllowed(seedProfile, process.env);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'Invalid seed profile.');
+  process.exit(1);
+}
+
 // Safety Guard: Refuse to seed demo credentials or fixtures in production
 if (process.env.NODE_ENV === 'production' || process.env.APP_ENV === 'production') {
   console.error('❌ Refusing to seed demo fixtures or reset database in production environment.');
@@ -28,14 +42,14 @@ const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log('🌱 Starting CareerMatch AI database seeding...');
+  console.log(`🌱 Starting CareerMatch AI database seeding (profile: ${seedProfile.name})...`);
   const DEFAULT_PASSWORD_HASH = await new PasswordService().hash('Password123!');
 
   const isResetRequested =
     process.env.SEED_RESET === '1' || process.env.SEED_DISPOSABLE === '1';
 
   // Execute entire seed within an atomic transaction with generous timeout
-  await prisma.$transaction(
+  const expandedSummary = await prisma.$transaction(
     async (tx) => {
       // 1. Destructive reset ONLY when explicitly opted-in via disposable flag
       if (isResetRequested) {
@@ -92,7 +106,7 @@ async function main() {
       for (const s of skillsData) {
         const item = await tx.skill.upsert({
           where: { normalizedName: s.normalizedName },
-          update: { name: s.name },
+          update: {},
           create: s,
         });
         skillMap.set(s.normalizedName, item.id);
@@ -102,7 +116,7 @@ async function main() {
       console.log('📂 Seeding Career Categories...');
       const devCategory = await tx.careerCategory.upsert({
         where: { name: 'Software Development' },
-        update: { description: 'Web, mobile, API, and cloud services engineering.' },
+        update: {},
         create: {
           name: 'Software Development',
           description: 'Web, mobile, API, and cloud services engineering.',
@@ -111,10 +125,7 @@ async function main() {
 
       const aiCategory = await tx.careerCategory.upsert({
         where: { name: 'Artificial Intelligence & Data' },
-        update: {
-          description:
-            'Machine learning, NLP, data analysis, and AI application engineering.',
-        },
+        update: {},
         create: {
           name: 'Artificial Intelligence & Data',
           description:
@@ -124,10 +135,7 @@ async function main() {
 
       const cloudCategory = await tx.careerCategory.upsert({
         where: { name: 'Cloud & DevOps' },
-        update: {
-          description:
-            'Cloud infrastructure, CI/CD pipelines, containerization, and system reliability.',
-        },
+        update: {},
         create: {
           name: 'Cloud & DevOps',
           description:
@@ -139,10 +147,7 @@ async function main() {
       console.log('👤 Seeding Admin user...');
       const adminUser = await tx.user.upsert({
         where: { email: 'admin@careermatch.local' },
-        update: {
-          role: UserRole.ADMIN,
-          status: AccountStatus.ACTIVE,
-        },
+        update: {},
         create: {
           email: 'admin@careermatch.local',
           passwordHash: DEFAULT_PASSWORD_HASH,
@@ -156,10 +161,7 @@ async function main() {
       console.log('🏢 Seeding Companies & Employers...');
       const techCorp = await tx.company.upsert({
         where: { taxCode: '0312345678' },
-        update: {
-          name: 'TechCorp Solutions',
-          verificationStatus: VerificationStatus.VERIFIED,
-        },
+        update: {},
         create: {
           name: 'TechCorp Solutions',
           description: 'Enterprise cloud and software modernization consultancy.',
@@ -173,10 +175,7 @@ async function main() {
 
       const techCorpUser = await tx.user.upsert({
         where: { email: 'recruiter.techcorp@careermatch.local' },
-        update: {
-          role: UserRole.EMPLOYER,
-          status: AccountStatus.ACTIVE,
-        },
+        update: {},
         create: {
           email: 'recruiter.techcorp@careermatch.local',
           passwordHash: DEFAULT_PASSWORD_HASH,
@@ -188,7 +187,7 @@ async function main() {
 
       await tx.employerProfile.upsert({
         where: { userId: techCorpUser.id },
-        update: { companyId: techCorp.id },
+        update: {},
         create: {
           userId: techCorpUser.id,
           fullName: 'Sarah Jenkins',
@@ -199,9 +198,7 @@ async function main() {
 
       const innovateAi = await tx.company.upsert({
         where: { taxCode: '0109876543' },
-        update: {
-          name: 'InnovateAI Labs',
-        },
+        update: {},
         create: {
           name: 'InnovateAI Labs',
           description: 'High-growth AI research and developer tools startup.',
@@ -215,10 +212,7 @@ async function main() {
 
       const innovateAiUser = await tx.user.upsert({
         where: { email: 'talent.innovate@careermatch.local' },
-        update: {
-          role: UserRole.EMPLOYER,
-          status: AccountStatus.ACTIVE,
-        },
+        update: {},
         create: {
           email: 'talent.innovate@careermatch.local',
           passwordHash: DEFAULT_PASSWORD_HASH,
@@ -230,7 +224,7 @@ async function main() {
 
       await tx.employerProfile.upsert({
         where: { userId: innovateAiUser.id },
-        update: { companyId: innovateAi.id },
+        update: {},
         create: {
           userId: innovateAiUser.id,
           fullName: 'David Tran',
@@ -243,10 +237,7 @@ async function main() {
       console.log('🎓 Seeding Students & Career Profiles...');
       const alexUser = await tx.user.upsert({
         where: { email: 'student.alex@careermatch.local' },
-        update: {
-          role: UserRole.STUDENT,
-          status: AccountStatus.ACTIVE,
-        },
+        update: {},
         create: {
           email: 'student.alex@careermatch.local',
           passwordHash: DEFAULT_PASSWORD_HASH,
@@ -258,7 +249,7 @@ async function main() {
 
       const alexProfile = await tx.studentProfile.upsert({
         where: { userId: alexUser.id },
-        update: { fullName: 'Alex Nguyen' },
+        update: {},
         create: {
           userId: alexUser.id,
           fullName: 'Alex Nguyen',
@@ -277,7 +268,7 @@ async function main() {
         if (id) {
           await tx.studentSkill.upsert({
             where: { studentId_skillId: { studentId: alexProfile.id, skillId: id } },
-            update: { level: sk === 'node.js' || sk === 'express' ? 4 : 3 },
+            update: {},
             create: {
               studentId: alexProfile.id,
               skillId: id,
@@ -292,10 +283,7 @@ async function main() {
 
       const baoUser = await tx.user.upsert({
         where: { email: 'student.baole@careermatch.local' },
-        update: {
-          role: UserRole.STUDENT,
-          status: AccountStatus.ACTIVE,
-        },
+        update: {},
         create: {
           email: 'student.baole@careermatch.local',
           passwordHash: DEFAULT_PASSWORD_HASH,
@@ -307,7 +295,7 @@ async function main() {
 
       const baoProfile = await tx.studentProfile.upsert({
         where: { userId: baoUser.id },
-        update: { fullName: 'Bao Le' },
+        update: {},
         create: {
           userId: baoUser.id,
           fullName: 'Bao Le',
@@ -326,7 +314,7 @@ async function main() {
         if (id) {
           await tx.studentSkill.upsert({
             where: { studentId_skillId: { studentId: baoProfile.id, skillId: id } },
-            update: { level: sk === 'react' || sk === 'typescript' ? 4 : 3 },
+            update: {},
             create: {
               studentId: baoProfile.id,
               skillId: id,
@@ -661,11 +649,20 @@ async function main() {
           ],
         });
       }
+
+      const identitySummary = await seedExpandedCatalogAndUsers(tx, seedProfile, DEFAULT_PASSWORD_HASH);
+      const careerSummary = await seedExpandedCareerData(tx, seedProfile);
+      const applicationSummary = await seedExpandedApplications(tx, seedProfile);
+      const adminSummary = await seedExpandedAdminScenarios(tx, seedProfile);
+      const validation = await validateSeedData(tx, seedProfile);
+      return { ...identitySummary, ...careerSummary, ...applicationSummary, ...adminSummary, validation };
     },
     { timeout: 60000 },
   );
 
   console.log('✅ CareerMatch AI database seeding completed successfully!');
+  console.log(`Expanded profile additions: ${JSON.stringify(expandedSummary)}`);
+  console.log(`Seed validation totals and integrity checks: ${JSON.stringify(expandedSummary.validation, null, 2)}`);
   console.log('------------------------------------------------------------');
   console.log('Sample Accounts for Testing (Password: Password123!):');
   console.log('  👑 Admin:     admin@careermatch.local');

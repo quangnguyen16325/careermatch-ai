@@ -82,6 +82,8 @@ pnpm db:seed          # idempotent database seed (preserves existing data)
 # SEED_RESET=1 pnpm db:seed
 ```
 
+Seed profiles (`minimal`, `demo`, and `large`), synthetic data boundaries, idempotency, and validation output are documented in [Synthetic database seed profiles](docs/demo/sample-data.md). Expanded profiles must only run against a local or disposable database.
+
 ## Repository conventions
 
 - Branch from `develop` using `feat/<ticket>-short-name`, `fix/<ticket>-short-name`, or `docs/<ticket>-short-name`.

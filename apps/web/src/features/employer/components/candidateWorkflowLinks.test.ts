@@ -32,6 +32,13 @@ describe("Employer candidate workflow links", () => {
     );
   });
 
+  it("carries a requested backend-supported action into candidate review", () => {
+    const href = getCandidateDetailHref("app-1", "?jobId=job-1", "shortlist");
+    const params = new URLSearchParams(href.split("?")[1]);
+    expect(params.get("action")).toBe("shortlist");
+    expect(params.get("returnTo")).toBe("/applicants?jobId=job-1");
+  });
+
   it("reads and trims application context from the workspace URL", () => {
     expect(getApplicationIdFromSearch("?applicationId=%20app-1%20")).toBe(
       "app-1",
