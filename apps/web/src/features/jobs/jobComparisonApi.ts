@@ -73,30 +73,57 @@ function isStringList(value: unknown): value is string[] {
   );
 }
 
+function isBoundedScore(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
 function parseMatch(value: unknown): JobRecommendationMatch | null {
   if (value === null) return null;
   if (!isRecord(value)) {
     return invalidResponse("Job comparison match payload was invalid.");
   }
+  const calculationStatus = value.calculationStatus;
+  const requirementsSource = value.requirementsSource;
+  const errorCode = value.errorCode;
+  const score = value.score;
+  const skillScore = value.skillScore;
   const semanticScore = value.semanticScore;
+  const completed =
+    calculationStatus === "COMPLETED" &&
+    (requirementsSource === "STRUCTURED" ||
+      requirementsSource === "DESCRIPTION_INFERRED") &&
+    errorCode === null &&
+    isBoundedScore(score) &&
+    isBoundedScore(skillScore);
+  const unavailable =
+    calculationStatus === "UNAVAILABLE" &&
+    requirementsSource === "NONE" &&
+    errorCode === "JOB_REQUIREMENTS_MISSING" &&
+    score === null &&
+    skillScore === null &&
+    semanticScore === null;
   if (
-    typeof value.score !== "number" ||
-    typeof value.skillScore !== "number" ||
-    (semanticScore !== null && typeof semanticScore !== "number") ||
-    !Array.isArray(value.matchedSkills) ||
-    !Array.isArray(value.missingSkills) ||
+    (!completed && !unavailable) ||
+    (semanticScore !== null && !isBoundedScore(semanticScore)) ||
+    !isStringList(value.matchedSkills) ||
+    !isStringList(value.missingSkills) ||
     typeof value.explanation !== "string" ||
+    !value.explanation.trim() ||
     typeof value.engineVersion !== "string" ||
+    !value.engineVersion.trim() ||
     value.advisoryOnly !== true
   ) {
     return invalidResponse("Job comparison match payload was invalid.");
   }
   return {
-    score: value.score,
-    skillScore: value.skillScore,
-    semanticScore,
-    matchedSkills: value.matchedSkills as string[],
-    missingSkills: value.missingSkills as string[],
+    calculationStatus: calculationStatus as JobRecommendationMatch["calculationStatus"],
+    requirementsSource: requirementsSource as JobRecommendationMatch["requirementsSource"],
+    errorCode: errorCode as string | null,
+    score: score as number | null,
+    skillScore: skillScore as number | null,
+    semanticScore: semanticScore as number | null,
+    matchedSkills: value.matchedSkills,
+    missingSkills: value.missingSkills,
     explanation: value.explanation,
     engineVersion: value.engineVersion,
     advisoryOnly: true,

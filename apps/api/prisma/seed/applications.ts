@@ -115,6 +115,7 @@ export function buildApplicationHistory(target: ApplicationStatus): SeedHistoryS
     case ApplicationStatus.INTERVIEW: return [submitted, shortlist, toInterview];
     case ApplicationStatus.ACCEPTED: return [submitted, shortlist, toInterview, accepted];
     case ApplicationStatus.REJECTED: return [submitted, transition(ApplicationStatus.SUBMITTED, ApplicationStatus.REJECTED, 'EMPLOYER', 'Employer closed this synthetic demo application after review.')];
+    case ApplicationStatus.DECLINED: return [submitted, transition(ApplicationStatus.SUBMITTED, ApplicationStatus.DECLINED, 'EMPLOYER', 'Employer declined this synthetic demo application after review.')];
     case ApplicationStatus.WITHDRAWN: return [submitted, review, transition(ApplicationStatus.REVIEWING, ApplicationStatus.WITHDRAWN, 'STUDENT', 'Student withdrew this synthetic demo application.')];
   }
 }
@@ -126,7 +127,8 @@ export function applicationStatusTargets(profile: SeedProfile): Record<Applicati
     [ApplicationStatus.SHORTLISTED]: 110,
     [ApplicationStatus.INTERVIEW]: 80,
     [ApplicationStatus.ACCEPTED]: 40,
-    [ApplicationStatus.REJECTED]: 60,
+    [ApplicationStatus.REJECTED]: 30,
+    [ApplicationStatus.DECLINED]: 30,
     [ApplicationStatus.WITHDRAWN]: 40,
   };
   const total = profile.applications;
@@ -135,6 +137,7 @@ export function applicationStatusTargets(profile: SeedProfile): Record<Applicati
   const shortlisted = Math.floor(total * 0.2);
   const interview = Math.floor(total * 0.1334);
   const accepted = Math.round(total / 30);
+  const declined = Math.floor(total * 0.05);
   const withdrawn = Math.floor(total * 0.05);
   return {
     [ApplicationStatus.SUBMITTED]: submitted,
@@ -142,7 +145,8 @@ export function applicationStatusTargets(profile: SeedProfile): Record<Applicati
     [ApplicationStatus.SHORTLISTED]: shortlisted,
     [ApplicationStatus.INTERVIEW]: interview,
     [ApplicationStatus.ACCEPTED]: accepted,
-    [ApplicationStatus.REJECTED]: total - submitted - reviewing - shortlisted - interview - accepted - withdrawn,
+    [ApplicationStatus.REJECTED]: total - submitted - reviewing - shortlisted - interview - accepted - declined - withdrawn,
+    [ApplicationStatus.DECLINED]: declined,
     [ApplicationStatus.WITHDRAWN]: withdrawn,
   };
 }

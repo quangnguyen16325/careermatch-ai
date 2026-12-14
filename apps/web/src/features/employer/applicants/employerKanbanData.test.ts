@@ -7,6 +7,7 @@ describe("employer Kanban lane loading", () => {
   const applicant = (applicationId: string, candidateName: string): Applicant => ({
     applicationId, jobId: "job-1", candidateName, candidateEmail: `${applicationId}@example.com`,
     status: "REVIEWING", submittedAt: "2026-11-22T00:00:00.000Z", matchScore: null, rankingEvidence: null,
+    matchStatus: "UNAVAILABLE",
   });
 
   it("uses one supported status-filtered page per lane", async () => {
@@ -26,7 +27,7 @@ describe("employer Kanban lane loading", () => {
 
   it("covers only the backend application statuses", () => {
     expect(EMPLOYER_LANE_ORDER).toEqual([
-      "SUBMITTED", "REVIEWING", "SHORTLISTED", "INTERVIEW", "ACCEPTED", "REJECTED", "WITHDRAWN",
+      "SUBMITTED", "REVIEWING", "SHORTLISTED", "INTERVIEW", "ACCEPTED", "REJECTED", "DECLINED", "WITHDRAWN",
     ]);
     expect(EMPLOYER_LANE_ORDER).not.toContain("SAVED");
   });

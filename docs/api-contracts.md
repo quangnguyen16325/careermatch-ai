@@ -84,6 +84,9 @@ includes the public job summary, 1-based `rank`, and `match`:
     }],
     "rank": 1,
     "match": {
+      "calculationStatus": "COMPLETED",
+      "requirementsSource": "STRUCTURED",
+      "errorCode": null,
       "score": 90,
       "skillScore": 90,
       "semanticScore": null,
@@ -99,17 +102,44 @@ includes the public job summary, 1-based `rank`, and `match`:
 }
 ```
 
-Scores are a 0–100 advisory skill comparison, not a hiring decision, candidate
-ranking for employers, or employment guarantee. The current rule-based calculation
-uses confirmed skills only: required-skill coverage contributes up to 90 points,
-preferred-skill matches add up to 10 points, and missing skills list unmet
-requirements. Jobs with no required skills receive a score of zero. Semantic score
-is `null`; scores do not automatically filter or reject a job. A missing profile
-or empty confirmed-skill list returns an empty page with the corresponding
-`profileStatus`; a ready profile with no published jobs returns an empty `READY`
-page. Match data is recalculated per request rather than persisted. Invalid AI
-responses or unavailable AI service return `503` without a partial/success-shaped
-recommendation list.
+Scores are an advisory skill comparison, not a hiring decision, candidate
+ranking for employers, or employment guarantee. The existing deterministic
+formula gives required-skill coverage up to 90 points and preferred-skill matches
+up to 10 points. Structured employer skill tags are preferred. If none are
+provided, known skills can be inferred from the job description; such scores use
+`requirementsSource: "DESCRIPTION_INFERRED"` and are explicitly estimates. If no
+requirements can be identified, `calculationStatus` is `UNAVAILABLE`,
+`requirementsSource` is `"NONE"`, and `score`/`skillScore` are `null` rather than
+zero. An optional semantic score is only used for structured requirements when
+requested and the required text is present. Application-scoped employer matches
+always use the rule-based calculation with semantic scoring disabled, use the
+CV analysis tied to the application's submitted CV, and persist the extraction
+provider/model as provenance. No score automatically filters, rejects, or hires
+a candidate. A missing profile or empty profile-skill list returns an empty page
+with the corresponding `profileStatus`; a ready profile with no published jobs
+returns an empty `READY` page. Recommendation match data is recalculated per
+request rather than persisted. Invalid AI responses or unavailable AI service
+return `503` without a partial/success-shaped recommendation list.
+
+### Employer application match
+
+`GET /applications/:id` includes the application-scoped match, if one exists.
+`POST /applications/:id/match/recalculate` is restricted to an employer who owns
+the application or an administrator. The result includes `applicationId`,
+`jobId`, `cvId`, and `cvAnalysisId`, along with the match status, nullable score,
+matched/missing skills, supporting evidence, extraction provider/model, engine
+version, error code, and calculation timestamps. It always uses the CV attached
+to that application; it does not read the student's latest profile CV.
+
+Match statuses distinguish `PENDING` CV analysis, `PROCESSING`, `COMPLETED`,
+`SOURCE_UNAVAILABLE`, `INSUFFICIENT_EVIDENCE`, `UNAVAILABLE` job requirements,
+`FAILED`, and `STALE`. A missing score is never represented as zero. The
+API verifies that the attached CV file is still available and matches its
+stored size before matching. The FastAPI match endpoint receives persisted
+extracted skills and job text; it does not access CV storage directly.
+Rechecking a pending CV analysis is throttled for 15 seconds. CV/project
+excerpts remain context-only and are returned only when linked to matched CV
+skills.
 
 Proposed error format:
 
@@ -136,6 +166,40 @@ Expected errors: `400 VALIDATION_ERROR`; `401 AUTHENTICATION_REQUIRED`,
 `502 AI_INVALID_RESPONSE`; `503 AI_UNAVAILABLE`; `504 AI_TIMEOUT`.
 Unexpected failures use `500 INTERNAL_ERROR` without stack traces. Rate-limited
 responses provide `Retry-After`. These envelopes are not yet implemented.
+
+## Student rejection improvement drafts — CM-065
+
+The following routes are restricted to the authenticated student who owns a
+`REJECTED` or `DECLINED` application. Draft generation requires a completed
+rejection analysis whose CV-analysis record references the CV attached to that
+application; it never substitutes the student's latest CV.
+
+- `GET /applications/:id/rejection-improvements` returns task records and their
+  versions, newest version first.
+- `POST /applications/:id/rejection-improvements/:type/generate` creates a new
+  version. `type` is `CV`, `STAR`, or `COVER_LETTER`. Generation uses the
+  submitted-CV extraction, documented student profile/project details, job
+  description, structured job skills, and employer rejection feedback. External
+  providers are called only when the consent recorded for the rejection analysis
+  permits external processing.
+- `PATCH /applications/:id/rejection-improvements/:type/versions/:version`
+  accepts `{ "content": { ... } }` for the current unapproved version. Source
+  project IDs and featured skills must remain linked to generated evidence.
+- `POST /applications/:id/rejection-improvements/:type/versions/:version/approve`
+  records the student's explicit approval. Drafts and approval are saved
+  separately; the API never overwrites the submitted CV, student profile, or
+  application.
+- `POST /applications/:id/rejection-improvements/:type/versions/:version/complete`
+  marks an approved current version complete. Approval and completion are
+  separate actions.
+
+Task statuses are `NOT_STARTED`, `GENERATING`, `PREVIEW_READY`, `APPROVED`,
+`COMPLETED`, and `FAILED`. Version statuses are `PREVIEW_READY`, `APPROVED`,
+and `COMPLETED`. Regeneration creates a new version while retaining previous
+versions for review. Failed generation can be retried without deleting the
+existing version history. Invalid ownership/status, missing analysis, stale
+versions, invalid source links, and active-generation conflicts return explicit
+error codes; provider errors do not create success-shaped previews.
 
 ## Authentication — CM-040 through CM-043
 

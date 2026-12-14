@@ -1,3 +1,13 @@
+export type MatchStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "SOURCE_UNAVAILABLE"
+  | "INSUFFICIENT_EVIDENCE"
+  | "UNAVAILABLE"
+  | "FAILED"
+  | "STALE";
+
 export type ApplicantStatus =
   | "SUBMITTED"
   | "REVIEWING"
@@ -5,13 +15,23 @@ export type ApplicantStatus =
   | "INTERVIEW"
   | "ACCEPTED"
   | "REJECTED"
+  | "DECLINED"
   | "WITHDRAWN";
 
 export type RankingEvidence = {
+  status: MatchStatus;
+  applicationId: string | null;
+  cvId: string | null;
+  cvAnalysisId: string | null;
+  requirementsSource: "STRUCTURED" | "DESCRIPTION_INFERRED" | "NONE" | null;
+  errorCode: string | null;
   matchedSkills: string[];
   missingSkills: string[];
-  explanation: string;
+  supportingEvidence: { skill: string; source: string; excerpt: string }[];
+  explanation: string | null;
   engineVersion: string;
+  cvAnalysisProvider: string | null;
+  cvAnalysisModel: string | null;
   calculatedAt: string;
 };
 
@@ -22,6 +42,7 @@ export type Applicant = {
   candidateEmail: string;
   status: ApplicantStatus;
   submittedAt: string;
+  matchStatus: MatchStatus;
   matchScore: number | null;
   rankingEvidence: RankingEvidence | null;
 };

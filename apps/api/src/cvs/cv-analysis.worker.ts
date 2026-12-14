@@ -8,7 +8,10 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type CvAnalysis } from '../generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
-import { CvStorageService } from './cv-storage.service.js';
+import {
+  CvStorageError,
+  CvStorageService,
+} from './cv-storage.service.js';
 import {
   AnalysisFailure,
   CvAnalysisClient,
@@ -20,6 +23,8 @@ export class CvAnalysisWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private running?: Promise<void>;
   private stopping = false;
+  private consecutiveDispatchFailures = 0;
+  private retryAfter = 0;
   constructor(
     private readonly db: DatabaseService,
     private readonly storage: CvStorageService,
@@ -38,12 +43,24 @@ export class CvAnalysisWorker implements OnModuleInit, OnModuleDestroy {
     await this.running;
   }
   async tick() {
-    if (this.running || this.stopping) return;
-    this.running = this.work().catch(() =>
-      this.logger.warn(
-        'CV analysis dispatch deferred; persisted queue retained.',
-      ),
-    );
+    if (this.running || this.stopping || Date.now() < this.retryAfter) return;
+    this.running = this.work()
+      .then(() => {
+        this.consecutiveDispatchFailures = 0;
+        this.retryAfter = 0;
+      })
+      .catch((error: unknown) => {
+        this.consecutiveDispatchFailures += 1;
+        const delay = Math.min(
+          60_000,
+          2_000 * 2 ** Math.min(this.consecutiveDispatchFailures - 1, 5),
+        );
+        this.retryAfter = Date.now() + delay;
+        this.logger.error(
+          'CV analysis dispatch deferred; persisted queue retained.',
+          error instanceof Error ? error.stack : String(error),
+        );
+      });
     try {
       await this.running;
     } finally {
@@ -144,8 +161,16 @@ export class CvAnalysisWorker implements OnModuleInit, OnModuleDestroy {
       let bytes: Buffer;
       try {
         bytes = await this.storage.read(job.cv.storageKey, job.cv.sizeBytes);
-      } catch {
-        throw new AnalysisFailure('CV_STORAGE_UNAVAILABLE');
+      } catch (error) {
+        this.logger.error(
+          `CV analysis ${job.id} could not read its submitted document.`,
+          error instanceof Error ? error.stack : String(error),
+        );
+        throw new AnalysisFailure(
+          error instanceof CvStorageError
+            ? error.code
+            : 'CV_STORAGE_UNAVAILABLE',
+        );
       }
       const extracted = await this.ai.extract(bytes, job.cv.mimeType);
       parserVersion = extracted.parserVersion;
@@ -174,6 +199,14 @@ export class CvAnalysisWorker implements OnModuleInit, OnModuleDestroy {
       );
       await this.finish(job, result, undefined, parserVersion);
     } catch (error) {
+      if (error instanceof AnalysisFailure) {
+        this.logger.warn(`CV analysis ${job.id} failed: ${error.code}`);
+      } else {
+        this.logger.error(
+          `CV analysis ${job.id} failed unexpectedly.`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
       await this.finish(
         job,
         undefined,

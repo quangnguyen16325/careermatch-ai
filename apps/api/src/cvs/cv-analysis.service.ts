@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
 import { AnalysisFailure, CvAnalysisClient } from './cv-analysis-client.js';
+import { CvStorageError, CvStorageService } from './cv-storage.service.js';
 export const analysisSelect = {
   id: true,
   cvId: true,
@@ -59,6 +60,7 @@ export class CvAnalysisService {
     private readonly db: DatabaseService,
     private readonly config: ConfigService,
     private readonly ai: CvAnalysisClient,
+    private readonly storage: CvStorageService,
   ) {}
   getAiStatus() {
     const provider = this.config.get<string>('CV_ANALYSIS_PROVIDER', 'mock');
@@ -94,9 +96,20 @@ export class CvAnalysisService {
         );
         const cv = await tx.cv.findFirst({
           where: { id: cvId, deletedAt: null, student: { userId } },
-          select: { id: true },
+          select: { id: true, storageKey: true, sizeBytes: true },
         });
         if (!cv) throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND' });
+        try {
+          await this.storage.verify(cv.storageKey, cv.sizeBytes);
+        } catch (error) {
+          const code =
+            error instanceof CvStorageError
+              ? error.code
+              : 'CV_STORAGE_UNAVAILABLE';
+          if (code === 'CV_FILE_NOT_FOUND')
+            throw new NotFoundException({ code });
+          throw new ServiceUnavailableException({ code });
+        }
         if (provider !== 'mock' && !consent)
           throw new BadRequestException({
             code: 'AI_CONSENT_REQUIRED',

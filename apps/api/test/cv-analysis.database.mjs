@@ -26,10 +26,10 @@ const p = new PrismaClient({
 const config = new ConfigService(process.env),
   db = { client: p };
 const sessions = new SessionService(db, new PasswordService(), config);
-const storage = new CvStorageService(config),
-  service = new CvAnalysisService(db, config);
-const ai = new CvAnalysisClient(config),
-  users = [],
+const storage = new CvStorageService(config);
+const ai = new CvAnalysisClient(config);
+const service = new CvAnalysisService(db, config, ai, storage);
+const users = [],
   keys = [],
   createdSkills = [];
 const base = 'http://127.0.0.1:3000/api/v1/students/me/cvs';
@@ -239,13 +239,16 @@ try {
   assert.equal(calls, 1);
   assert.equal((await waitStatus(race.id, 'COMPLETED')).status, 'COMPLETED');
   // Explicit consent is required for real-provider jobs, and stored durably per request.
+  const geminiConfig = new ConfigService({
+    ...process.env,
+    CV_ANALYSIS_PROVIDER: 'gemini',
+    CV_ANALYSIS_MODEL: 'configured-model',
+  });
   const gemini = new CvAnalysisService(
     db,
-    new ConfigService({
-      ...process.env,
-      CV_ANALYSIS_PROVIDER: 'gemini',
-      CV_ANALYSIS_MODEL: 'configured-model',
-    }),
+    geminiConfig,
+    new CvAnalysisClient(geminiConfig),
+    storage,
   );
   await assert.rejects(
     () => gemini.start(owner.id, cv.id, false),

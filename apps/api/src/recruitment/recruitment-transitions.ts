@@ -30,6 +30,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
       ApplicationStatus.REVIEWING,
       ApplicationStatus.SHORTLISTED,
       ApplicationStatus.REJECTED,
+      ApplicationStatus.DECLINED,
     ],
     [UserRole.STUDENT]: [ApplicationStatus.WITHDRAWN],
   },
@@ -37,6 +38,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
     [UserRole.EMPLOYER]: [
       ApplicationStatus.SHORTLISTED,
       ApplicationStatus.REJECTED,
+      ApplicationStatus.DECLINED,
     ],
     [UserRole.STUDENT]: [ApplicationStatus.WITHDRAWN],
   },
@@ -44,6 +46,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
     [UserRole.EMPLOYER]: [
       ApplicationStatus.INTERVIEW,
       ApplicationStatus.REJECTED,
+      ApplicationStatus.DECLINED,
     ],
     [UserRole.STUDENT]: [ApplicationStatus.WITHDRAWN],
   },
@@ -51,6 +54,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
     [UserRole.EMPLOYER]: [
       ApplicationStatus.ACCEPTED,
       ApplicationStatus.REJECTED,
+      ApplicationStatus.DECLINED,
     ],
     // In INTERVIEW, student must cancel/decline interview before withdrawing
     [UserRole.STUDENT]: [],
@@ -58,6 +62,7 @@ export const ALLOWED_APPLICATION_TRANSITIONS: Record<
   // Terminal states cannot transition to anything
   [ApplicationStatus.ACCEPTED]: {},
   [ApplicationStatus.REJECTED]: {},
+  [ApplicationStatus.DECLINED]: {},
   [ApplicationStatus.WITHDRAWN]: {},
 };
 
@@ -171,7 +176,10 @@ export const ALLOWED_VERIFICATION_TRANSITIONS: Record<
   Partial<Record<UserRole, VerificationStatus[]>>
 > = {
   [VerificationStatus.PENDING]: {
-    [UserRole.ADMIN]: [VerificationStatus.VERIFIED, VerificationStatus.REJECTED],
+    [UserRole.ADMIN]: [
+      VerificationStatus.VERIFIED,
+      VerificationStatus.REJECTED,
+    ],
     [UserRole.EMPLOYER]: [],
   },
   [VerificationStatus.VERIFIED]: {

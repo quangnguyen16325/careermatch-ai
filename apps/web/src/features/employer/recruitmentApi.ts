@@ -17,9 +17,49 @@ export type ApplicationCvRecord = {
   sizeBytes: number;
   createdAt: string;
 };
-export type MatchRecord = {score:number; matchedSkills:unknown; missingSkills:unknown; explanation:string; engineVersion:string; createdAt:string};
+export type MatchStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "SOURCE_UNAVAILABLE"
+  | "INSUFFICIENT_EVIDENCE"
+  | "UNAVAILABLE"
+  | "FAILED"
+  | "STALE";
+export type MatchRequirementsSource = "STRUCTURED" | "DESCRIPTION_INFERRED" | "NONE";
+export type MatchRecord = {
+  id: string;
+  applicationId: string | null;
+  cvId: string | null;
+  cvAnalysisId: string | null;
+  status: MatchStatus;
+  requirementsSource: MatchRequirementsSource | null;
+  score: number | null;
+  skillScore: number | null;
+  semanticScore: number | null;
+  matchedSkills: unknown;
+  missingSkills: unknown;
+  supportingEvidence: unknown;
+  explanation: string | null;
+  engineVersion: string;
+  errorCode: string | null;
+  cvAnalysisProvider: string | null;
+  cvAnalysisModel: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export function effectiveMatchStatus(
+  match: Pick<MatchRecord, "status" | "updatedAt">,
+): MatchStatus {
+  if (match.status !== "PROCESSING") return match.status;
+  const updatedAt = Date.parse(match.updatedAt);
+  return Number.isFinite(updatedAt) && Date.now() - updatedAt <= 120_000
+    ? "PROCESSING"
+    : "STALE";
+}
 export type ApplicationRecord = {
  id:string;jobId:string;status:string;submittedAt:string;coverLetter:string|null;
+ match?:MatchRecord|null;
  cv?:ApplicationCvRecord|null;
  student:{id:string;fullName:string;headline:string|null;biography:string|null;location:string|null;user:{email:string};skills:{skill:{name:string}}[];matches?:MatchRecord[]};
  job:{id:string;title:string};
@@ -83,6 +123,9 @@ export async function listRecruitmentApplicationsPage(
  const result=await recruitmentRequest<unknown>(`/applications?${params}`,{method:"GET",signal});
  if(!isApplicationsPage(result))throw new RecruitmentApiError(502,"The service returned invalid application data.");
  return result;
+}
+export async function recalculateApplicationMatch(applicationId: string): Promise<MatchRecord | null> {
+ return recruitmentRequest<MatchRecord | null>(`/applications/${encodeURIComponent(applicationId)}/match/recalculate`,{method:"POST"});
 }
 
 /** Loads every matching page for legacy consumers and global client-side score filters. */

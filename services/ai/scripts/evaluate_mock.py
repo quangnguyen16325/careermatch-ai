@@ -20,6 +20,10 @@ def extraction_counts(expected: set[str], predicted: set[str]) -> dict[str, int]
     }
 
 
+def fixture_sha256(data: bytes) -> str:
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+
+
 def evaluate() -> dict:
     names = ["demo_personas.json", "edge_case_fixtures.json"]
     raw = {name: (FIXTURES / name).read_bytes() for name in names}
@@ -56,7 +60,7 @@ def evaluate() -> dict:
         "provider": "mock", "extraction_model": "mock-keyword",
         "matching_input": "skills extracted from each synthetic CV",
         "embedding_model": "mock-embedding-v1", "averaging": "micro",
-        "fixtures_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in raw.items()},
+        "fixtures_sha256": {name: fixture_sha256(data) for name, data in raw.items()},
         "sample_count": len(cases), "counts": totals,
         "metrics": {"precision": precision, "recall": recall, "f1": f1},
         "extraction_cases": results, "matching_cases": matches,

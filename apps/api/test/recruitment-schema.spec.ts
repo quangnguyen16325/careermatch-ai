@@ -83,11 +83,11 @@ describe('Recruitment & Notification Schema Validation (CM-082)', () => {
   });
 
   describe('JobMatch Model', () => {
-    it('enforces composite unique constraint on student, job, and algorithm version', () => {
+    it('scopes each match to a unique application', () => {
       const block = getModelBlock('JobMatch');
-      expect(
-        block,
-      ).toMatch(/@@unique\(\[studentId,\s*jobId,\s*engineVersion\]\)/);
+      expect(block).toMatch(/applicationId\s+String\?\s+@unique/);
+      expect(block).toMatch(/status\s+JobMatchStatus\s+@default\(STALE\)/);
+      expect(block).toMatch(/score\s+Float\?/);
     });
 
     it('indexes [jobId, score] and [studentId, score] for instant ranking', () => {

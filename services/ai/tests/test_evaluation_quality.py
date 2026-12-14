@@ -57,6 +57,9 @@ def test_zero_division_and_empty_skills_safety(edge_case_data: dict) -> None:
         response = calculate_match(req)
         assert response.score == check["expected_score"]
         assert response.skill_score == check["expected_score"]
+        assert response.calculation_status == (
+            "UNAVAILABLE" if check["expected_score"] is None else "COMPLETED"
+        )
         assert response.advisory_only is True
 
 
@@ -118,7 +121,35 @@ def test_advisory_invariants_across_boundary_scores() -> None:
     for req in test_cases:
         res = calculate_match(req)
         assert res.advisory_only is True
-        assert 0.0 <= res.score <= 100.0
-        assert 0.0 <= res.skill_score <= 100.0
+        assert res.score is not None and 0.0 <= res.score <= 100.0
+        assert res.skill_score is not None and 0.0 <= res.skill_score <= 100.0
         if res.semantic_score is not None:
             assert 0.0 <= res.semantic_score <= 100.0
+
+
+def test_job_description_skills_are_used_when_structured_tags_are_missing() -> None:
+    result = calculate_match(MatchRequest(
+        student_skills=["NodeJS", "RESTful APIs", "Postgres"],
+        required_skills=[],
+        preferred_skills=[],
+        job_description="Required: Node.js, REST API, and PostgreSQL.",
+    ))
+    assert result.calculation_status == "COMPLETED"
+    assert result.requirements_source == "DESCRIPTION_INFERRED"
+    assert result.matched_skills == ["node.js", "postgresql", "rest api"]
+    assert result.score == 90.0
+    assert "score is an estimate" in result.explanation
+
+
+def test_match_is_unavailable_without_structured_or_detectable_job_skills() -> None:
+    result = calculate_match(MatchRequest(
+        student_skills=["Python"],
+        required_skills=[],
+        preferred_skills=[],
+        job_description="Seeking a collaborative engineer.",
+    ))
+    assert result.calculation_status == "UNAVAILABLE"
+    assert result.requirements_source == "NONE"
+    assert result.error_code == "JOB_REQUIREMENTS_MISSING"
+    assert result.score is None
+    assert result.skill_score is None

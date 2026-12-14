@@ -563,12 +563,13 @@ export function JobComparisonPage({
                         <div className="flex items-center justify-between text-xs font-semibold text-[var(--cm-muted)]">
                           <span>{tx("Match score", "Điểm phù hợp")}</span>
                           <span className="text-base font-extrabold text-[var(--cm-ink)]">
-                            {job.match
+                            {job.match?.score !== null &&
+                            job.match?.score !== undefined
                               ? `${Math.round(job.match.score)}%`
                               : tx("N/A", "Chưa có")}
                           </span>
                         </div>
-                        {job.match && (
+                        {job.match && job.match.score !== null && (
                           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--cm-border)]">
                             <div
                               className="h-full rounded-full bg-emerald-500 transition-all"

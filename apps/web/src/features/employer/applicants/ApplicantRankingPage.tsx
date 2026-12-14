@@ -14,8 +14,16 @@ import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
+import {
+  KanbanBoard,
+  KanbanCard,
+  KanbanColumn,
+  KanbanViewToggle,
+  type KanbanViewMode,
+} from "../../../components/ui/KanbanView";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
 import { BackendApplicantDataSource } from "./applicantDataSource";
+import { recalculateApplicationMatch } from "../recruitmentApi";
 import { getCandidateDetailHref } from "../components/candidateWorkflowLinks";
 import {
   parseApplicantWorkflowUrlState,
@@ -32,8 +40,7 @@ import type {
   ApplicantDataState,
   ApplicantListResult,
 } from "./types";
-import { KanbanViewToggle, type KanbanViewMode } from "../../kanban/components/KanbanBoard";
-import { EmployerApplicantKanban } from "./EmployerApplicantKanban";
+import { APPLICANT_LANES, groupApplicantsByStatus } from "./applicantKanban";
 
 const applicantSource = new BackendApplicantDataSource();
 const pageSize = 8;
@@ -45,6 +52,7 @@ const statuses = [
   "INTERVIEW",
   "ACCEPTED",
   "REJECTED",
+  "DECLINED",
   "WITHDRAWN",
 ] as const;
 
@@ -71,6 +79,8 @@ function ApplicantRankingPage() {
   const [filters, setFilters] = useState<ApplicantListFilters>(initialUrlState.filters);
   const [page, setPage] = useState(initialUrlState.page);
   const [view, setView] = useState<KanbanViewMode>("list");
+  const [recalculatingApplicationId, setRecalculatingApplicationId] = useState("");
+  const [matchActionError, setMatchActionError] = useState("");
   const requestGate = useRef(new LatestRequestGate());
   const activeRequest = useRef<AbortController | null>(null);
 
@@ -121,6 +131,21 @@ function ApplicantRankingPage() {
     setState(result);
   }, [fetchApplicants, page]);
 
+  async function recalculateMatch(applicationId: string) {
+    setRecalculatingApplicationId(applicationId);
+    setMatchActionError("");
+    try {
+      await recalculateApplicationMatch(applicationId);
+      await loadApplicants();
+    } catch (error) {
+      setMatchActionError(
+        error instanceof Error ? error.message : ui("Match recalculation failed"),
+      );
+    } finally {
+      setRecalculatingApplicationId("");
+    }
+  }
+
   const filteredApplicants = useMemo(
     () =>
       state.status === "success"
@@ -136,6 +161,7 @@ function ApplicantRankingPage() {
         total: state.data.pagination.total,
       }
     : paginateApplicants(filteredApplicants, page, pageSize);
+  const applicantsByStatus = groupApplicantsByStatus(pageResult.items);
   const resultCount =
     state.status === "success" && state.data.pagination
       ? state.data.pagination.total
@@ -232,6 +258,11 @@ function ApplicantRankingPage() {
           aria-labelledby="applicants-list-heading"
           className="space-y-4"
         >
+          {matchActionError ? (
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
+              {matchActionError}
+            </p>
+          ) : null}
           <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50/90 to-orange-50/50 p-4 text-sm text-amber-950">
             <span className="cm-icon-badge cm-icon-badge--amber size-9 shrink-0" aria-hidden="true">
               <ShieldCheck size={18} weight="duotone" />
@@ -260,7 +291,13 @@ function ApplicantRankingPage() {
                 {resultCount} {ui("applicants match filters")}
               </p>
             </div>
-            <KanbanViewToggle value={view} onChange={setView} />
+            <KanbanViewToggle
+              value={view}
+              onChange={setView}
+              groupLabel={ui("Applicant view")}
+              listLabel={ui("List view")}
+              kanbanLabel={ui("Kanban view")}
+            />
           </div>
           <Card
             padding="sm"
@@ -309,22 +346,51 @@ function ApplicantRankingPage() {
               </select>
             </label>
           </Card>
-          {view === "kanban" ? (
-            <EmployerApplicantKanban
-              jobId={jobId}
-              query={filters.query}
-              statusFilter={filters.status}
-              source={applicantSource}
-            />
-          ) : pageResult.items.length ? (
+          {pageResult.items.length && view === "list" ? (
             <div className="space-y-3">
               {pageResult.items.map((applicant) => (
                 <ApplicantRow
                   applicant={applicant}
+                  isRecalculating={recalculatingApplicationId === applicant.applicationId}
+                  onRecalculate={() => void recalculateMatch(applicant.applicationId)}
                   key={applicant.applicationId}
                 />
               ))}
             </div>
+          ) : pageResult.items.length ? (
+            <KanbanBoard label={ui("Applicants grouped by status")}>
+              {APPLICANT_LANES.map((lane) => {
+                const laneApplicants = applicantsByStatus[lane.id];
+                return (
+                  <KanbanColumn
+                    key={lane.id}
+                    title={ui(lane.label)}
+                    count={laneApplicants.length}
+                  >
+                    {laneApplicants.length > 0 ? (
+                      laneApplicants.map((applicant) => (
+                        <KanbanCard key={applicant.applicationId}>
+                          <ApplicantRow
+                            applicant={applicant}
+                            isRecalculating={
+                              recalculatingApplicationId ===
+                              applicant.applicationId
+                            }
+                            onRecalculate={() =>
+                              void recalculateMatch(applicant.applicationId)
+                            }
+                          />
+                        </KanbanCard>
+                      ))
+                    ) : (
+                      <p className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-4 text-sm text-slate-500">
+                        {ui("No applicants in this stage")}
+                      </p>
+                    )}
+                  </KanbanColumn>
+                );
+              })}
+            </KanbanBoard>
           ) : (
             <Card className="py-10 text-center">
               <h3 className="font-semibold">
@@ -390,8 +456,27 @@ function ApplicantRankingPage() {
   );
 }
 
-function ApplicantRow({ applicant }: { applicant: Applicant }) {
+function ApplicantRow({
+  applicant,
+  isRecalculating,
+  onRecalculate,
+}: {
+  applicant: Applicant;
+  isRecalculating: boolean;
+  onRecalculate: () => void;
+}) {
   const ui = useUiCopy();
+  const errorCode = applicant.rankingEvidence?.errorCode;
+  const visibleErrorCode =
+    errorCode && /^[A-Z0-9_]{1,64}$/.test(errorCode) ? errorCode : null;
+  const canRetry =
+    applicant.rankingEvidence === null ||
+    ["PENDING", "FAILED", "STALE", "UNAVAILABLE"].includes(
+      applicant.matchStatus,
+    );
+  const isCheckingCvAnalysis =
+    applicant.matchStatus === "PENDING" &&
+    applicant.rankingEvidence !== null;
   return (
     <Card
       as="article"
@@ -424,6 +509,48 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
             ? ui("Not available")
             : `${applicant.matchScore}%`}
         </p>
+        {applicant.matchScore === null ? (
+          <div className="mt-2">
+            <p className="text-xs text-slate-600">
+              {ui(
+                applicant.matchStatus === "PROCESSING"
+                  ? "Match calculation in progress"
+                  : applicant.matchStatus === "FAILED"
+                    ? "Match calculation failed"
+                    : applicant.matchStatus === "STALE"
+                      ? "Match recalculation required"
+                      : applicant.matchStatus === "PENDING"
+                        ? "Match calculation pending"
+                        : applicant.matchStatus === "SOURCE_UNAVAILABLE"
+                          ? "Submitted CV analysis unavailable"
+                          : applicant.matchStatus === "INSUFFICIENT_EVIDENCE"
+                            ? "CV analysis contains insufficient skill evidence"
+                      : applicant.matchStatus === "UNAVAILABLE"
+                        ? "Match score unavailable"
+                        : "No match calculated",
+              )}
+            </p>
+            {visibleErrorCode ? (
+              <p className="mt-1 text-xs text-rose-700">
+                {ui("Calculation error: {0}", visibleErrorCode)}
+              </p>
+            ) : null}
+            {canRetry ? (
+              <Button
+                className="mt-2"
+                disabled={isRecalculating}
+                onClick={onRecalculate}
+                size="sm"
+                variant="secondary"
+                icon={<ArrowsClockwise size={15} weight="bold" />}
+              >
+                {isRecalculating
+                  ? ui(isCheckingCvAnalysis ? "Checking CV analysis…" : "Recalculating…")
+                  : ui(isCheckingCvAnalysis ? "Check CV analysis" : "Recalculate match")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <time
           className="text-xs text-slate-500"
           dateTime={applicant.submittedAt}
@@ -447,13 +574,42 @@ function ApplicantRow({ applicant }: { applicant: Applicant }) {
                   ui("None supplied")}
               </p>
               <p className="mt-3 leading-5 text-slate-600">
-                {applicant.rankingEvidence.explanation}
+                {applicant.rankingEvidence.explanation ?? ui("No explanation was provided.")}
               </p>
+              {applicant.rankingEvidence.requirementsSource === "DESCRIPTION_INFERRED" ? (
+                <p className="mt-3 rounded-lg bg-amber-50 p-2 text-xs leading-5 text-amber-950">
+                  {ui("Job skills were inferred from the description; this score is an estimate, not employer-tagged requirements.")}
+                </p>
+              ) : null}
+              {applicant.rankingEvidence.supportingEvidence
+                .filter((item) => item.source === "PROJECT")
+                .map((item, index) => (
+                  <p className="mt-2 text-xs leading-5 text-slate-600" key={`${item.skill}-${index}`}>
+                    <strong>{ui("Project evidence")}: {item.skill}.</strong> {item.excerpt}
+                  </p>
+                ))}
+              {applicant.rankingEvidence.supportingEvidence
+                .filter((item) => item.source === "EXPERIENCE")
+                .map((item, index) => (
+                  <p className="mt-2 text-xs leading-5 text-slate-600" key={`${item.skill}-${index}`}>
+                    <strong>{ui("Experience evidence")}: {item.skill}.</strong> {item.excerpt}
+                  </p>
+                ))}
               <p className="mt-2 text-xs text-slate-500">
                 {ui("Source version:")} {applicant.rankingEvidence.engineVersion} {ui("· Calculated")}{" "}
                 {new Date(
                   applicant.rankingEvidence.calculatedAt,
                 ).toLocaleString()}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {applicant.rankingEvidence.cvAnalysisProvider
+                  ? ui(
+                      "CV extraction source: {0} ({1})",
+                      applicant.rankingEvidence.cvAnalysisProvider,
+                      applicant.rankingEvidence.cvAnalysisModel ??
+                        ui("Model unavailable"),
+                    )
+                  : ui("CV extraction source unavailable")}
               </p>
             </div>
           </details>

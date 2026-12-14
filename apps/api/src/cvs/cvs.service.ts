@@ -3,11 +3,16 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
-import { CvStorageService, storageUnavailable } from './cv-storage.service.js';
+import {
+  CvStorageError,
+  CvStorageService,
+  storageUnavailable,
+} from './cv-storage.service.js';
 import { validateCv, type CvUpload } from './cv-file.js';
 const metadata = {
   id: true,
@@ -140,7 +145,12 @@ export class CvsService {
     let bytes: Buffer;
     try {
       bytes = await this.storage.read(cv.storageKey, cv.sizeBytes);
-    } catch {
+    } catch (error) {
+      if (error instanceof CvStorageError) {
+        if (error.code === 'CV_FILE_NOT_FOUND')
+          throw new NotFoundException({ code: error.code });
+        throw new ServiceUnavailableException({ code: error.code });
+      }
       storageUnavailable();
     }
     await this.owned(userId, id); // A delete begun during the file read must not return its bytes.

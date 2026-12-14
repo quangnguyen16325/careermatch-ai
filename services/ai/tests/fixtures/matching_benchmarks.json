@@ -41,12 +41,11 @@
   },
   {
     "case_id": "empty_required_skills",
-    "description": "Job has no required skills, score should be zero",
+    "description": "No structured or detectable job skills; score should be unavailable",
     "student_skills": ["Python", "Docker"],
     "required_skills": [],
     "preferred_skills": [],
-    "expected_min_score": 0.0,
-    "expected_max_score": 0.0,
+    "expected_status": "UNAVAILABLE",
     "expected_missing_skills": []
   }
 ]

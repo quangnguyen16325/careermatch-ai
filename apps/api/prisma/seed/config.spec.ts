@@ -611,17 +611,19 @@ describe('deterministic seed helpers', () => {
     expect(Object.values(targets).reduce((sum, count) => sum + count, 0)).toBe(
       600,
     );
+    expect(targets[ApplicationStatus.DECLINED]).toBe(30);
     expect(
       targets[ApplicationStatus.INTERVIEW] +
         targets[ApplicationStatus.ACCEPTED],
     ).toBe(120);
+    const largeTargets = applicationStatusTargets(getSeedProfile('large'));
+    expect(Object.values(largeTargets).reduce((sum, count) => sum + count, 0)).toBe(
+      getSeedProfile('large').applications,
+    );
+    expect(largeTargets[ApplicationStatus.DECLINED]).toBe(150);
     expect(
-      applicationStatusTargets(getSeedProfile('large'))[
-        ApplicationStatus.INTERVIEW
-      ] +
-        applicationStatusTargets(getSeedProfile('large'))[
-          ApplicationStatus.ACCEPTED
-        ],
+      largeTargets[ApplicationStatus.INTERVIEW] +
+        largeTargets[ApplicationStatus.ACCEPTED],
     ).toBe(500);
   });
 

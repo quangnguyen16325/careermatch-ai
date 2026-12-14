@@ -24,6 +24,9 @@ function recommendation(id: string, score: number, rank: number) {
     ],
     rank,
     match: {
+      calculationStatus: "COMPLETED",
+      requirementsSource: "STRUCTURED",
+      errorCode: null,
       score,
       skillScore: score,
       semanticScore: null,
@@ -89,5 +92,30 @@ describe("job recommendations API", () => {
     await expect(getJobRecommendations(1, 9)).rejects.toThrow(
       "Recommendation data was invalid",
     );
+  });
+
+  it("preserves unavailable matches without coercing them to zero", async () => {
+    const unavailable = {
+      ...recommendation("job-unavailable", 0, 1),
+      match: {
+        ...recommendation("job-unavailable", 0, 1).match,
+        calculationStatus: "UNAVAILABLE",
+        requirementsSource: "NONE",
+        errorCode: "JOB_REQUIREMENTS_MISSING",
+        score: null,
+        skillScore: null,
+        matchedSkills: [],
+        missingSkills: [],
+      },
+    };
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: [unavailable],
+      meta: { page: 1, pageSize: 9, total: 1, totalPages: 1 },
+      profileStatus: "READY",
+    });
+
+    const result = await getJobRecommendations(1, 9);
+    expect(result.data[0].match.score).toBeNull();
+    expect(result.data[0].match.calculationStatus).toBe("UNAVAILABLE");
   });
 });

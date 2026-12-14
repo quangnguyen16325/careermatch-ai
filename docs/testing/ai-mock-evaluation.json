@@ -7,7 +7,7 @@
   "averaging": "micro",
   "fixtures_sha256": {
     "demo_personas.json": "857bb74372183bd0aabaa1ab261ec5013fdefbe8b90256f33f061a63e78a6b0f",
-    "edge_case_fixtures.json": "96db2ff9df7c924521c3001f69f11930beb99a1021059dd383d00c35a8b7a3bc"
+    "edge_case_fixtures.json": "6f6ec466a446e50bbcfd76a56b9dc3bf15f1e29bea4674fbca3857fd8082e625"
   },
   "sample_count": 10,
   "counts": {
@@ -165,6 +165,9 @@
   "matching_cases": [
     {
       "id": "persona_alex_nguyen",
+      "calculation_status": "COMPLETED",
+      "requirements_source": "STRUCTURED",
+      "error_code": null,
       "score": 84.77,
       "skill_score": 94.0,
       "semantic_score": 70.92,
@@ -183,6 +186,9 @@
     },
     {
       "id": "persona_bao_le",
+      "calculation_status": "COMPLETED",
+      "requirements_source": "STRUCTURED",
+      "error_code": null,
       "score": 39.13,
       "skill_score": 24.5,
       "semantic_score": 61.08,
@@ -201,6 +207,9 @@
     },
     {
       "id": "persona_sarah_miller",
+      "calculation_status": "COMPLETED",
+      "requirements_source": "STRUCTURED",
+      "error_code": null,
       "score": 21.81,
       "skill_score": 0.0,
       "semantic_score": 54.53,

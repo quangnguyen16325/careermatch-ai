@@ -1,5 +1,8 @@
 import { CvsService } from './cvs.service.js';
-import type { CvStorageService } from './cv-storage.service.js';
+import {
+  CvStorageError,
+  type CvStorageService,
+} from './cv-storage.service.js';
 import type { DatabaseService } from '../database/database.service.js';
 const pdf = Buffer.from('%PDF-1.7\nfixture\n%%EOF');
 const file = {
@@ -82,6 +85,15 @@ describe('CV persistence and filesystem failure boundaries', () => {
     await expect(service.download('owner', 'id')).rejects.toMatchObject({
       status: 503,
       response: { code: 'CV_STORAGE_UNAVAILABLE' },
+    });
+  });
+  it('reports a confirmed missing file without exposing its storage path', async () => {
+    storage.read.mockRejectedValueOnce(
+      new CvStorageError('CV_FILE_NOT_FOUND'),
+    );
+    await expect(service.download('owner', 'id')).rejects.toMatchObject({
+      status: 404,
+      response: { code: 'CV_FILE_NOT_FOUND' },
     });
   });
   it('blocks deletion during analysis before changing state or removing bytes', async () => {

@@ -27,11 +27,28 @@ export type CandidateCvMetadata = {
 };
 
 export type CandidateMatchExplanation = {
+  status:
+    | "PENDING"
+    | "PROCESSING"
+    | "COMPLETED"
+    | "SOURCE_UNAVAILABLE"
+    | "INSUFFICIENT_EVIDENCE"
+    | "UNAVAILABLE"
+    | "FAILED"
+    | "STALE";
+  applicationId: string | null;
+  cvId: string | null;
+  cvAnalysisId: string | null;
+  requirementsSource: "STRUCTURED" | "DESCRIPTION_INFERRED" | "NONE" | null;
+  errorCode: string | null;
   score: number | null;
   matchedSkills: string[];
   missingSkills: string[];
+  supportingEvidence: { skill: string; source: string; excerpt: string }[];
   explanation: string | null;
   engineVersion: string | null;
+  cvAnalysisProvider: string | null;
+  cvAnalysisModel: string | null;
   calculatedAt: string | null;
 };
 
