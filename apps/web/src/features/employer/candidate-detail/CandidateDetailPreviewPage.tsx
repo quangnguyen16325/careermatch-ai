@@ -17,8 +17,9 @@ import {
   BackendShortlistMutation,
 } from "./candidateDetailDataSource";
 import { CandidateDetailDialog } from "./CandidateDetailDialog";
+import { isCandidateWorkflowAction } from "./candidateWorkflowActions";
 import { RequestSequence } from "./requestSequence";
-import type { CandidateDetailRecord, CandidateDetailState } from "./types";
+import type { CandidateDetailRecord, CandidateDetailState, CandidateWorkflowAction } from "./types";
 
 const candidateSourcePromise = Promise.resolve(new BackendCandidateDetailDataSource());
 const shortlistMutationPromise = Promise.resolve(new BackendShortlistMutation());
@@ -26,6 +27,8 @@ const workflowMutationPromise = Promise.resolve(new BackendCandidateWorkflowMuta
 
 function CandidateDetailPreviewPage() {
   const ui = useUiCopy();
+  const actionParam = new URLSearchParams(window.location.search).get("action");
+  const requestedAction: CandidateWorkflowAction | null = isCandidateWorkflowAction(actionParam) ? actionParam : null;
   const requestSequence = useRef(new RequestSequence());
   const [state, setState] = useState<CandidateDetailState>({
     status: "loading",
@@ -119,6 +122,7 @@ function CandidateDetailPreviewPage() {
           {isOpen ? (
             <CandidateDetailDialog
               candidate={state.data as CandidateDetailRecord}
+              initialAction={requestedAction}
               onShortlistChange={async (applicationId, shortlisted) => {
                 const mutation = await shortlistMutationPromise;
                 const result=await mutation.setShortlisted(applicationId, shortlisted);

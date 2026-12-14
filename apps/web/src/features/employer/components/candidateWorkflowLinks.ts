@@ -5,9 +5,11 @@ function getInterviewWorkspaceHref(applicationId: string): string {
 function getCandidateDetailHref(
   applicationId: string,
   returnToSearch: string,
+  action?: string,
 ): string {
   const params = new URLSearchParams({ applicationId });
   params.set("returnTo", `/applicants${returnToSearch}`);
+  if (action) params.set("action", action);
   return `/candidate-detail-preview?${params.toString()}`;
 }
 

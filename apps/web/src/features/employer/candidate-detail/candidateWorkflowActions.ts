@@ -1,5 +1,9 @@
 import type { CandidateWorkflowAction } from "./types";
 
+export function isCandidateWorkflowAction(value: string | null): value is CandidateWorkflowAction {
+  return value === "review" || value === "shortlist" || value === "accept" || value === "reject";
+}
+
 const actionsByStatus: Readonly<Record<string, readonly CandidateWorkflowAction[]>> = {
   SUBMITTED: ["review", "shortlist", "reject"],
   REVIEWING: ["shortlist", "reject"],

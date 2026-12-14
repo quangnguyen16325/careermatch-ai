@@ -68,11 +68,11 @@ export class BackendApplicantDataSource implements ApplicantDataSource {
   ): Promise<ApplicantListResult> {
     const [job, firstPage] = await Promise.all([
       getEmployerJob(jobId),
-      listRecruitmentApplicationsPage({ jobId, ...query, page: 1 }, signal),
+      listRecruitmentApplicationsPage({ jobId, ...query, page: query.page ?? 1 }, signal),
     ]);
     const pages = [firstPage];
     if (query.loadAllPages) {
-      for (let page = 2; page <= firstPage.meta.totalPages; page += 1) {
+      for (let page = firstPage.meta.page + 1; page <= firstPage.meta.totalPages; page += 1) {
         pages.push(
           await listRecruitmentApplicationsPage(
             { jobId, ...query, page },

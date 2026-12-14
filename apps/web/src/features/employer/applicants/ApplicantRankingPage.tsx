@@ -42,7 +42,7 @@ import type {
 } from "./types";
 import { APPLICANT_LANES, groupApplicantsByStatus } from "./applicantKanban";
 
-const applicantSourcePromise = Promise.resolve(new BackendApplicantDataSource());
+const applicantSource = new BackendApplicantDataSource();
 const pageSize = 8;
 const statuses = [
   "all",
@@ -88,7 +88,6 @@ function ApplicantRankingPage() {
   > => {
     try {
       if (!jobId) return {status:"empty",source:"backend"};
-      const applicantSource = await applicantSourcePromise;
       const result = await applicantSource.listForJob(jobId, {
         search: filters.query,
         status: filters.status,
@@ -417,7 +416,7 @@ function ApplicantRankingPage() {
               </Button>
             </Card>
           )}
-          {pageResult.total > pageSize ? (
+          {view === "list" && pageResult.total > pageSize ? (
             <nav
               aria-label={ui("Applicant pages")}
               className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4"
