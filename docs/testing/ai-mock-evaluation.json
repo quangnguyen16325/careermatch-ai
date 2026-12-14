@@ -6,8 +6,8 @@
   "embedding_model": "mock-embedding-v1",
   "averaging": "micro",
   "fixtures_sha256": {
-    "demo_personas.json": "6fb2168c307f9230476ea3ceb84e59c8ca6aee8f05fa1b8379df6ca2c66c0702",
-    "edge_case_fixtures.json": "32df2c6bd6c63f626c8a3b6d2cced0d8a8050d0f546e0eabd1ef029e7b03294f"
+    "demo_personas.json": "857bb74372183bd0aabaa1ab261ec5013fdefbe8b90256f33f061a63e78a6b0f",
+    "edge_case_fixtures.json": "6f6ec466a446e50bbcfd76a56b9dc3bf15f1e29bea4674fbca3857fd8082e625"
   },
   "sample_count": 10,
   "counts": {

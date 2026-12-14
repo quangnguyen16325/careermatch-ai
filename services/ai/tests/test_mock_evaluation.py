@@ -1,13 +1,17 @@
 import json
 from pathlib import Path
 
-from scripts.evaluate_mock import evaluate, extraction_counts
+from scripts.evaluate_mock import evaluate, extraction_counts, fixture_sha256
 
 
 def test_metric_counts_include_both_missed_and_spurious_labels():
     assert extraction_counts({"python", "docker"}, {"python", "redis"}) == {
         "true_positive": 1, "false_positive": 1, "false_negative": 1,
     }
+
+
+def test_fixture_hash_is_stable_across_windows_line_endings():
+    assert fixture_sha256(b"first\nsecond\n") == fixture_sha256(b"first\r\nsecond\r\n")
 
 
 def test_checked_in_evidence_is_reproducible_from_versioned_fixtures():

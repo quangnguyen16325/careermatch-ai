@@ -18,9 +18,11 @@ From `services/ai`, run:
 .venv/bin/ruff check app tests scripts
 ```
 
-The checked-in JSON records fixture SHA-256 hashes, model identities, every
-expected/predicted skill list, TP/FP/FN counts and exact matching output. It uses
-3 demo personas, 3 incomplete profiles and 4 extraction edge cases from
+The checked-in JSON records newline-normalized fixture SHA-256 hashes (so
+Windows CRLF checkouts and CI LF checkouts produce the same evidence), model
+identities, every expected/predicted skill list, TP/FP/FN counts, and exact
+matching output. It uses 3 demo personas, 3 incomplete profiles, and 4
+extraction edge cases from
 `tests/fixtures/demo_personas.json` and `edge_case_fixtures.json`.
 
 ## Measured extraction results
