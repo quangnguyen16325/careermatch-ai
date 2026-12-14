@@ -14,6 +14,13 @@ import { WorkspaceLayout } from "../../../components/layout/WorkspaceLayout";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { PageHeader } from "../../../components/ui/PageHeader";
+import {
+  KanbanBoard,
+  KanbanCard,
+  KanbanColumn,
+  KanbanViewToggle,
+  type KanbanViewMode,
+} from "../../../components/ui/KanbanView";
 import { EmployerWorkspaceHeader } from "../components/EmployerWorkspaceHeader";
 import { BackendApplicantDataSource } from "./applicantDataSource";
 import { recalculateApplicationMatch } from "../recruitmentApi";
@@ -33,6 +40,7 @@ import type {
   ApplicantDataState,
   ApplicantListResult,
 } from "./types";
+import { APPLICANT_LANES, groupApplicantsByStatus } from "./applicantKanban";
 
 const applicantSourcePromise = Promise.resolve(new BackendApplicantDataSource());
 const pageSize = 8;
@@ -69,6 +77,7 @@ function ApplicantRankingPage() {
   });
   const [filters, setFilters] = useState<ApplicantListFilters>(initialUrlState.filters);
   const [page, setPage] = useState(initialUrlState.page);
+  const [view, setView] = useState<KanbanViewMode>("list");
   const [recalculatingApplicationId, setRecalculatingApplicationId] = useState("");
   const [matchActionError, setMatchActionError] = useState("");
   const requestGate = useRef(new LatestRequestGate());
@@ -152,6 +161,7 @@ function ApplicantRankingPage() {
         total: state.data.pagination.total,
       }
     : paginateApplicants(filteredApplicants, page, pageSize);
+  const applicantsByStatus = groupApplicantsByStatus(pageResult.items);
   const resultCount =
     state.status === "success" && state.data.pagination
       ? state.data.pagination.total
@@ -281,6 +291,13 @@ function ApplicantRankingPage() {
                 {resultCount} {ui("applicants match filters")}
               </p>
             </div>
+            <KanbanViewToggle
+              value={view}
+              onChange={setView}
+              groupLabel={ui("Applicant view")}
+              listLabel={ui("List view")}
+              kanbanLabel={ui("Kanban view")}
+            />
           </div>
           <Card
             padding="sm"
@@ -329,7 +346,7 @@ function ApplicantRankingPage() {
               </select>
             </label>
           </Card>
-          {pageResult.items.length ? (
+          {pageResult.items.length && view === "list" ? (
             <div className="space-y-3">
               {pageResult.items.map((applicant) => (
                 <ApplicantRow
@@ -340,6 +357,40 @@ function ApplicantRankingPage() {
                 />
               ))}
             </div>
+          ) : pageResult.items.length ? (
+            <KanbanBoard label={ui("Applicants grouped by status")}>
+              {APPLICANT_LANES.map((lane) => {
+                const laneApplicants = applicantsByStatus[lane.id];
+                return (
+                  <KanbanColumn
+                    key={lane.id}
+                    title={ui(lane.label)}
+                    count={laneApplicants.length}
+                  >
+                    {laneApplicants.length > 0 ? (
+                      laneApplicants.map((applicant) => (
+                        <KanbanCard key={applicant.applicationId}>
+                          <ApplicantRow
+                            applicant={applicant}
+                            isRecalculating={
+                              recalculatingApplicationId ===
+                              applicant.applicationId
+                            }
+                            onRecalculate={() =>
+                              void recalculateMatch(applicant.applicationId)
+                            }
+                          />
+                        </KanbanCard>
+                      ))
+                    ) : (
+                      <p className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-4 text-sm text-slate-500">
+                        {ui("No applicants in this stage")}
+                      </p>
+                    )}
+                  </KanbanColumn>
+                );
+              })}
+            </KanbanBoard>
           ) : (
             <Card className="py-10 text-center">
               <h3 className="font-semibold">
