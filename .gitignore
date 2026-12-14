@@ -30,4 +30,9 @@ services/ai/**/*.pyc
 apps/web/test-results/
 apps/web/playwright-report/
 
+mobile/.expo/
+mobile/dist/
+mobile/node_modules/
+mobile/.env
+
 artifacts/

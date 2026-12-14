@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "CareerMatch AI",
+    "slug": "careermatch-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "careermatch",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.careermatch.ai.mobile"
+    },
+    "android": {
+      "package": "com.careermatch.ai.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0f766e"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
