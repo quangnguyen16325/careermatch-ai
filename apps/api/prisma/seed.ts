@@ -2,13 +2,17 @@ import { seedAlexCv } from './seed-alex-cv.js';
 import { assertSeedProfileAllowed, getSeedProfile } from './seed/config.js';
 import { seedExpandedCatalogAndUsers } from './seed/catalog.js';
 import { seedExpandedCareerData } from './seed/career-data.js';
-import { seedExpandedApplications } from './seed/applications.js';
+import {
+  ensureInitialSubmissionHistory,
+  seedExpandedApplications,
+} from './seed/applications.js';
 import { seedExpandedAdminScenarios } from './seed/communications-admin.js';
-import { validateSeedData } from './seed/validation.js';
+import { assertSeedIntegrity, validateSeedData } from './seed/validation.js';
 import { config } from 'dotenv';
 import { PasswordService } from '../src/auth/password.service.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import type { Prisma } from '../src/generated/prisma/client.js';
 import {
   UserRole,
   AccountStatus,
@@ -50,7 +54,7 @@ async function main() {
 
   // Execute entire seed within an atomic transaction with generous timeout
   const expandedSummary = await prisma.$transaction(
-    async (tx) => {
+    async (tx: Prisma.TransactionClient) => {
       // 1. Destructive reset ONLY when explicitly opted-in via disposable flag
       if (isResetRequested) {
         console.log('🧹 Explicit SEED_RESET / SEED_DISPOSABLE opt-in: cleaning fixtures in transaction...');
@@ -468,6 +472,12 @@ async function main() {
             history: {
               create: [
                 {
+                  fromStatus: null,
+                  toStatus: ApplicationStatus.SUBMITTED,
+                  changedById: alexUser.id,
+                  reason: 'Candidate submitted initial application.',
+                },
+                {
                   fromStatus: ApplicationStatus.SUBMITTED,
                   toStatus: ApplicationStatus.REVIEWING,
                   changedById: techCorpUser.id,
@@ -499,6 +509,12 @@ async function main() {
             history: {
               create: [
                 {
+                  fromStatus: null,
+                  toStatus: ApplicationStatus.SUBMITTED,
+                  changedById: baoUser.id,
+                  reason: 'Candidate submitted initial application.',
+                },
+                {
                   fromStatus: ApplicationStatus.SUBMITTED,
                   toStatus: ApplicationStatus.SHORTLISTED,
                   changedById: techCorpUser.id,
@@ -515,6 +531,9 @@ async function main() {
           },
         });
       }
+
+      await ensureInitialSubmissionHistory(tx, alexApp, alexUser.id);
+      await ensureInitialSubmissionHistory(tx, baoApp, baoUser.id);
 
       const existingInterview = await tx.interview.findFirst({
         where: { applicationId: baoApp.id },
@@ -655,6 +674,7 @@ async function main() {
       const applicationSummary = await seedExpandedApplications(tx, seedProfile);
       const adminSummary = await seedExpandedAdminScenarios(tx, seedProfile);
       const validation = await validateSeedData(tx, seedProfile);
+      assertSeedIntegrity(validation);
       return { ...identitySummary, ...careerSummary, ...applicationSummary, ...adminSummary, validation };
     },
     { timeout: 60000 },

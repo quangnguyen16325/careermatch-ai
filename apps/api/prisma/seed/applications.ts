@@ -10,6 +10,97 @@ export type SeedHistoryStep = {
   reason: string;
 };
 
+export const DEMO_APPLICATION_COVER_LETTER_PREFIX =
+  'Synthetic demo application for the ';
+
+const INITIAL_SUBMISSION_REASON = 'Candidate submitted initial application.';
+
+export function buildInitialSubmissionHistory(
+  applicationId: string,
+  changedById: string,
+  submittedAt: Date,
+): Prisma.ApplicationStatusHistoryCreateManyInput {
+  return {
+    id: stableSeedUuid(`application-history:${applicationId}:initial`),
+    applicationId,
+    fromStatus: null,
+    toStatus: ApplicationStatus.SUBMITTED,
+    changedById,
+    reason: INITIAL_SUBMISSION_REASON,
+    createdAt: submittedAt,
+  };
+}
+
+export function canRepairInitialSubmissionHistory(
+  existingHistory: readonly {
+    fromStatus: ApplicationStatus | null;
+    toStatus: ApplicationStatus;
+    createdAt: Date;
+  }[],
+  submittedAt: Date,
+): boolean {
+  if (existingHistory.length === 0) return true;
+
+  const earliestTimestamp = Math.min(
+    ...existingHistory.map((entry) => entry.createdAt.getTime()),
+  );
+  if (earliestTimestamp < submittedAt.getTime()) return false;
+
+  // Do not rely on findFirst/orderBy tie behavior. Verify that every entry at
+  // the earliest timestamp can form a unique chain beginning at SUBMITTED.
+  const remaining = existingHistory
+    .filter((entry) => entry.createdAt.getTime() === earliestTimestamp)
+    .map((entry) => ({ ...entry }));
+  let expectedFromStatus: ApplicationStatus | null = ApplicationStatus.SUBMITTED;
+  while (remaining.length > 0) {
+    const candidates = remaining
+      .map((entry, index) => ({ entry, index }))
+      .filter(({ entry }) => entry.fromStatus === expectedFromStatus);
+    if (candidates.length !== 1) return false;
+    const { entry, index } = candidates[0]!;
+    expectedFromStatus = entry.toStatus;
+    remaining.splice(index, 1);
+  }
+  return true;
+}
+
+/** Repairs only the known synthetic baseline fixtures; existing history is never updated or deleted. */
+export async function ensureInitialSubmissionHistory(
+  tx: Prisma.TransactionClient,
+  application: { id: string; submittedAt: Date },
+  studentUserId: string,
+): Promise<boolean> {
+  const initial = await tx.applicationStatusHistory.findFirst({
+    where: {
+      applicationId: application.id,
+      fromStatus: null,
+      toStatus: ApplicationStatus.SUBMITTED,
+    },
+    select: { id: true },
+  });
+  if (initial) return false;
+
+  const existingHistory = await tx.applicationStatusHistory.findMany({
+    where: { applicationId: application.id },
+    orderBy: { createdAt: 'asc' },
+    select: { fromStatus: true, toStatus: true, createdAt: true },
+  });
+  if (!canRepairInitialSubmissionHistory(existingHistory, application.submittedAt)) {
+    throw new Error(
+      `Cannot safely repair initial history for baseline application ${application.id}.`,
+    );
+  }
+
+  await tx.applicationStatusHistory.create({
+    data: buildInitialSubmissionHistory(
+      application.id,
+      studentUserId,
+      application.submittedAt,
+    ),
+  });
+  return true;
+}
+
 export function buildApplicationHistory(target: ApplicationStatus): SeedHistoryStep[] {
   const submitted: SeedHistoryStep = { fromStatus: null, toStatus: ApplicationStatus.SUBMITTED, actorRole: 'STUDENT', reason: 'Synthetic demo application submitted by the student.' };
   const transition = (fromStatus: ApplicationStatus, toStatus: ApplicationStatus, actorRole: 'STUDENT' | 'EMPLOYER', reason: string): SeedHistoryStep => ({ fromStatus, toStatus, actorRole, reason });
@@ -135,7 +226,7 @@ export async function seedExpandedApplications(
         id, studentId: student.id, jobId: job.id,
         cvId: student.cvs[0]?.id ?? null,
         status,
-        coverLetter: `Synthetic demo application for the ${status.toLocaleLowerCase('en-US')} pipeline scenario. The student highlights relevant coursework, portfolio work, and interest in the role.`,
+        coverLetter: `${DEMO_APPLICATION_COVER_LETTER_PREFIX}${status.toLocaleLowerCase('en-US')} pipeline scenario. The student highlights relevant coursework, portfolio work, and interest in the role.`,
         submittedAt,
       });
       steps.forEach((step, stepIndex) => {
