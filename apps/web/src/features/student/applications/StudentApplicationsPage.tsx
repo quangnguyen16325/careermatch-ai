@@ -15,6 +15,7 @@ import {
   WarningCircle,
   X,
   Record,
+  MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { Card } from "../../../components/ui/Card";
 import { Button } from "../../../components/ui/Button";
@@ -46,6 +47,7 @@ import {
   type KanbanViewMode,
 } from "../../kanban/components/KanbanBoard";
 import { KanbanSavedJobsSection } from "./KanbanSavedJobsSection";
+import { filterAndSortStudentApplications } from "./studentApplicationBoard";
 
 type ApplicationFilter = "all" | "pending" | "interviews" | "completed";
 
@@ -666,11 +668,12 @@ export function StudentApplicationsPage() {
   } = useStudentApplications();
   const [filter, setFilter] = useState<ApplicationFilter>("all");
   const [view, setView] = useState<KanbanViewMode>("list");
+  const [query, setQuery] = useState("");
   const [expandedApplicationId, setExpandedApplicationId] = useState<
     string | null
   >(null);
 
-  const filteredApplications = applications.filter((application) => {
+  const statusFilteredApplications = applications.filter((application) => {
     if (filter === "pending")
       return pendingStatuses.has(application.status);
     if (filter === "completed")
@@ -683,6 +686,7 @@ export function StudentApplicationsPage() {
       );
     return true;
   });
+  const filteredApplications = filterAndSortStudentApplications(statusFilteredApplications, query);
 
   const filterOptions: Array<{
     value: ApplicationFilter;
@@ -801,6 +805,18 @@ export function StudentApplicationsPage() {
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="relative min-w-0 flex-1 basis-64">
+                <span className="sr-only">{ui("Search applications by job or company")}</span>
+                <MagnifyingGlass aria-hidden="true" size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={query}
+                  maxLength={100}
+                  onChange={(event) => setQuery(event.target.value.slice(0, 100))}
+                  placeholder={ui("Search applications")}
+                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-emerald-700"
+                />
+              </label>
               <nav
                 aria-label={ui("Filter applications")}
                 className="flex gap-2 overflow-x-auto pb-1"

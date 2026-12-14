@@ -7,13 +7,14 @@ export function KanbanSavedJobsSection() {
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<SavedJobsPage | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState("");
+  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null);
+  const requestKey = `${page}:${attempt}`;
+  const loading = loadedKey !== requestKey;
+  const error = errorState?.key === requestKey ? errorState.message : "";
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
     void getSavedJobs(page, 9, controller.signal)
       .then((response) => {
         if (controller.signal.aborted) return;
@@ -26,14 +27,14 @@ export function KanbanSavedJobsSection() {
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : "Saved jobs could not be loaded.");
+          setErrorState({ key: requestKey, message: cause instanceof Error ? cause.message : "Saved jobs could not be loaded." });
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) setLoadedKey(requestKey);
       });
     return () => controller.abort();
-  }, [page, attempt]);
+  }, [page, attempt, requestKey]);
 
   return (
     <section aria-labelledby="kanban-saved-jobs-heading" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
