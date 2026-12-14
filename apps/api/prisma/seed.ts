@@ -1,6 +1,7 @@
 import { seedAlexCv } from './seed-alex-cv.js';
 import { assertSeedProfileAllowed, getSeedProfile } from './seed/config.js';
 import { seedExpandedCatalogAndUsers } from './seed/catalog.js';
+import { seedExpandedCareerData } from './seed/career-data.js';
 import { config } from 'dotenv';
 import { PasswordService } from '../src/auth/password.service.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -672,8 +673,9 @@ async function main() {
         });
       }
 
-      const expanded = await seedExpandedCatalogAndUsers(tx, seedProfile, DEFAULT_PASSWORD_HASH);
-      return expanded;
+      const identitySummary = await seedExpandedCatalogAndUsers(tx, seedProfile, DEFAULT_PASSWORD_HASH);
+      const careerSummary = await seedExpandedCareerData(tx, seedProfile);
+      return { ...identitySummary, ...careerSummary };
     },
     { timeout: 60000 },
   );

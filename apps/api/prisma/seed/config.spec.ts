@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assertSeedProfileAllowed, getSeedProfile } from './config.js';
 import { createSeedRandom, demoEmail, stableSeedUuid, uniqueBy } from './helpers.js';
 import { DEMO_CATEGORIES, DEMO_SKILLS } from './catalog.js';
+import { createDemoResumePdf, targetJobCounts } from './career-data.js';
 
 describe('seed profiles', () => {
   it('defaults to the minimal fixture profile and exposes configured targets', () => {
@@ -24,6 +25,14 @@ describe('deterministic seed helpers', () => {
     expect(new Set(DEMO_CATEGORIES).size).toBe(DEMO_CATEGORIES.length);
     expect(DEMO_SKILLS.length).toBeGreaterThanOrEqual(200);
     expect(new Set(DEMO_SKILLS.map((skill) => skill.toLocaleLowerCase('en-US'))).size).toBe(DEMO_SKILLS.length);
+  });
+
+  it('builds repeatable PDF fixtures and planned job state distributions', () => {
+    const first = createDemoResumePdf('Demo Candidate', 'Frontend Developer');
+    expect(first.subarray(0, 8).toString('ascii')).toBe('%PDF-1.4');
+    expect(createDemoResumePdf('Demo Candidate', 'Frontend Developer')).toEqual(first);
+    expect(targetJobCounts(getSeedProfile('demo'))).toEqual({ PUBLISHED: 100, DRAFT: 15, PENDING_APPROVAL: 15, CLOSED: 15, REJECTED: 5 });
+    expect(Object.values(targetJobCounts(getSeedProfile('large'))).reduce((sum, count) => sum + count, 0)).toBe(500);
   });
 
   it('generates stable valid UUIDs independent of invocation order', () => {

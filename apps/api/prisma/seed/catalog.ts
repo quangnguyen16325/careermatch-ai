@@ -1,6 +1,6 @@
 import type { Prisma } from '../../src/generated/prisma/client.js';
 import type { SeedProfile } from './config.js';
-import { demoEmail } from './helpers.js';
+import { demoEmail, stableSeedUuid } from './helpers.js';
 
 export const DEMO_CATEGORIES = [
   'Software Development', 'Frontend Development', 'Backend Development', 'Mobile Development',
@@ -99,7 +99,7 @@ export async function seedExpandedCatalogAndUsers(
     if (categoryCount >= profile.categories) break;
     const exists = await tx.careerCategory.findUnique({ where: { name }, select: { id: true } });
     if (!exists) {
-      await tx.careerCategory.create({ data: { name, description: `${name} roles and career opportunities.` } });
+      await tx.careerCategory.create({ data: { id: stableSeedUuid(`category:${name}`), name, description: `${name} roles and career opportunities.` } });
       categories += 1;
       categoryCount += 1;
     }
@@ -115,13 +115,16 @@ export async function seedExpandedCatalogAndUsers(
       select: { id: true },
     });
     if (!exists) {
-      await tx.skill.create({ data: { name, normalizedName } });
+      await tx.skill.create({ data: { id: stableSeedUuid(`skill:${normalizedName}`), name, normalizedName } });
       skills += 1;
       skillCount += 1;
     }
   }
 
-  const companies = await tx.company.findMany({ select: { id: true, taxCode: true } });
+  const companies = await tx.company.findMany({
+    where: { OR: [{ taxCode: '0312345678' }, { taxCode: '0109876543' }, { taxCode: { startsWith: '99' } }] },
+    select: { id: true, taxCode: true },
+  });
   const companyIds = companies.map((company) => company.id);
   let companiesCreated = 0;
   const companyTarget = Math.max(profile.companies - companies.length, 0);
@@ -136,6 +139,7 @@ export async function seedExpandedCatalogAndUsers(
     }
     const created = await tx.company.create({
       data: {
+        id: stableSeedUuid(`company:${taxCode}`),
         name: `${name} ${String(index).padStart(2, '0')}`,
         description: `${name} is a fictional demo organization building practical digital products and technology services.`,
         website: `https://company-${String(index).padStart(3, '0')}.careermatch.local`,
@@ -172,8 +176,10 @@ export async function seedExpandedCatalogAndUsers(
     const goal = CAREER_GOALS[(index - 1) % CAREER_GOALS.length]!;
     const user = await tx.user.create({
       data: {
+        id: stableSeedUuid(`user:${email}`),
         email, passwordHash, role: 'STUDENT', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z'),
         student: { create: {
+          id: stableSeedUuid(`student:${email}`),
           fullName: VIETNAMESE_NAMES[(index - 1) % VIETNAMESE_NAMES.length]!,
           headline: `${goal} student · ${UNIVERSITIES[(index - 1) % UNIVERSITIES.length]}`,
           biography: `Fictional student profile focused on ${goal.toLowerCase()} with coursework, team projects, and practical learning goals.`,
@@ -202,8 +208,10 @@ export async function seedExpandedCatalogAndUsers(
     const companyId = companyIds[(index - 1) % companyIds.length];
     await tx.user.create({
       data: {
+        id: stableSeedUuid(`user:${email}`),
         email, passwordHash, role: 'EMPLOYER', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z'),
         employer: { create: {
+          id: stableSeedUuid(`employer:${email}`),
           fullName: VIETNAMESE_NAMES[(index - 1) % VIETNAMESE_NAMES.length]!,
           position: POSITIONS[(index - 1) % POSITIONS.length]!,
           companyId,
@@ -222,7 +230,7 @@ export async function seedExpandedCatalogAndUsers(
       if (existing.role !== 'ADMIN') throw new Error(`Seed identity ${email} exists with an incompatible role.`);
       continue;
     }
-    await tx.user.create({ data: { email, passwordHash, role: 'ADMIN', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z') } });
+    await tx.user.create({ data: { id: stableSeedUuid(`user:${email}`), email, passwordHash, role: 'ADMIN', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z') } });
     admins += 1;
   }
 
