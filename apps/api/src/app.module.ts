@@ -14,6 +14,7 @@ import { ApplicationsModule } from './applications/applications.module.js';
 import { InterviewsModule } from './interviews/interviews.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { StartupsModule } from './startups/startups.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { AdminModule } from './admin/admin.module.js';
     InterviewsModule,
     NotificationsModule,
     AdminModule,
+    StartupsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

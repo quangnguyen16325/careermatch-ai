@@ -7,6 +7,7 @@ import { JobDiscoveryPage } from "../../jobs/JobDiscoveryPage";
 import { SavedJobsPage } from "../../jobs/SavedJobsPage";
 import { JobRecommendationsPage } from "../../jobs/JobRecommendationsPage";
 import { JobComparisonPage } from "../../jobs/JobComparisonPage";
+import { StartupHubPage } from "../../startup/StartupHubPage";
 import { JobCompareProvider } from "../../jobs/JobCompareContext";
 import { JobCompareTray } from "../../jobs/JobCompareTray";
 import { StudentApplicationsProvider } from "../applications/StudentApplicationsProvider";
@@ -21,6 +22,7 @@ type StudentSection =
   | "jobs"
   | "saved-jobs"
   | "compare"
+  | "startup-hub"
   | "recommendations"
   | "applications"
   | "notifications";
@@ -31,6 +33,7 @@ const sectionTitleKeys: Record<StudentSection, TranslationKey> = {
   jobs: "student.title.jobs",
   "saved-jobs": "student.title.savedJobs",
   compare: "student.title.compare",
+  "startup-hub": "student.title.startupHub",
   recommendations: "student.title.recommendations",
   applications: "student.title.applications",
   notifications: "student.title.notifications",
@@ -43,6 +46,7 @@ function readSectionFromUrl(): StudentSection {
     requested === "jobs" ||
     requested === "saved-jobs" ||
     requested === "compare" ||
+    requested === "startup-hub" ||
     requested === "recommendations" ||
     requested === "notifications" ||
     requested === "applications"
@@ -100,6 +104,8 @@ export function StudentDashboardPage() {
             <SavedJobsPage />
           ) : section === "compare" ? (
             <JobComparisonPage onNavigate={navigate} />
+          ) : section === "startup-hub" ? (
+            <StartupHubPage />
           ) : section === "applications" ? (
             <StudentApplicationsPage />
           ) : section === "recommendations" ? (

@@ -481,3 +481,38 @@ def test_groq_compare_jobs_rejects_mismatched_job_ids(monkeypatch):
             assert resp.json()["error_code"] == "AI_INVALID_RESPONSE"
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("locale", ["en", "vi"])
+def test_mock_startup_teammate_fit_endpoint(locale):
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/advisor/startup-fit",
+            json={
+                "project_title": "Campus FoodShare",
+                "project_stage": "MVP",
+                "project_domain": "EdTech / Sustainability",
+                "project_description": "Connect students to reduce campus food waste.",
+                "role_title": "Backend Co-founder",
+                "role_description": "Build NestJS + PostgreSQL APIs.",
+                "required_skills": ["TypeScript", "NestJS", "PostgreSQL"],
+                "preferred_skills": ["Docker"],
+                "candidate_headline": "Final-year CS student",
+                "candidate_career_goal": "Build scalable startup products",
+                "candidate_skills": ["TypeScript", "NestJS"],
+                "cv_extracted_skills": ["TypeScript", "PostgreSQL"],
+                "cv_projects": ["CareerMatch AI"],
+                "match_score": 88.0,
+                "matched_skills": ["TypeScript", "NestJS", "PostgreSQL"],
+                "missing_skills": [],
+                "locale": locale,
+                "consent_to_external_processing": False,
+            },
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["provider"] == "mock"
+        assert body["advisory_only"] is True
+        assert body["team_value_add"]
+        assert body["risks_and_gaps"]
+        assert len(body["interview_questions"]) >= 2

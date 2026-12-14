@@ -249,6 +249,40 @@ export interface JobComparisonResult {
   advisoryOnly: true;
 }
 
+export interface StartupTeammateFitRequest {
+  projectTitle: string;
+  projectStage: string;
+  projectDomain: string;
+  projectDescription: string;
+  roleTitle: string;
+  roleDescription: string | null;
+  requiredSkills: string[];
+  preferredSkills: string[];
+  candidateHeadline: string | null;
+  candidateCareerGoal: string | null;
+  candidateSkills: string[];
+  candidateExperienceSummary: string | null;
+  cvExtractedSkills: string[];
+  cvProjects: string[];
+  cvExperience: string[];
+  matchScore: number | null;
+  matchedSkills: string[];
+  missingSkills: string[];
+  locale?: 'vi' | 'en';
+  consentToExternalProcessing: boolean;
+  correlationId?: string;
+}
+
+export interface StartupTeammateFitResult {
+  summary: string;
+  teamValueAdd: string[];
+  risksAndGaps: string[];
+  interviewQuestions: string[];
+  provider: string;
+  model: string;
+  advisoryOnly: true;
+}
+
 @Injectable()
 export class CvAnalysisClient {
   private readonly logger = new Logger(CvAnalysisClient.name);
@@ -990,6 +1024,68 @@ export class CvAnalysisClient {
       128 * 1024,
       50000,
     );
+  }
+
+  async adviseStartupFit(
+    request: StartupTeammateFitRequest,
+  ): Promise<StartupTeammateFitResult> {
+    const data = await this.call(
+      '/v1/advisor/startup-fit',
+      JSON.stringify({
+        project_title: request.projectTitle,
+        project_stage: request.projectStage,
+        project_domain: request.projectDomain,
+        project_description: request.projectDescription,
+        role_title: request.roleTitle,
+        role_description: request.roleDescription,
+        required_skills: request.requiredSkills,
+        preferred_skills: request.preferredSkills,
+        candidate_headline: request.candidateHeadline,
+        candidate_career_goal: request.candidateCareerGoal,
+        candidate_skills: request.candidateSkills,
+        candidate_experience_summary: request.candidateExperienceSummary,
+        cv_extracted_skills: request.cvExtractedSkills,
+        cv_projects: request.cvProjects,
+        cv_experience: request.cvExperience,
+        match_score: request.matchScore,
+        matched_skills: request.matchedSkills,
+        missing_skills: request.missingSkills,
+        locale: request.locale ?? 'en',
+        consent_to_external_processing: request.consentToExternalProcessing,
+        ...(request.correlationId
+          ? { correlation_id: request.correlationId }
+          : {}),
+      }),
+      'application/json',
+      64 * 1024,
+      35000,
+    );
+
+    if (
+      typeof data.summary !== 'string' ||
+      !data.summary.trim() ||
+      !this.isTextList(data.team_value_add, 3) ||
+      (data.team_value_add as string[]).length === 0 ||
+      !this.isTextList(data.risks_and_gaps, 3) ||
+      (data.risks_and_gaps as string[]).length === 0 ||
+      !this.isTextList(data.interview_questions, 3) ||
+      (data.interview_questions as string[]).length < 2 ||
+      typeof data.provider !== 'string' ||
+      typeof data.model !== 'string' ||
+      data.advisory_only !== true
+    ) {
+      bad();
+    }
+
+    return {
+      summary: data.summary as string,
+      teamValueAdd: data.team_value_add as string[],
+      risksAndGaps: data.risks_and_gaps as string[],
+      interviewQuestions: data.interview_questions as string[],
+      provider: data.provider as string,
+      model: data.model as string,
+      advisoryOnly: true,
+    };
   }
 
   private isTextList(value: unknown, maxItems: number): value is string[] {
