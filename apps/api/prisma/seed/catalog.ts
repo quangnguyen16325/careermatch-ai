@@ -85,6 +85,12 @@ export type SeedIdentitySummary = {
   skills: number;
 };
 
+export function demoStudentAccountStatus(index: number): 'ACTIVE' | 'PENDING_VERIFICATION' | 'SUSPENDED' {
+  if (index % 29 === 0) return 'SUSPENDED';
+  if (index % 17 === 0) return 'PENDING_VERIFICATION';
+  return 'ACTIVE';
+}
+
 /** Adds only absent demo identities and catalog records; existing records are never updated. */
 export async function seedExpandedCatalogAndUsers(
   tx: Prisma.TransactionClient,
@@ -94,21 +100,16 @@ export async function seedExpandedCatalogAndUsers(
   if (profile.name === 'minimal') return { students: 0, employers: 0, admins: 0, companies: 0, categories: 0, skills: 0 };
 
   let categories = 0;
-  let categoryCount = await tx.careerCategory.count();
   for (const name of DEMO_CATEGORIES.slice(0, profile.categories)) {
-    if (categoryCount >= profile.categories) break;
     const exists = await tx.careerCategory.findUnique({ where: { name }, select: { id: true } });
     if (!exists) {
-      await tx.careerCategory.create({ data: { id: stableSeedUuid(`category:${name}`), name, description: `${name} roles and career opportunities.` } });
+      await tx.careerCategory.create({ data: { id: stableSeedUuid(`category:${name}`), name, description: `${name} roles and career opportunities.`, createdAt: new Date('2025-12-01T00:00:00.000Z') } });
       categories += 1;
-      categoryCount += 1;
     }
   }
 
   let skills = 0;
-  let skillCount = await tx.skill.count();
   for (const name of DEMO_SKILLS.slice(0, profile.skills)) {
-    if (skillCount >= profile.skills) break;
     const normalizedName = normalized(name);
     const exists = await tx.skill.findFirst({
       where: { OR: [{ normalizedName }, { name }] },
@@ -117,27 +118,17 @@ export async function seedExpandedCatalogAndUsers(
     if (!exists) {
       await tx.skill.create({ data: { id: stableSeedUuid(`skill:${normalizedName}`), name, normalizedName } });
       skills += 1;
-      skillCount += 1;
     }
   }
 
-  const companies = await tx.company.findMany({
-    where: { OR: [{ taxCode: '0312345678' }, { taxCode: '0109876543' }, { taxCode: { startsWith: '99' } }] },
-    select: { id: true, taxCode: true },
-  });
-  const companyIds = companies.map((company) => company.id);
+  const generatedCompanyCount = Math.max(profile.companies - 2, 0);
   let companiesCreated = 0;
-  const companyTarget = Math.max(profile.companies - companies.length, 0);
-  for (let offset = 0; offset < companyTarget; offset += 1) {
-    const index = offset + 1;
+  for (let index = 1; index <= generatedCompanyCount; index += 1) {
     const name = COMPANY_NAMES[(index - 1) % COMPANY_NAMES.length]!;
     const taxCode = String(9900000000 + index);
     const existing = await tx.company.findUnique({ where: { taxCode }, select: { id: true } });
-    if (existing) {
-      companyIds.push(existing.id);
-      continue;
-    }
-    const created = await tx.company.create({
+    if (existing) continue;
+    await tx.company.create({
       data: {
         id: stableSeedUuid(`company:${taxCode}`),
         name: `${name} ${String(index).padStart(2, '0')}`,
@@ -150,36 +141,41 @@ export async function seedExpandedCatalogAndUsers(
         taxCode,
         verificationStatus: index % 7 === 0 ? 'REJECTED' : index % 4 === 0 ? 'PENDING' : 'VERIFIED',
         verifiedAt: index % 7 === 0 || index % 4 === 0 ? null : new Date('2026-01-01T00:00:00.000Z'),
+        createdAt: new Date('2025-12-01T00:00:00.000Z'),
       },
     });
-    companyIds.push(created.id);
     companiesCreated += 1;
   }
+  const companies = await tx.company.findMany({
+    where: { OR: [{ taxCode: '0312345678' }, { taxCode: '0109876543' }, { taxCode: { startsWith: '99' } }] },
+    select: { id: true, taxCode: true },
+    orderBy: { taxCode: 'asc' },
+  });
+  const companyIds = companies.map((company) => company.id);
 
-  const baseStudentCount = await tx.user.count({ where: { role: 'STUDENT' } });
-  const baseEmployerCount = await tx.user.count({ where: { role: 'EMPLOYER' } });
-  const baseAdminCount = await tx.user.count({ where: { role: 'ADMIN' } });
   let students = 0;
   let employers = 0;
   let admins = 0;
 
-  const studentTarget = Math.max(profile.users.student - baseStudentCount, 0);
-  for (let offset = 0; offset < studentTarget; offset += 1) {
-    const index = baseStudentCount + offset + 1;
+  for (let index = 3; index <= profile.users.student; index += 1) {
     const email = demoEmail('student', index);
     const existing = await tx.user.findUnique({ where: { email }, include: { student: true } });
     if (existing) {
       if (existing.role !== 'STUDENT') throw new Error(`Seed identity ${email} exists with an incompatible role.`);
-      if (!existing.student) await tx.studentProfile.create({ data: { userId: existing.id, fullName: VIETNAMESE_NAMES[(index - 1) % VIETNAMESE_NAMES.length]! } });
+      if (!existing.student) await tx.studentProfile.create({ data: { id: stableSeedUuid(`student:${email}`), userId: existing.id, fullName: VIETNAMESE_NAMES[(index - 1) % VIETNAMESE_NAMES.length]!, createdAt: new Date('2026-01-01T00:00:00.000Z') } });
       continue;
     }
     const goal = CAREER_GOALS[(index - 1) % CAREER_GOALS.length]!;
-    const user = await tx.user.create({
+    const accountStatus = demoStudentAccountStatus(index);
+    await tx.user.create({
       data: {
         id: stableSeedUuid(`user:${email}`),
-        email, passwordHash, role: 'STUDENT', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z'),
+        email, passwordHash, role: 'STUDENT', status: accountStatus,
+        emailVerified: accountStatus === 'PENDING_VERIFICATION' ? null : new Date('2026-01-01T00:00:00.000Z'),
+        createdAt: new Date('2025-12-15T00:00:00.000Z'),
         student: { create: {
           id: stableSeedUuid(`student:${email}`),
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
           fullName: VIETNAMESE_NAMES[(index - 1) % VIETNAMESE_NAMES.length]!,
           headline: `${goal} student · ${UNIVERSITIES[(index - 1) % UNIVERSITIES.length]}`,
           biography: `Fictional student profile focused on ${goal.toLowerCase()} with coursework, team projects, and practical learning goals.`,
@@ -195,23 +191,22 @@ export async function seedExpandedCatalogAndUsers(
     students += 1;
   }
 
-  const employerTarget = Math.max(profile.users.employer - baseEmployerCount, 0);
-  for (let offset = 0; offset < employerTarget; offset += 1) {
-    const index = baseEmployerCount + offset + 1;
+  for (let index = 3; index <= profile.users.employer; index += 1) {
     const email = demoEmail('employer', index);
     const existing = await tx.user.findUnique({ where: { email }, include: { employer: true } });
     if (existing) {
       if (existing.role !== 'EMPLOYER') throw new Error(`Seed identity ${email} exists with an incompatible role.`);
-      if (!existing.employer) await tx.employerProfile.create({ data: { userId: existing.id, fullName: VIETNAMESE_NAMES[(index - 1) % VIETNAMESE_NAMES.length]!, companyId: companyIds[(index - 1) % companyIds.length] ?? null } });
+      if (!existing.employer) await tx.employerProfile.create({ data: { id: stableSeedUuid(`employer:${email}`), userId: existing.id, fullName: VIETNAMESE_NAMES[(index - 1) % VIETNAMESE_NAMES.length]!, companyId: companyIds[(index - 1) % companyIds.length] ?? null, createdAt: new Date('2026-01-01T00:00:00.000Z') } });
       continue;
     }
     const companyId = companyIds[(index - 1) % companyIds.length];
     await tx.user.create({
       data: {
         id: stableSeedUuid(`user:${email}`),
-        email, passwordHash, role: 'EMPLOYER', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z'),
+        email, passwordHash, role: 'EMPLOYER', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z'), createdAt: new Date('2025-12-15T00:00:00.000Z'),
         employer: { create: {
           id: stableSeedUuid(`employer:${email}`),
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
           fullName: VIETNAMESE_NAMES[(index - 1) % VIETNAMESE_NAMES.length]!,
           position: POSITIONS[(index - 1) % POSITIONS.length]!,
           companyId,
@@ -221,16 +216,14 @@ export async function seedExpandedCatalogAndUsers(
     employers += 1;
   }
 
-  const adminTarget = Math.max(profile.users.admin - baseAdminCount, 0);
-  for (let offset = 0; offset < adminTarget; offset += 1) {
-    const index = baseAdminCount + offset + 1;
+  for (let index = 2; index <= profile.users.admin; index += 1) {
     const email = demoEmail('admin', index);
     const existing = await tx.user.findUnique({ where: { email }, select: { id: true, role: true } });
     if (existing) {
       if (existing.role !== 'ADMIN') throw new Error(`Seed identity ${email} exists with an incompatible role.`);
       continue;
     }
-    await tx.user.create({ data: { id: stableSeedUuid(`user:${email}`), email, passwordHash, role: 'ADMIN', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z') } });
+    await tx.user.create({ data: { id: stableSeedUuid(`user:${email}`), email, passwordHash, role: 'ADMIN', status: 'ACTIVE', emailVerified: new Date('2026-01-01T00:00:00.000Z'), createdAt: new Date('2025-12-15T00:00:00.000Z') } });
     admins += 1;
   }
 

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { assertSeedProfileAllowed, getSeedProfile } from './config.js';
 import { createSeedRandom, demoEmail, stableSeedUuid, uniqueBy } from './helpers.js';
-import { DEMO_CATEGORIES, DEMO_SKILLS } from './catalog.js';
+import { DEMO_CATEGORIES, DEMO_SKILLS, demoStudentAccountStatus } from './catalog.js';
 import { createDemoResumePdf, targetJobCounts } from './career-data.js';
 import { ApplicationStatus, InterviewStatus, UserRole } from '../../src/generated/prisma/enums.js';
 import { canTransitionApplication } from '../../src/recruitment/recruitment-transitions.js';
 import { applicationStatusTargets, buildApplicationHistory, interviewFixtureStatus } from './applications.js';
+import { findApplicationHistoryIssues } from './validation.js';
 
 describe('seed profiles', () => {
   it('defaults to the minimal fixture profile and exposes configured targets', () => {
@@ -28,6 +29,12 @@ describe('deterministic seed helpers', () => {
     expect(new Set(DEMO_CATEGORIES).size).toBe(DEMO_CATEGORIES.length);
     expect(DEMO_SKILLS.length).toBeGreaterThanOrEqual(200);
     expect(new Set(DEMO_SKILLS.map((skill) => skill.toLocaleLowerCase('en-US'))).size).toBe(DEMO_SKILLS.length);
+  });
+
+  it('creates varied but verification-consistent demo student account states', () => {
+    expect(demoStudentAccountStatus(17)).toBe('PENDING_VERIFICATION');
+    expect(demoStudentAccountStatus(29)).toBe('SUSPENDED');
+    expect(demoStudentAccountStatus(18)).toBe('ACTIVE');
   });
 
   it('builds repeatable PDF fixtures and planned job state distributions', () => {
@@ -63,6 +70,20 @@ describe('deterministic seed helpers', () => {
     const interviewStates = Array.from({ length: 4 }, (_, index) => interviewFixtureStatus(ApplicationStatus.INTERVIEW, index));
     expect(new Set(interviewStates)).toEqual(new Set([InterviewStatus.PROPOSED, InterviewStatus.ACCEPTED, InterviewStatus.DECLINED, InterviewStatus.CANCELLED]));
     expect(interviewFixtureStatus(ApplicationStatus.ACCEPTED, 0)).toBe(InterviewStatus.COMPLETED);
+  });
+
+  it('reports missing, mismatched, and out-of-order application histories', () => {
+    const at = new Date('2026-01-01T00:00:00.000Z');
+    expect(findApplicationHistoryIssues([
+      { id: 'valid', status: ApplicationStatus.SUBMITTED, history: [{ toStatus: ApplicationStatus.SUBMITTED, createdAt: at }] },
+      { id: 'missing', status: ApplicationStatus.SUBMITTED, history: [] },
+      { id: 'mismatch', status: ApplicationStatus.REJECTED, history: [{ toStatus: ApplicationStatus.SUBMITTED, createdAt: at }] },
+      { id: 'order', status: ApplicationStatus.REVIEWING, history: [{ toStatus: ApplicationStatus.SUBMITTED, createdAt: at }, { toStatus: ApplicationStatus.REVIEWING, createdAt: new Date(at.getTime() - 1000) }] },
+    ])).toEqual([
+      'missing: missing status history',
+      'mismatch: latest history status differs from application status',
+      'order: status history timestamps are out of order',
+    ]);
   });
 
   it('generates stable valid UUIDs independent of invocation order', () => {

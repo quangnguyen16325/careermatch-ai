@@ -120,7 +120,7 @@ export async function seedExpandedCareerData(
     ...Array.from({ length: Math.max(profile.users.student - 2, 0) }, (_, index) => demoEmail('student', index + 3)),
   ];
   const students = await tx.studentProfile.findMany({
-    where: { user: { email: { in: knownStudentEmails } } },
+    where: { user: { email: { in: knownStudentEmails }, status: 'ACTIVE' } },
     select: { id: true, fullName: true, careerGoal: true, user: { select: { email: true } } },
     orderBy: { user: { email: 'asc' } },
   });
@@ -174,6 +174,7 @@ export async function seedExpandedCareerData(
         location,
         workMode: location === 'Remote' ? 'REMOTE' : index % 3 === 0 ? 'HYBRID' : 'ONSITE',
         status,
+        createdAt: new Date(Date.UTC(2025, 11, 1 + (index % 28))),
         publishedAt: published ? new Date(Date.UTC(2026, 0, 1 + (index % 150))) : null,
         skills: { create: requiredSkillIds.map((skillId, skillIndex) => ({ skillId, required: skillIndex < 4, weight: Number((1 - skillIndex * 0.1).toFixed(1)) })) },
       },
@@ -244,7 +245,7 @@ export async function seedExpandedCareerData(
         const bytes = createDemoResumePdf(student.fullName, goal);
         await writeDemoCv(storage, key, bytes);
         const cv = await tx.cv.create({
-          data: { id: stableSeedUuid(`cv-row:${key}`), studentId: student.id, originalName: `CareerMatch_Demo_${String(index + 1).padStart(3, '0')}_${slot}.pdf`, storageKey: key, mimeType: 'application/pdf', sizeBytes: bytes.length },
+          data: { id: stableSeedUuid(`cv-row:${key}`), studentId: student.id, originalName: `CareerMatch_Demo_${String(index + 1).padStart(3, '0')}_${slot}.pdf`, storageKey: key, mimeType: 'application/pdf', sizeBytes: bytes.length, createdAt: new Date(Date.UTC(2026, 0, 1 + (index % 28))) },
           select: { id: true },
         });
         cvsCreated += 1;

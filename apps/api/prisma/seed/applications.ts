@@ -79,7 +79,7 @@ export async function seedExpandedApplications(
     ...Array.from({ length: Math.max(profile.users.student - 2, 0) }, (_, index) => demoEmail('student', index + 3)),
   ];
   const students = await tx.studentProfile.findMany({
-    where: { user: { email: { in: studentEmails } } },
+    where: { user: { email: { in: studentEmails }, status: 'ACTIVE' } },
     select: { id: true, userId: true, cvs: { where: { deletedAt: null }, select: { id: true }, take: 1 } },
     orderBy: { user: { email: 'asc' } },
   });
