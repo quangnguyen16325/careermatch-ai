@@ -133,13 +133,6 @@ def normalized(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
-def _loose_alnum(text: str) -> str:
-    """Normalize PDF bullet/dash artifacts while keeping tokens like C++, C#, Node.js."""
-    cleaned = unicodedata.normalize("NFKC", text).casefold()
-    cleaned = re.sub(r"[^\w+#.]+", " ", cleaned)
-    return " ".join(cleaned.split())
-
-
 def _extract_grounded_snippet(skill_name: str, text: str, max_len: int = 180) -> str | None:
     """Return a short verbatim snippet from text containing skill_name as a whole token, or None."""
     pattern = re.compile(r"(?<!\w)" + re.escape(skill_name.strip()) + r"(?!\w)", re.IGNORECASE)
@@ -337,8 +330,6 @@ class ExtractionProvider(ABC):
                 raise ValueError("Missing model metadata")
             normalized_source = normalized(source)
             normalized_minimized = normalized(minimized)
-            loose_source = _loose_alnum(source) if self.name == "groq" else ""
-            loose_minimized = _loose_alnum(minimized) if self.name == "groq" else ""
             seen = set()
             canonical_names = set()
             skills = []
@@ -356,18 +347,13 @@ class ExtractionProvider(ABC):
                 if not exact_grounded:
                     if self.name != "groq":
                         raise ValueError("Duplicate skill or unsupported evidence")
-                    loose_ev = _loose_alnum(skill.evidence)
-                    loose_grounded = bool(
-                        loose_ev and loose_ev in loose_source and loose_ev in loose_minimized
-                    )
-                    if not loose_grounded:
-                        fallback_snippet = _extract_grounded_snippet(skill.name, minimized)
-                        if (
-                            not fallback_snippet
-                            or normalized(fallback_snippet) not in normalized_source
-                        ):
-                            continue
-                        evidence_text = fallback_snippet
+                    fallback_snippet = _extract_grounded_snippet(skill.name, minimized)
+                    if (
+                        not fallback_snippet
+                        or normalized(fallback_snippet) not in normalized_source
+                    ):
+                        continue
+                    evidence_text = fallback_snippet
                 seen.add(raw_label)
                 name = normalize_skill(skill.name)
                 if name in canonical_names:
