@@ -1,0 +1,48 @@
+{
+  "alex_nguyen_backend_intern": {
+    "name": "Alex Nguyen",
+    "target_role": "Backend Developer Intern",
+    "text": "Alex Nguyen - Software Engineering Student\nEducation: Bachelor of Computer Science, HCMUT (2022-2026)\nSummary: Passionate backend developer with hands-on experience in building scalable REST APIs and microservices.\nSkills: Node.js, TypeScript, NestJS, Python, PostgreSQL, Docker, Git, REST API, Redis.\nProjects:\n- CareerMatch AI: Built NestJS REST API with PostgreSQL and Redis integration.\n- Chat Service: WebSocket server with Redis adapter and Docker deployment.\nExperience: Intern at Tech Innovations, worked with Node.js and PostgreSQL.\nCertificates: AWS Certified Cloud Practitioner.",
+    "expected_skills": [
+      "docker",
+      "git",
+      "nestjs",
+      "node.js",
+      "postgresql",
+      "python",
+      "redis",
+      "rest api",
+      "typescript"
+    ]
+  },
+  "bao_le_frontend_dev": {
+    "name": "Bao Le",
+    "target_role": "Frontend Developer",
+    "text": "Bao Le - Frontend Developer\nEducation: Information Technology, VNU-HCM\nSummary: Frontend specialist skilled in modern web applications, state management and component libraries.\nSkills: React, TypeScript, Express, Git, REST API.\nProjects:\n- E-Commerce UI: Responsive web store using React and Tailwind CSS.\nExperience: Freelance frontend developer.",
+    "expected_skills": [
+      "express",
+      "git",
+      "react",
+      "rest api",
+      "typescript"
+    ]
+  },
+  "non_tech_applicant": {
+    "name": "Sarah Miller",
+    "target_role": "Marketing Specialist",
+    "text": "Sarah Miller\nBachelor of Business Administration, Economics Major.\nExperienced in digital marketing, search engine optimization, content creation, social media strategy and client presentation.\nManaged email campaigns and customer outreach initiatives.",
+    "expected_skills": []
+  },
+  "catalog_aliases": {
+    "name": "Alias Example",
+    "target_role": "Backend Intern",
+    "text": "Skills: ReactJS, React, NodeJS, psql, Postgres and RESTful APIs.",
+    "expected_skills": ["node.js", "postgresql", "react", "rest api"]
+  },
+  "malformed_or_scanned_stub": {
+    "name": "Corrupted Scan",
+    "target_role": "Unknown",
+    "text": "=== SCANNED DOCUMENT OCR ERROR: UNREADABLE BINARY CONTENT ===",
+    "expected_skills": []
+  }
+}

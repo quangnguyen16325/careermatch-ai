@@ -1,0 +1,223 @@
+name: Docker smoke
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+  push:
+    branches: [develop, main]
+    paths-ignore:
+      - '**/*.md'
+  # 02:17 Asia/Ho_Chi_Minh; default branch is develop.
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run all browser, realtime, domain and NFR regressions'
+        type: boolean
+        default: true
+
+concurrency:
+  group: docker-smoke-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Keep the short gate on PRs/develop. Full coverage stays on main,
+      # nightly runs and explicit manual requests.
+      FULL_REGRESSION: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+      COMPOSE_PROJECT_NAME: careermatch-ci
+      LLM_PROVIDER: mock
+      CV_ANALYSIS_WORKER_ENABLED: "false"
+      DOCKER_BUILDKIT: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright Chromium browser
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/web/package.json', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+      - name: Install Playwright Chromium
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            pnpm --filter web exec playwright install --with-deps chromium
+          else
+            pnpm --filter web exec playwright install-deps chromium
+          fi
+      - name: Validate staging preparation templates
+        run: |
+          bash -n scripts/staging/compose.sh scripts/staging/backup.sh
+          python3 scripts/staging/smoke.py --help
+          STAGING_DOMAIN=staging.invalid ACME_EMAIL=ops@example.com POSTGRES_PASSWORD=nonsecretconfigfixture JWT_ACCESS_SECRET=nonsecret-access-config-fixture32bytes JWT_REFRESH_SECRET=nonsecret-refresh-configfixture32bytes docker compose -f docker-compose.yml -f docker-compose.staging.yml config --quiet
+      - run: docker compose config --quiet
+      - name: Build Docker images with Buildx GHA cache
+        run: |
+          docker buildx build --load \
+            --target api \
+            --tag "${COMPOSE_PROJECT_NAME}-api" \
+            --cache-from type=gha,scope=api \
+            --cache-to type=gha,mode=max,scope=api,ignore-error=true,timeout=2m \
+            . &
+          pid_api=$!
+          docker buildx build --load \
+            --target web \
+            --build-arg VITE_API_URL=/api/v1 \
+            --tag "${COMPOSE_PROJECT_NAME}-web" \
+            --cache-from type=gha,scope=web \
+            --cache-to type=gha,mode=max,scope=web,ignore-error=true,timeout=2m \
+            . &
+          pid_web=$!
+          docker buildx build --load \
+            --file services/ai/Dockerfile \
+            --tag "${COMPOSE_PROJECT_NAME}-ai" \
+            --cache-from type=gha,scope=ai \
+            --cache-to type=gha,mode=max,scope=ai,ignore-error=true,timeout=2m \
+            . &
+          pid_ai=$!
+          result=0
+          for pid in "$pid_api" "$pid_web" "$pid_ai"; do
+            wait "$pid" || result=1
+          done
+          exit "$result"
+      - run: docker compose up -d --no-build --wait --wait-timeout 180
+      - run: python3 scripts/smoke-stack.py
+      - name: Verify registration against disposable PostgreSQL
+        run: docker compose exec -T -e REGISTRATION_TEST_DISPOSABLE=1 api node test/registration.database.mjs
+      - name: Verify sessions against disposable PostgreSQL
+        run: docker compose exec -T -e SESSION_TEST_DISPOSABLE=1 api node test/sessions.database.mjs
+      - name: Verify ownership against disposable PostgreSQL
+        run: docker compose exec -T -e OWNERSHIP_TEST_DISPOSABLE=1 api node test/ownership.database.mjs
+      - name: Verify email recovery against PostgreSQL and local SMTP
+        run: docker compose exec -T -e RECOVERY_TEST_DISPOSABLE=1 api node test/recovery.database.mjs
+      - name: Verify recruitment against disposable PostgreSQL
+        run: docker compose exec -T -e RECRUITMENT_TEST_DISPOSABLE=1 api node test/recruitment.database.mjs
+      - name: Verify lifecycle privacy and concurrency
+        run: docker compose exec -T -e LIFECYCLE_TEST_DISPOSABLE=1 api node test/lifecycle.database.mjs
+      - name: Verify catalog CRUD against PostgreSQL
+        run: docker compose exec -T -e CATALOG_TEST_DISPOSABLE=1 api node test/catalog.database.mjs
+      - name: Seed disposable browser fixtures
+        run: docker compose exec -T -e NODE_ENV=development -e APP_ENV=development api pnpm exec tsx prisma/seed.ts
+      - name: Verify integrated production frontend in Chromium
+        if: env.FULL_REGRESSION == 'true'
+        id: chromium-e2e
+        run: |
+          CV_ANALYSIS_WORKER_ENABLED=true docker compose up -d --no-build --no-deps --wait api
+          docker compose restart web
+          E2E_DISPOSABLE=1 E2E_ANALYSIS_WORKER_ENABLED=1 pnpm --filter web test:e2e
+      - name: Verify critical production browser journeys
+        if: env.FULL_REGRESSION != 'true'
+        run: E2E_DISPOSABLE=1 pnpm --filter web test:e2e --grep @smoke
+      - uses: actions/upload-artifact@v4
+        if: always() && env.FULL_REGRESSION == 'true'
+        with:
+          name: student-browser-proof
+          path: |
+            apps/web/test-results/student-profile.png
+            apps/web/test-results/student-cv-analysis.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always() && env.FULL_REGRESSION == 'true'
+        with:
+          name: product-homepage-proof
+          path: apps/web/test-results/product-home-*.png
+          if-no-files-found: warn
+      - name: Restore controlled-worker mode for database regressions
+        if: always() && steps.chromium-e2e.outcome != '' && steps.chromium-e2e.outcome != 'skipped'
+        run: |
+          CV_ANALYSIS_WORKER_ENABLED=false docker compose up -d --no-build --no-deps --wait api
+          docker compose restart web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-failures
+          path: |
+            apps/web/test-results
+            apps/web/playwright-report
+      - name: Verify notification inbox and transaction ownership
+        run: docker compose exec -T -e NOTIFICATIONS_TEST_DISPOSABLE=1 api node test/notifications.database.mjs
+      - name: Verify committed realtime delivery across API replicas
+        if: env.FULL_REGRESSION == 'true'
+        run: docker compose exec -T -e NOTIFICATIONS_TEST_DISPOSABLE=1 api node test/notifications.realtime.mjs
+      - name: Verify Student career profile ownership and concurrent updates
+        run: docker compose exec -T -e STUDENT_PROFILE_TEST_DISPOSABLE=1 api node test/student-profile.database.mjs
+      - name: Verify private CV storage, ownership and cleanup recovery
+        run: docker compose exec -T -e CV_STORAGE_TEST_DISPOSABLE=1 api node test/cv-storage.database.mjs
+      - name: Verify durable owned CV analysis and recovery
+        run: docker compose exec -T -e CV_ANALYSIS_TEST_DISPOSABLE=1 api node test/cv-analysis.database.mjs
+      - name: Verify admin management and metrics against PostgreSQL
+        run: docker compose exec -T -e ADMIN_TEST_DISPOSABLE=1 api node test/admin.database.mjs
+      - name: Verify signed tokens and private-data access with evidence
+        run: |
+          docker compose exec -T -e PRIVATE_ACCESS_TEST_DISPOSABLE=1 api node test/private-access.database.mjs
+          mkdir -p artifacts
+          docker compose cp api:/tmp/private-access-results.json artifacts/private-access-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-access-evidence
+          path: artifacts/private-access-results.json
+          if-no-files-found: error
+      - name: Verify CV and JD cosine scores in pgvector
+        shell: bash
+        run: |
+          (cd services/ai && python3 -m scripts.check_pgvector) > "$RUNNER_TEMP/cv-jd-parity.sql"
+          docker compose exec -T postgres psql -X -U careermatch -d careermatch < "$RUNNER_TEMP/cv-jd-parity.sql"
+      - name: Verify database extensions and migration
+        run: |
+          docker compose exec -T postgres psql -U careermatch -d careermatch -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname IN ('vector','pgcrypto');"
+          docker compose run --rm migrate pnpm exec prisma migrate status
+          docker compose exec -T redis redis-cli ping
+      - name: Verify repeat startup
+        if: env.FULL_REGRESSION == 'true'
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 180
+          python3 scripts/smoke-stack.py
+      - name: Verify local demo domains in the real browser
+        if: env.FULL_REGRESSION == 'true'
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+          bash -n scripts/demo/*.sh
+          docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --no-build --wait --wait-timeout 180
+          python3 scripts/demo/smoke.py
+          DEMO_TEST_DISPOSABLE=1 pnpm --filter web exec node e2e/local-domain.smoke.mjs
+      - name: Verify local non-functional acceptance with redacted measurements
+        if: env.FULL_REGRESSION == 'true'
+        run: |
+          python3 scripts/demo/test_measure_nfr.py
+          python3 scripts/demo/measure-nfr.py --connect-loopback --with-demo-student --output artifacts/local-nfr-results.json
+      - uses: actions/upload-artifact@v4
+        if: env.FULL_REGRESSION == 'true'
+        with:
+          name: local-nfr-evidence
+          path: artifacts/local-nfr-results.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && env.FULL_REGRESSION == 'true'
+        with:
+          name: local-domain-demo-proof
+          path: apps/web/test-results/local-domain-employer.png
+          if-no-files-found: warn
+      - name: Diagnostics
+        if: failure()
+        run: docker compose logs --no-color --tail=100
+      - name: Stop disposable CI stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.demo.yml down --volumes

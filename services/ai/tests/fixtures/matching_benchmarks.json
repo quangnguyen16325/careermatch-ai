@@ -1,0 +1,51 @@
+[
+  {
+    "case_id": "full_match_with_bonus",
+    "description": "Student possesses all required skills plus preferred skills",
+    "student_skills": ["Node.js", "PostgreSQL", "REST API", "Git", "Docker", "Redis"],
+    "required_skills": ["Node.js", "PostgreSQL", "REST API", "Git"],
+    "preferred_skills": ["Docker", "Redis"],
+    "expected_min_score": 90.0,
+    "expected_max_score": 100.0,
+    "expected_missing_skills": []
+  },
+  {
+    "case_id": "alex_backend_intern_demo",
+    "description": "Alex Nguyen matching Backend Developer Intern JD from seed data (91% advisory target)",
+    "student_skills": ["Node.js", "Express", "PostgreSQL", "REST API", "Git"],
+    "required_skills": ["Node.js", "PostgreSQL", "REST API", "Git", "Docker"],
+    "preferred_skills": ["Express"],
+    "expected_min_score": 70.0,
+    "expected_max_score": 95.0,
+    "expected_missing_skills": ["docker"]
+  },
+  {
+    "case_id": "partial_match_frontend_on_backend",
+    "description": "Frontend student applying to Backend JD with few overlapping skills",
+    "student_skills": ["React", "TypeScript", "Git"],
+    "required_skills": ["Node.js", "PostgreSQL", "REST API", "Git"],
+    "preferred_skills": ["Docker"],
+    "expected_min_score": 20.0,
+    "expected_max_score": 40.0,
+    "expected_missing_skills": ["node.js", "postgresql", "rest api"]
+  },
+  {
+    "case_id": "zero_match_irrelevant_profile",
+    "description": "No skill overlap between applicant and role",
+    "student_skills": ["Python", "FastAPI"],
+    "required_skills": ["React", "TypeScript"],
+    "preferred_skills": [],
+    "expected_min_score": 0.0,
+    "expected_max_score": 0.0,
+    "expected_missing_skills": ["react", "typescript"]
+  },
+  {
+    "case_id": "empty_required_skills",
+    "description": "No structured or detectable job skills; score should be unavailable",
+    "student_skills": ["Python", "Docker"],
+    "required_skills": [],
+    "preferred_skills": [],
+    "expected_status": "UNAVAILABLE",
+    "expected_missing_skills": []
+  }
+]

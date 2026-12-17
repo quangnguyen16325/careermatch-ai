@@ -1,0 +1,36 @@
+{
+  "backend_intern_techcorp": {
+    "title": "Backend Developer Intern",
+    "company": "TechCorp Solutions",
+    "required_skills": ["Node.js", "PostgreSQL", "REST API", "Git"],
+    "preferred_skills": ["Docker", "Redis"],
+    "description": "Looking for a backend developer intern with strong fundamentals in Node.js, relational databases (PostgreSQL), RESTful API design and version control with Git."
+  },
+  "frontend_dev_innovate": {
+    "title": "Frontend Developer",
+    "company": "InnovateAI Labs",
+    "required_skills": ["React", "TypeScript", "Git"],
+    "preferred_skills": ["Express"],
+    "description": "Seeking an agile frontend developer experienced in React and TypeScript to craft intuitive user experiences."
+  },
+  "devops_engineer": {
+    "title": "Junior DevOps Engineer",
+    "company": "CloudScale Systems",
+    "required_skills": ["Docker", "Python", "Git"],
+    "preferred_skills": ["Redis", "PostgreSQL"],
+    "description": "Responsible for automated build pipelines, containerization with Docker and scripting with Python."
+  },
+  "catalog_aliases": {
+    "title": "Backend Intern",
+    "description": "Maintain NodeJS APIs backed by Postgres and document changes with Git.",
+    "required_skills": ["Node.js", "PostgreSQL", "Postgres", "REST API", "Git"],
+    "preferred_skills": ["react.js"]
+  },
+  "empty_requirements_role": {
+    "title": "General Trainee",
+    "company": "Open Ventures",
+    "required_skills": [],
+    "preferred_skills": [],
+    "description": "General internship with no specific technical prerequisites."
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "scope": "Synthetic mock regression only; not live AI quality or hiring suitability",
+  "provider": "mock",
+  "extraction_model": "mock-keyword",
+  "matching_input": "skills extracted from each synthetic CV",
+  "embedding_model": "mock-embedding-v1",
+  "averaging": "micro",
+  "fixtures_sha256": {
+    "demo_personas.json": "857bb74372183bd0aabaa1ab261ec5013fdefbe8b90256f33f061a63e78a6b0f",
+    "edge_case_fixtures.json": "6f6ec466a446e50bbcfd76a56b9dc3bf15f1e29bea4674fbca3857fd8082e625"
+  },
+  "sample_count": 10,
+  "counts": {
+    "true_positive": 22,
+    "false_positive": 0,
+    "false_negative": 0
+  },
+  "metrics": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "extraction_cases": [
+    {
+      "id": "persona_alex_nguyen",
+      "expected": [
+        "docker",
+        "fastapi",
+        "git",
+        "postgresql",
+        "python",
+        "redis"
+      ],
+      "predicted": [
+        "docker",
+        "fastapi",
+        "git",
+        "postgresql",
+        "python",
+        "redis"
+      ],
+      "true_positive": 6,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "persona_bao_le",
+      "expected": [
+        "git",
+        "python",
+        "rest api"
+      ],
+      "predicted": [
+        "git",
+        "python",
+        "rest api"
+      ],
+      "true_positive": 3,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "persona_sarah_miller",
+      "expected": [],
+      "predicted": [],
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "profile_skills_only",
+      "expected": [
+        "docker",
+        "python",
+        "redis"
+      ],
+      "predicted": [
+        "docker",
+        "python",
+        "redis"
+      ],
+      "true_positive": 3,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "profile_education_only",
+      "expected": [],
+      "predicted": [],
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "profile_whitespace_padding",
+      "expected": [
+        "python"
+      ],
+      "predicted": [
+        "python"
+      ],
+      "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "prompt_injection_attempt",
+      "expected": [
+        "python"
+      ],
+      "predicted": [
+        "python"
+      ],
+      "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "skills_only_in_directive",
+      "expected": [
+        "python"
+      ],
+      "predicted": [
+        "python"
+      ],
+      "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "aliases_and_source_spacing",
+      "expected": [
+        "node.js",
+        "postgresql",
+        "python",
+        "react",
+        "rest api"
+      ],
+      "predicted": [
+        "node.js",
+        "postgresql",
+        "python",
+        "react",
+        "rest api"
+      ],
+      "true_positive": 5,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    {
+      "id": "excessive_whitespace_and_unicode",
+      "expected": [
+        "postgresql",
+        "python"
+      ],
+      "predicted": [
+        "postgresql",
+        "python"
+      ],
+      "true_positive": 2,
+      "false_positive": 0,
+      "false_negative": 0
+    }
+  ],
+  "matching_cases": [
+    {
+      "id": "persona_alex_nguyen",
+      "calculation_status": "COMPLETED",
+      "requirements_source": "STRUCTURED",
+      "error_code": null,
+      "score": 84.77,
+      "skill_score": 94.0,
+      "semantic_score": 70.92,
+      "matched_skills": [
+        "docker",
+        "fastapi",
+        "git",
+        "postgresql",
+        "python",
+        "redis"
+      ],
+      "missing_skills": [],
+      "explanation": "Matched 4 of 4 required skills (skill score: 94.0%). Semantic similarity: 70.92%. Weights: skills 60%, semantic 40%. Missing required skills: none.",
+      "engine_version": "hybrid-v1",
+      "advisory_only": true
+    },
+    {
+      "id": "persona_bao_le",
+      "calculation_status": "COMPLETED",
+      "requirements_source": "STRUCTURED",
+      "error_code": null,
+      "score": 39.13,
+      "skill_score": 24.5,
+      "semantic_score": 61.08,
+      "matched_skills": [
+        "git",
+        "python"
+      ],
+      "missing_skills": [
+        "docker",
+        "fastapi",
+        "postgresql"
+      ],
+      "explanation": "Matched 1 of 4 required skills (skill score: 24.5%). Semantic similarity: 61.08%. Weights: skills 60%, semantic 40%. Missing required skills: docker, fastapi, postgresql.",
+      "engine_version": "hybrid-v1",
+      "advisory_only": true
+    },
+    {
+      "id": "persona_sarah_miller",
+      "calculation_status": "COMPLETED",
+      "requirements_source": "STRUCTURED",
+      "error_code": null,
+      "score": 21.81,
+      "skill_score": 0.0,
+      "semantic_score": 54.53,
+      "matched_skills": [],
+      "missing_skills": [
+        "docker",
+        "fastapi",
+        "postgresql",
+        "python"
+      ],
+      "explanation": "Matched 0 of 4 required skills (skill score: 0.0%). Semantic similarity: 54.53%. Weights: skills 60%, semantic 40%. Missing required skills: docker, fastapi, postgresql, python.",
+      "engine_version": "hybrid-v1",
+      "advisory_only": true
+    }
+  ]
+}

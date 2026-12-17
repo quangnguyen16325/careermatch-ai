@@ -1,0 +1,33 @@
+# Apply after docker-compose.yml. Existing published service ports remain loopback-only.
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique staging database password}
+  api:
+    environment:
+      WEB_ORIGIN: https://${STAGING_DOMAIN:?Set the public staging hostname}
+      AUTH_PUBLIC_WEB_URL: https://${STAGING_DOMAIN:?Set the public staging hostname}
+      AUTH_COOKIE_SECURE: 'true'
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set an independent access signing secret}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set an independent refresh signing secret}
+    volumes:
+      - cv_data:/app/.data/cvs
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN:?Set the public staging hostname}
+      ACME_EMAIL: ${ACME_EMAIL:?Set the certificate contact email}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./infra/staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+volumes:
+  caddy_data:
+  caddy_config:

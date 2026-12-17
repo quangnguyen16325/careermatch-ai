@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+!.env.staging.example
+!.env.demo.example
 node_modules/
 .pnpm-store/
 dist/
@@ -24,3 +26,13 @@ services/ai/.pytest_cache/
 services/ai/.ruff_cache/
 services/ai/**/__pycache__/
 services/ai/**/*.pyc
+
+apps/web/test-results/
+apps/web/playwright-report/
+
+mobile/.expo/
+mobile/dist/
+mobile/node_modules/
+mobile/.env
+
+artifacts/

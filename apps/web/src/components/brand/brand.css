@@ -1,0 +1,63 @@
+.brand-logo {
+  display: inline-block;
+  position: relative;
+  width: 216px;
+  height: 36px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  overflow: hidden;
+}
+.brand-logo-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: filter 180ms ease;
+}
+.brand-logo--compact {
+  width: 180px;
+  height: 30px;
+}
+.brand-logo--symbol {
+  width: 56px;
+  height: 56px;
+}
+.brand-logo--symbol .brand-logo-image {
+  object-fit: contain;
+}
+.brand-logo--inverse .brand-logo-image {
+  filter: brightness(0) invert(1);
+}
+
+/* Crisp readable logo on dark surfaces */
+:root:has(> head > meta[name="color-scheme"][content="dark"])
+  .brand-logo:not(.brand-logo--symbol)
+  .brand-logo-image {
+  filter: brightness(0) invert(1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
+    .brand-logo:not(.brand-logo--symbol)
+    .brand-logo-image {
+    filter: brightness(0) invert(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .brand-logo {
+    width: 152px;
+    height: 26px;
+  }
+  .brand-logo--compact {
+    width: 122px;
+    height: 21px;
+  }
+  .brand-logo--symbol {
+    width: 56px;
+    height: 56px;
+  }
+}
