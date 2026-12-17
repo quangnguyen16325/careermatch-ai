@@ -26,7 +26,7 @@ import {
 
 export class StartupRoleSkillDto {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4')
+  @IsUUID()
   skillId!: string;
 
   @ApiPropertyOptional({ default: true })
@@ -209,12 +209,12 @@ export class QueryTeammatesDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   projectId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   roleId?: string;
 }
 
@@ -249,7 +249,7 @@ export class UpdateStartupAvailabilityDto {
 
 export class CreateJoinRequestDto {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4')
+  @IsUUID()
   roleId!: string;
 
   @ApiPropertyOptional()
@@ -260,17 +260,17 @@ export class CreateJoinRequestDto {
 
   @ApiPropertyOptional({ format: 'uuid', description: 'Optional owned CV attached for Founder review & AI analysis' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   cvId?: string;
 }
 
 export class CreateInvitationDto {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4')
+  @IsUUID()
   roleId!: string;
 
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4')
+  @IsUUID()
   studentId!: string;
 
   @ApiPropertyOptional()
