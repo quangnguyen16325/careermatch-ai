@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle,
   CircleNotch,
@@ -15,11 +15,13 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { useI18n } from "../../shared/i18n";
 import { getAiStatus, type AiEngineStatus } from "../student/api/analysisApi";
+import { makeCvDownload } from "../student/components/cv/cvPresentation";
 import {
   createStartupInvitation,
   createStartupJoinRequest,
   createStartupProject,
   decideStartupRequest,
+  downloadStartupRequestCv,
   exploreStartupProjects,
   getMyStartupAvailability,
   listAvailableTeammates,
@@ -28,6 +30,7 @@ import {
   listOwnedCvsForStartup,
   requestStartupAiFit,
   updateMyStartupAvailability,
+  updateStartupProject,
   updateStartupProjectStatus,
   type AvailableTeammate,
   type ExploreStartupProject,
@@ -68,6 +71,11 @@ export function StartupHubPage() {
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState<"ALL" | StartupStage>("ALL");
   const [projects, setProjects] = useState<ExploreStartupProject[]>([]);
+  const [projectPage, setProjectPage] = useState(1);
+  const [projectTotalPages, setProjectTotalPages] = useState(0);
+  const requestSequence = useRef(0);
+  const mutationInFlight = useRef(false);
+  const [mutationBusy, setMutationBusy] = useState(false);
   const [myCvs, setMyCvs] = useState<{ id: string; originalName: string }[]>([]);
   const [joinTarget, setJoinTarget] = useState<{
     projectId: string;
@@ -95,6 +103,14 @@ export function StartupHubPage() {
   const [newContact, setNewContact] = useState("");
   const [newRoleTitle, setNewRoleTitle] = useState("");
   const [newRoleDesc, setNewRoleDesc] = useState("");
+  const [editingProject, setEditingProject] = useState<{
+    id: string;
+    title: string;
+    tagline: string;
+    description: string;
+    stage: StartupStage;
+    contactChannel: string;
+  } | null>(null);
 
   // Requests & availability state
   const [myRequests, setMyRequests] = useState<MyStartupRequest[]>([]);
@@ -123,18 +139,24 @@ export function StartupHubPage() {
     void listOwnedCvsForStartup()
       .then((res) => {
         setMyCvs(res.data);
-        if (res.data[0]) setJoinCvId(res.data[0].id);
       })
       .catch(() => {});
   }, []);
 
   const refreshActiveTab = useCallback(async () => {
+    const sequence = ++requestSequence.current;
     setLoading(true);
     setError("");
     try {
       if (tab === "explore") {
-        const res = await exploreStartupProjects({ search, stage, page: 1 });
+        const res = await exploreStartupProjects({ search, stage, page: projectPage });
+        if (sequence !== requestSequence.current) return;
+        if (projectPage > 1 && projectPage > Math.max(1, res.meta.totalPages)) {
+          setProjectPage(Math.max(1, res.meta.totalPages));
+          return;
+        }
         setProjects(res.data);
+        setProjectTotalPages(res.meta.totalPages);
       } else if (tab === "teammates") {
         const [myRes, tmRes] = await Promise.all([
           listMyStartupProjects(),
@@ -143,34 +165,57 @@ export function StartupHubPage() {
             roleId: selectedRoleForMatch || undefined,
           }),
         ]);
+        if (sequence !== requestSequence.current) return;
         setMyProjects(myRes.data);
         setTeammates(tmRes.data);
       } else if (tab === "my-projects") {
         const res = await listMyStartupProjects();
+        if (sequence !== requestSequence.current) return;
         setMyProjects(res.data);
       } else {
         const [reqRes, availRes] = await Promise.all([
           listMyStartupRequests(),
           getMyStartupAvailability(),
         ]);
+        if (sequence !== requestSequence.current) return;
         setMyRequests(reqRes.data);
         setAvailability(availRes);
         setDesiredRolesInput((availRes.desiredRoles ?? []).join(", "));
       }
     } catch (cause: unknown) {
+      if (sequence !== requestSequence.current) return;
       setError(
         cause instanceof Error
           ? cause.message
           : tx("Failed to load Startup Hub data.", "Không thể tải dữ liệu Startup Hub."),
       );
     } finally {
-      setLoading(false);
+      if (sequence === requestSequence.current) setLoading(false);
     }
-  }, [tab, search, stage, teammateSearch, selectedRoleForMatch, tx]);
+  }, [tab, search, stage, projectPage, teammateSearch, selectedRoleForMatch, tx]);
 
   useEffect(() => {
     void refreshActiveTab();
+    return () => { requestSequence.current += 1; };
   }, [refreshActiveTab]);
+
+  async function runMutation(action: () => Promise<unknown>, success: string) {
+    if (mutationInFlight.current) return;
+    mutationInFlight.current = true;
+    setMutationBusy(true);
+    setError("");
+    setFeedback("");
+    try {
+      await action();
+      setFeedback(success);
+      await refreshActiveTab();
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : tx("Action failed.", "Không thể thực hiện thao tác."));
+    } finally {
+      mutationInFlight.current = false;
+      setMutationBusy(false);
+    }
+  }
 
   function handleConsentToggle(checked: boolean) {
     setConsent(checked);
@@ -181,26 +226,58 @@ export function StartupHubPage() {
     }
   }
 
+  async function handleSaveProject() {
+    if (!editingProject || mutationInFlight.current) return;
+    const { id, title, tagline, description, stage, contactChannel } = editingProject;
+    const cleanTitle = title.trim();
+    const cleanTagline = tagline.trim();
+    const cleanDescription = description.trim();
+    const cleanContact = contactChannel.trim();
+    if (cleanTitle.length < 3 || cleanTitle.length > 140 || cleanTagline.length < 5 || cleanTagline.length > 220 || cleanDescription.length < 20 || cleanDescription.length > 4000 || cleanContact.length > 240) {
+      setError(tx("Check the project fields and their length limits.", "Vui lòng kiểm tra nội dung và độ dài các trường dự án."));
+      return;
+    }
+    mutationInFlight.current = true;
+    setMutationBusy(true);
+    setError("");
+    setFeedback("");
+    try {
+      await updateStartupProject(id, { title: cleanTitle, tagline: cleanTagline, description: cleanDescription, stage, contactChannel: cleanContact });
+      setEditingProject(null);
+      setFeedback(tx("Project updated.", "Đã cập nhật dự án."));
+      await refreshActiveTab();
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : tx("Could not update project.", "Không thể cập nhật dự án."));
+    } finally {
+      mutationInFlight.current = false;
+      setMutationBusy(false);
+    }
+  }
+
   async function handleCreateProject() {
-    if (!newTitle.trim() || !newTagline.trim() || newDescription.trim().length < 20 || !newRoleTitle.trim()) {
+    if (mutationInFlight.current) return;
+    const hours = Number(newHours);
+    if (newTitle.trim().length < 3 || newTitle.trim().length > 140 || newTagline.trim().length < 5 || newTagline.trim().length > 220 || newDescription.trim().length < 20 || newDescription.trim().length > 4000 || newDomain.trim().length < 2 || newDomain.trim().length > 80 || newRoleTitle.trim().length < 2 || newRoleTitle.trim().length > 120 || newRoleDesc.trim().length > 1500 || newContact.trim().length > 240 || !Number.isInteger(hours) || hours < 1 || hours > 60) {
       setError(
         tx(
-          "Please fill title, tagline, description (20+ chars), and at least 1 open role.",
-          "Vui lòng nhập tên dự án, mô tả ngắn, mô tả chi tiết (từ 20 ký tự) và ít nhất 1 vị trí cần tuyển.",
+          "Check project title (3–140), tagline (5–220), description (20–4000), domain (2–80), role (2–120), and hours (1–60).",
+          "Kiểm tra tên dự án (3–140), mô tả ngắn (5–220), mô tả chi tiết (20–4000), lĩnh vực (2–80), vị trí (2–120) và số giờ (1–60).",
         ),
       );
       return;
     }
     setError("");
     setFeedback("");
+    mutationInFlight.current = true;
+    setMutationBusy(true);
     try {
       await createStartupProject({
         title: newTitle.trim(),
         tagline: newTagline.trim(),
         description: newDescription.trim(),
-        domain: newDomain.trim() || "Tech",
+        domain: newDomain.trim(),
         stage: newStage,
-        commitmentHoursPerWeek: Number.parseInt(newHours, 10) || 10,
+        commitmentHoursPerWeek: hours,
         contactChannel: newContact.trim() || undefined,
         roles: [
           {
@@ -220,11 +297,16 @@ export function StartupHubPage() {
       await refreshActiveTab();
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : "Could not create project.");
+    } finally {
+      mutationInFlight.current = false;
+      setMutationBusy(false);
     }
   }
 
   async function handleSubmitJoinRequest() {
-    if (!joinTarget) return;
+    if (!joinTarget || mutationInFlight.current) return;
+    mutationInFlight.current = true;
+    setMutationBusy(true);
     setError("");
     setFeedback("");
     try {
@@ -241,8 +323,12 @@ export function StartupHubPage() {
       );
       setJoinTarget(null);
       setJoinMessage("");
+      setJoinCvId("");
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : "Could not send join request.");
+    } finally {
+      mutationInFlight.current = false;
+      setMutationBusy(false);
     }
   }
 
@@ -269,6 +355,9 @@ export function StartupHubPage() {
   }
 
   async function handleSaveAvailability() {
+    if (mutationInFlight.current) return;
+    mutationInFlight.current = true;
+    setMutationBusy(true);
     setError("");
     setFeedback("");
     const roles = desiredRolesInput
@@ -292,6 +381,9 @@ export function StartupHubPage() {
       );
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : "Could not save availability.");
+    } finally {
+      mutationInFlight.current = false;
+      setMutationBusy(false);
     }
   }
 
@@ -341,6 +433,7 @@ export function StartupHubPage() {
           <Button
             key={id}
             size="sm"
+            disabled={mutationBusy}
             variant={tab === id ? "primary" : "secondary"}
             onClick={() => {
               setFeedback("");
@@ -374,16 +467,19 @@ export function StartupHubPage() {
       {error && (
         <Card role="alert" className="border-red-200 bg-red-50/80 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
           {error}
+          <Button size="sm" variant="secondary" onClick={() => void refreshActiveTab()}>
+            {tx("Retry loading", "Thử tải lại")}
+          </Button>
         </Card>
       )}
       {feedback && (
-        <Card className="border-emerald-200 bg-emerald-50/80 text-sm font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+        <Card role="status" className="border-emerald-200 bg-emerald-50/80 text-sm font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
           {feedback}
         </Card>
       )}
 
       {loading && (
-        <div className="flex items-center gap-2 text-sm text-[var(--cm-muted)]">
+        <div role="status" className="flex items-center gap-2 text-sm text-[var(--cm-muted)]">
           <CircleNotch size={18} className="animate-spin" />
           {tx("Loading…", "Đang tải…")}
         </div>
@@ -395,7 +491,8 @@ export function StartupHubPage() {
           <div className="flex flex-wrap items-center gap-3">
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setProjectPage(1); setSearch(e.target.value); }}
+              aria-label={tx("Search projects", "Tìm dự án")}
               placeholder={tx("Search startup ideas, domain…", "Tìm ý tưởng, lĩnh vực startup…")}
               className="w-full max-w-sm rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface)] px-3.5 py-2 text-sm text-[var(--cm-ink)]"
             />
@@ -405,7 +502,7 @@ export function StartupHubPage() {
                   key={st}
                   size="sm"
                   variant={stage === st ? "primary" : "secondary"}
-                  onClick={() => setStage(st)}
+                  onClick={() => { setProjectPage(1); setStage(st); }}
                 >
                   {st}
                 </Button>
@@ -448,7 +545,7 @@ export function StartupHubPage() {
                 className="w-full rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface)] px-3 py-2 text-sm text-[var(--cm-ink)]"
               />
               <div className="flex gap-2">
-                <Button size="sm" onClick={() => void handleSubmitJoinRequest()}>
+                <Button size="sm" disabled={mutationBusy} onClick={() => void handleSubmitJoinRequest()}>
                   <PaperPlaneTilt size={14} weight="duotone" />
                   {tx("Send Join Request", "Gửi yêu cầu tham gia")}
                 </Button>
@@ -459,6 +556,9 @@ export function StartupHubPage() {
             </Card>
           )}
 
+          {!loading && !error && projects.length === 0 && (
+            <p>{tx("No projects found.", "Không tìm thấy dự án nào.")}</p>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             {projects.map((project) => (
               <Card key={project.id} className="flex flex-col gap-3">
@@ -540,12 +640,20 @@ export function StartupHubPage() {
               </Card>
             ))}
           </div>
+          {projectTotalPages > 1 && (
+            <nav aria-label={tx("Project pages", "Phân trang dự án")} className="flex flex-wrap items-center gap-3">
+              <Button size="sm" variant="secondary" disabled={loading || projectPage <= 1} onClick={() => setProjectPage((page) => page - 1)}>{tx("Previous", "Trước")}</Button>
+              <span>{projectPage} / {projectTotalPages}</span>
+              <Button size="sm" variant="secondary" disabled={loading || projectPage >= projectTotalPages} onClick={() => setProjectPage((page) => page + 1)}>{tx("Next", "Tiếp")}</Button>
+            </nav>
+          )}
         </div>
       )}
 
       {/* TAB 2: FIND TEAMMATES */}
       {tab === "teammates" && (
         <div className="space-y-4">
+          <p className="text-xs text-[var(--cm-muted)]">{tx("Showing up to 40 recently active profiles; use search to narrow the results.", "Hiển thị tối đa 40 hồ sơ cập nhật gần đây; hãy tìm kiếm để thu hẹp kết quả.")}</p>
           <div className="flex flex-wrap items-center gap-3">
             <input
               value={teammateSearch}
@@ -569,6 +677,7 @@ export function StartupHubPage() {
             )}
           </div>
 
+          {!loading && !error && teammates.length === 0 && <p>{tx("No teammates found.", "Không tìm thấy đồng đội phù hợp.")}</p>}
           <div className="grid gap-4 md:grid-cols-2">
             {teammates.map((tm) => {
               const targetRole = allMyRoles.find(
@@ -608,23 +717,13 @@ export function StartupHubPage() {
                   {targetRole ? (
                     <Button
                       size="sm"
+                      disabled={mutationBusy}
                       onClick={() => {
-                        void createStartupInvitation(targetRole.projectId, {
+                        void runMutation(() => createStartupInvitation(targetRole.projectId, {
                           roleId: targetRole.roleId,
                           studentId: tm.studentId,
                           message: `Inviting you to join ${targetRole.projectTitle} as ${targetRole.roleTitle}!`,
-                        })
-                          .then(() =>
-                            setFeedback(
-                              tx(
-                                `Invitation sent to ${tm.fullName}!`,
-                                `Đã gửi lời mời tới ${tm.fullName}!`,
-                              ),
-                            ),
-                          )
-                          .catch((cause: unknown) =>
-                            setError(cause instanceof Error ? cause.message : "Invite failed."),
-                          );
+                        }), tx(`Invitation sent to ${tm.fullName}!`, `Đã gửi lời mời tới ${tm.fullName}!`));
                       }}
                     >
                       <UsersThree size={14} weight="duotone" />
@@ -648,6 +747,7 @@ export function StartupHubPage() {
       {/* TAB 3: MY PROJECTS (FOUNDER) */}
       {tab === "my-projects" && (
         <div className="space-y-4">
+          {!loading && !error && myProjects.length === 0 && <p>{tx("You have not created any projects yet.", "Bạn chưa tạo dự án nào.")}</p>}
           <Button size="sm" onClick={() => setShowCreateForm((v) => !v)}>
             <Plus size={14} weight="bold" />
             {showCreateForm
@@ -722,7 +822,7 @@ export function StartupHubPage() {
                   className="rounded-xl border border-[var(--cm-border)] bg-[var(--cm-bg)] px-3 py-2 text-sm text-[var(--cm-ink)]"
                 />
               </div>
-              <Button size="sm" onClick={() => void handleCreateProject()}>
+              <Button size="sm" disabled={mutationBusy} onClick={() => void handleCreateProject()}>
                 {tx("Publish Project", "Xuất bản dự án")}
               </Button>
             </Card>
@@ -740,15 +840,17 @@ export function StartupHubPage() {
                   </p>
                 </div>
                 <div className="flex gap-1.5">
+                  <Button size="sm" variant="secondary" disabled={mutationBusy} onClick={() => setEditingProject({ id: project.id, title: project.title, tagline: project.tagline, description: project.description, stage: project.stage, contactChannel: project.contactChannel ?? "" })}>
+                    {tx("Edit", "Chỉnh sửa")}
+                  </Button>
                   {(["RECRUITING", "IN_PROGRESS", "CLOSED"] as const).map((st) => (
                     <Button
                       key={st}
                       size="sm"
                       variant={project.status === st ? "primary" : "secondary"}
+                      disabled={mutationBusy || project.status === st}
                       onClick={() => {
-                        void updateStartupProjectStatus(project.id, st).then(() =>
-                          refreshActiveTab(),
-                        );
+                        void runMutation(() => updateStartupProjectStatus(project.id, st), tx("Project status updated.", "Đã cập nhật trạng thái dự án."));
                       }}
                     >
                       {st}
@@ -756,6 +858,32 @@ export function StartupHubPage() {
                   ))}
                 </div>
               </div>
+
+              {editingProject?.id === project.id && (
+                <div className="grid gap-3 rounded-xl border border-[var(--cm-border)] p-3 md:grid-cols-2">
+                  <label className="grid gap-1 text-sm">{tx("Project title", "Tên dự án")}
+                    <input className="rounded-xl border border-[var(--cm-border)] bg-[var(--cm-bg)] px-3 py-2" value={editingProject.title} onChange={(e) => setEditingProject({ ...editingProject, title: e.target.value })} maxLength={140} />
+                  </label>
+                  <label className="grid gap-1 text-sm">{tx("Stage", "Giai đoạn")}
+                    <select className="rounded-xl border border-[var(--cm-border)] bg-[var(--cm-bg)] px-3 py-2" value={editingProject.stage} onChange={(e) => setEditingProject({ ...editingProject, stage: e.target.value as StartupStage })}>
+                      {STAGES.filter((stage) => stage !== "ALL").map((stage) => <option key={stage} value={stage}>{stage}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm md:col-span-2">{tx("Tagline", "Giới thiệu ngắn")}
+                    <input className="rounded-xl border border-[var(--cm-border)] bg-[var(--cm-bg)] px-3 py-2" value={editingProject.tagline} onChange={(e) => setEditingProject({ ...editingProject, tagline: e.target.value })} maxLength={220} />
+                  </label>
+                  <label className="grid gap-1 text-sm md:col-span-2">{tx("Description", "Mô tả")}
+                    <textarea className="rounded-xl border border-[var(--cm-border)] bg-[var(--cm-bg)] px-3 py-2" value={editingProject.description} onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })} maxLength={4000} rows={4} />
+                  </label>
+                  <label className="grid gap-1 text-sm md:col-span-2">{tx("Private team contact", "Kênh liên hệ riêng của nhóm")}
+                    <input className="rounded-xl border border-[var(--cm-border)] bg-[var(--cm-bg)] px-3 py-2" value={editingProject.contactChannel} onChange={(e) => setEditingProject({ ...editingProject, contactChannel: e.target.value })} maxLength={240} />
+                  </label>
+                  <div className="flex flex-wrap gap-2 md:col-span-2">
+                    <Button size="sm" disabled={mutationBusy} onClick={() => void handleSaveProject()}>{tx("Save", "Lưu")}</Button>
+                    <Button size="sm" variant="secondary" disabled={mutationBusy} onClick={() => setEditingProject(null)}>{tx("Cancel", "Hủy")}</Button>
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-3 border-t border-[var(--cm-border)] pt-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--cm-muted)]">
@@ -808,24 +936,27 @@ export function StartupHubPage() {
                             : tx("AI Teammate Fit", "AI Phân tích CV & độ hợp")}
                         </Button>
                         {req.hasCv && (
-                          <a
-                            href={`/api/v1/startups/requests/${req.id}/cv/download`}
-                            target="_blank"
-                            rel="noreferrer"
+                          <button
+                            type="button"
+                            disabled={mutationBusy}
+                            onClick={() => void runMutation(async () => {
+                              const blob = await downloadStartupRequestCv(req.id);
+                              const extension = blob.type === "application/pdf" ? ".pdf" : blob.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx" : "";
+                              makeCvDownload(blob, `startup-cv-${req.id}${extension}`);
+                            }, tx("CV downloaded.", "Đã tải CV."))}
                             className="inline-flex items-center gap-1 rounded-lg border border-[var(--cm-border)] px-2.5 py-1.5 font-semibold text-[var(--cm-ink)] hover:bg-[var(--cm-surface)]"
                           >
                             <FileText size={14} />
                             {tx("Attached CV", "CV đính kèm")}
-                          </a>
+                          </button>
                         )}
                         {req.status === "PENDING" && req.direction === "APPLICATION" && (
                           <>
                             <Button
                               size="sm"
+                              disabled={mutationBusy}
                               onClick={() => {
-                                void decideStartupRequest(req.id, "ACCEPTED").then(() =>
-                                  refreshActiveTab(),
-                                );
+                                void runMutation(() => decideStartupRequest(req.id, "ACCEPTED"), tx("Request accepted.", "Đã chấp nhận yêu cầu."));
                               }}
                             >
                               {tx("Accept", "Chấp nhận")}
@@ -833,10 +964,9 @@ export function StartupHubPage() {
                             <Button
                               size="sm"
                               variant="secondary"
+                              disabled={mutationBusy}
                               onClick={() => {
-                                void decideStartupRequest(req.id, "REJECTED").then(() =>
-                                  refreshActiveTab(),
-                                );
+                                void runMutation(() => decideStartupRequest(req.id, "REJECTED"), tx("Request rejected.", "Đã từ chối yêu cầu."));
                               }}
                             >
                               {tx("Reject", "Từ chối")}
@@ -920,7 +1050,7 @@ export function StartupHubPage() {
               placeholder={tx("Short pitch to startup founders…", "Lời tự giới thiệu ngắn gửi các Founder…")}
               className="w-full rounded-xl border border-[var(--cm-border)] bg-[var(--cm-bg)] px-3 py-2 text-sm text-[var(--cm-ink)]"
             />
-            <Button size="sm" onClick={() => void handleSaveAvailability()}>
+            <Button size="sm" disabled={mutationBusy} onClick={() => void handleSaveAvailability()}>
               {tx("Save Availability", "Lưu trạng thái tìm nhóm")}
             </Button>
           </Card>
@@ -929,6 +1059,7 @@ export function StartupHubPage() {
             <h2 className="text-base font-extrabold text-[var(--cm-ink)]">
               {tx("Your Applications & Received Invitations", "Đơn đã gửi & Lời mời nhận được")} ({myRequests.length})
             </h2>
+            {!loading && !error && myRequests.length === 0 && <p>{tx("No requests or invitations yet.", "Chưa có yêu cầu hoặc lời mời nào.")}</p>}
             {myRequests.map((req) => (
               <Card key={req.id} className="space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -955,10 +1086,9 @@ export function StartupHubPage() {
                     <>
                       <Button
                         size="sm"
+                        disabled={mutationBusy}
                         onClick={() => {
-                          void decideStartupRequest(req.id, "ACCEPTED").then(() =>
-                            refreshActiveTab(),
-                          );
+                          void runMutation(() => decideStartupRequest(req.id, "ACCEPTED"), tx("Invitation accepted.", "Đã chấp nhận lời mời."));
                         }}
                       >
                         {tx("Accept Invite", "Chấp nhận lời mời")}
@@ -966,10 +1096,9 @@ export function StartupHubPage() {
                       <Button
                         size="sm"
                         variant="secondary"
+                        disabled={mutationBusy}
                         onClick={() => {
-                          void decideStartupRequest(req.id, "REJECTED").then(() =>
-                            refreshActiveTab(),
-                          );
+                          void runMutation(() => decideStartupRequest(req.id, "REJECTED"), tx("Invitation declined.", "Đã từ chối lời mời."));
                         }}
                       >
                         {tx("Decline", "Từ chối")}
@@ -980,10 +1109,9 @@ export function StartupHubPage() {
                     <Button
                       size="sm"
                       variant="secondary"
+                      disabled={mutationBusy}
                       onClick={() => {
-                        void decideStartupRequest(req.id, "WITHDRAWN").then(() =>
-                          refreshActiveTab(),
-                        );
+                        void runMutation(() => decideStartupRequest(req.id, "WITHDRAWN"), tx("Request withdrawn.", "Đã rút yêu cầu."));
                       }}
                     >
                       {tx("Withdraw", "Rút yêu cầu")}
