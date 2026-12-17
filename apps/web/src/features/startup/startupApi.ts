@@ -188,6 +188,13 @@ export function updateStartupProjectStatus(
   });
 }
 
+export function updateStartupProject(
+  projectId: string,
+  payload: { title: string; tagline: string; description: string; stage: StartupStage; contactChannel: string },
+) {
+  return apiClient.patch(`/startups/projects/${encodeURIComponent(projectId)}`, payload);
+}
+
 export function getMyStartupAvailability() {
   return apiClient.get<StartupAvailability>("/startups/availability/me");
 }
@@ -263,4 +270,8 @@ export function listOwnedCvsForStartup() {
   return apiClient.get<{
     data: { id: string; originalName: string }[];
   }>("/students/me/cvs?page=1&pageSize=20");
+}
+
+export function downloadStartupRequestCv(requestId: string) {
+  return apiClient.getBlob(`/startups/requests/${encodeURIComponent(requestId)}/cv/download`);
 }
