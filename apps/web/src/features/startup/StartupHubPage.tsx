@@ -16,6 +16,7 @@ import { Card } from "../../components/ui/Card";
 import { Modal } from "../../components/ui/Modal";
 import { useI18n } from "../../shared/i18n";
 import { ApiError } from "../../shared/api/apiError";
+import { startupFailureMessage } from "./startupErrors";
 import { getAiStatus, type AiEngineStatus } from "../student/api/analysisApi";
 import { makeCvDownload } from "../student/components/cv/cvPresentation";
 import {
@@ -151,7 +152,8 @@ export function StartupHubPage() {
     setCvsError(false);
     try {
       const res = await listOwnedCvsForStartup();
-      if (sequence === cvsRequestSequence.current) setMyCvs(res.data);
+      if (!Array.isArray(res.items)) throw new Error("Invalid CV list response");
+      if (sequence === cvsRequestSequence.current) setMyCvs(res.items);
     } catch {
       if (sequence === cvsRequestSequence.current) setCvsError(true);
     } finally {
@@ -350,7 +352,7 @@ export function StartupHubPage() {
         ? tx("You already have a pending request or membership in this project.", "Bạn đã có yêu cầu đang chờ hoặc đã là thành viên của dự án này.")
         : cause instanceof ApiError && cause.code === "CV_NOT_FOUND"
           ? tx("The selected CV is unavailable. Choose another CV or continue without one.", "CV đã chọn không còn khả dụng. Hãy chọn CV khác hoặc tiếp tục không đính kèm.")
-          : cause instanceof Error ? cause.message : tx("Could not send join request.", "Không thể gửi yêu cầu tham gia.");
+          : startupFailureMessage(cause, tx);
       setJoinError(message);
     } finally {
       mutationInFlight.current = false;
@@ -430,7 +432,7 @@ export function StartupHubPage() {
         ? tx("This student already has an active request or invitation for the project.", "Sinh viên này đã có yêu cầu hoặc lời mời đang hoạt động cho dự án.")
         : cause instanceof ApiError && cause.code === "TEAMMATE_NOT_AVAILABLE"
           ? tx("This student is no longer available for invitations.", "Sinh viên này không còn bật trạng thái nhận lời mời.")
-          : cause instanceof Error ? cause.message : tx("Could not send invitation.", "Không thể gửi lời mời.");
+          : startupFailureMessage(cause, tx);
       setInviteNotice({ studentId: teammate.studentId, roleId: target.roleId, error: true, message });
     } finally {
       mutationInFlight.current = false;
@@ -566,7 +568,7 @@ export function StartupHubPage() {
 
           {joinTarget && (
             <Modal aria-labelledby="startup-join-title" onClose={() => { if (!mutationBusy) { setJoinTarget(null); setJoinError(""); setJoinMessage(""); setJoinCvId(""); } }} className="w-[min(92vw,36rem)] max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--cm-surface)] p-5 text-[var(--cm-ink)] shadow-xl">
-              <h3 id="startup-join-title" className="text-sm font-extrabold text-[var(--cm-ink)]">
+              <h3 id="startup-join-title" className="break-words [overflow-wrap:anywhere] text-sm font-extrabold text-[var(--cm-ink)]">
                 {tx(
                   `Apply to "${joinTarget.projectTitle}" — ${joinTarget.roleTitle}`,
                   `Xin tham gia "${joinTarget.projectTitle}" — vị trí ${joinTarget.roleTitle}`,
@@ -632,11 +634,11 @@ export function StartupHubPage() {
           {!loading && !error && visibleProjects.length === 0 && (
             <p>{tx("No projects found.", "Không tìm thấy dự án nào.")}</p>
           )}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2">
             {visibleProjects.map((project) => (
-              <Card key={project.id} className="flex flex-col gap-3">
+              <Card key={project.id} className="flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
                       {project.stage} · {project.domain}
                     </span>
@@ -678,7 +680,7 @@ export function StartupHubPage() {
                       key={role.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--cm-border)] bg-[var(--cm-bg)]/50 p-2.5 text-xs"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-bold text-[var(--cm-ink)]">
                           {role.title}{" "}
                           <span className="font-normal text-[var(--cm-muted)]">
@@ -740,7 +742,7 @@ export function StartupHubPage() {
                 value={selectedRoleForMatch}
                 disabled={mutationBusy}
                 onChange={(e) => setSelectedRoleForMatch(e.target.value)}
-                className="rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface)] px-3 py-2 text-xs text-[var(--cm-ink)]"
+                className="w-full min-w-0 max-w-full rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface)] px-3 py-2 text-xs text-[var(--cm-ink)] sm:w-auto sm:max-w-md"
               >
                 <option value="">{tx("Select your project role to score fit & invite…", "Chọn vị trí dự án của bạn để chấm điểm & mời…")}</option>
                 {allMyRoles.map((r) => (
@@ -753,13 +755,13 @@ export function StartupHubPage() {
           </div>
 
           {!loading && !error && teammates.length === 0 && <p>{tx("No teammates found.", "Không tìm thấy đồng đội phù hợp.")}</p>}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2">
             {teammates.map((tm) => {
               const targetRole = allMyRoles.find(
                 (r) => r.roleId === selectedRoleForMatch,
               );
               return (
-                <Card key={tm.studentId} className="space-y-2.5">
+                <Card key={tm.studentId} className="min-w-0 space-y-2.5 [overflow-wrap:anywhere]">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="text-base font-extrabold text-[var(--cm-ink)]">
@@ -792,11 +794,12 @@ export function StartupHubPage() {
                   {targetRole ? (
                     <Button
                       size="sm"
+                      className="max-w-full whitespace-normal text-left"
                       disabled={mutationBusy}
                       onClick={() => void handleInvite(tm, targetRole)}
                     >
-                      <UsersThree size={14} weight="duotone" />
-                      {mutationBusy ? tx("Sending…", "Đang gửi…") : tx(`Invite as ${targetRole.roleTitle}`, `Mời vào vị trí ${targetRole.roleTitle}`)}
+                      <UsersThree size={14} weight="duotone" className="shrink-0" />
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{mutationBusy ? tx("Sending…", "Đang gửi…") : tx(`Invite as ${targetRole.roleTitle}`, `Mời vào vị trí ${targetRole.roleTitle}`)}</span>
                     </Button>
                   ) : (
                     <p className="text-[11px] text-[var(--cm-muted)]">
