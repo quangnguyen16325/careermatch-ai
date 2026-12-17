@@ -22,8 +22,9 @@ const project = {
   roles: [role],
 };
 
-async function mockStartupApis(page: Page, cvs: "empty" | "available" | "error" = "empty") {
+async function mockStartupApis(page: Page, cvs: "empty" | "available" | "error" = "empty", longNames = false) {
   const writes: { path: string; body: Record<string, unknown> }[] = [];
+  const displayRole = longNames ? { ...role, title: "LongRole".repeat(35) } : role;
   let joinAttempts = 0;
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -41,12 +42,12 @@ async function mockStartupApis(page: Page, cvs: "empty" | "available" | "error" 
       const items = cvs === "available" ? [{ id: "cv-1", originalName: "resume.pdf" }] : [];
       data = { items, page: 1, pageSize: 20, total: items.length };
     } else if (path.endsWith("/startups/projects/my")) {
-      data = { data: [{ id: "my-project", title: "My own project", stage: "IDEA", domain: "Tech", status: "RECRUITING", roles: [role], requests: [] }] };
+      data = { data: [{ id: "my-project", title: longNames ? "LongProject".repeat(30) : "My own project", stage: "IDEA", domain: "Tech", status: "RECRUITING", roles: [displayRole], requests: [] }] };
     } else if (path.endsWith("/startups/projects") && request.method() === "GET") {
       data = {
         data: [
           { ...project, id: "own", title: "Hidden own project", isFounder: true },
-          { ...project, id: "other", title: "Other project", isFounder: false },
+          { ...project, id: "other", title: longNames ? "LongProject".repeat(30) : "Other project", roles: [displayRole], isFounder: false },
         ],
         meta: { total: 2, page: 1, pageSize: 12, totalPages: 1 },
       };
@@ -129,4 +130,23 @@ test("inviting a teammate sends the selected role and UUID v5", async ({ page })
     path: "/api/v1/startups/projects/my-project/invitations",
     body: { studentId, roleId: role.id },
   });
+});
+
+test("long project and role names stay within mobile, tablet and desktop viewports", async ({ page }) => {
+  await mockStartupApis(page, "empty", true);
+  await page.goto("/student?section=startup-hub");
+  await expect(page.getByText("LongProject".repeat(30), { exact: true })).toBeVisible({ timeout: 15000 });
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+  await page.getByRole("button", { name: /Find Teammates|Tìm đồng đội/ }).click();
+  await page.locator("select").filter({ hasText: "LongProject" }).selectOption(role.id);
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const button = page.getByRole("button", { name: /Invite as|Mời vào vị trí/ });
+    await expect(button).toBeVisible();
+    expect(await button.evaluate((el) => el.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
 });
