@@ -582,8 +582,16 @@ def test_groq_handles_pdf_punctuation_and_empty_optional_fields():
         assert payload["max_completion_tokens"] >= 8192
         output = {
             "skills": [
-                {"name": "React", "confidence": 0.84, "evidence": "React, Spring Boot, MySQL, TypeScript"},
-                {"name": "Kotlin", "confidence": 0.82, "evidence": "Built native Android app with Kotlin"},
+                {
+                    "name": "React",
+                    "confidence": 0.84,
+                    "evidence": "React, Spring Boot, MySQL, TypeScript",
+                },
+                {
+                    "name": "Kotlin",
+                    "confidence": 0.82,
+                    "evidence": "Built native Android app with Kotlin",
+                },
                 {"name": "Rust", "confidence": 0.7, "evidence": "Invented Rust microservice"},
             ],
             "education": [""],

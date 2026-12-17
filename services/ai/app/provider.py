@@ -134,7 +134,7 @@ def normalized(text: str) -> str:
 
 
 def _loose_alnum(text: str) -> str:
-    """Normalize PDF bullet/dash/ligature artifacts while preserving skill tokens like C++, C#, Node.js."""
+    """Normalize PDF bullet/dash artifacts while keeping tokens like C++, C#, Node.js."""
     cleaned = unicodedata.normalize("NFKC", text).casefold()
     cleaned = re.sub(r"[^\w+#.]+", " ", cleaned)
     return " ".join(cleaned.split())
@@ -159,7 +159,7 @@ def _extract_grounded_snippet(skill_name: str, text: str, max_len: int = 180) ->
 
 
 def _sanitize_groq_extraction_payload(raw_json: str) -> dict:
-    """Coerce harmless Groq JSON formatting quirks (empty strings, oversized fields) before validation."""
+    """Coerce harmless Groq JSON quirks (blank strings, oversized fields) before validation."""
     parsed = json.loads(raw_json)
     if not isinstance(parsed, dict):
         raise ValueError("Invalid extraction payload")
@@ -460,8 +460,9 @@ class GroqProvider(ExtractionProvider):
             }
             body["messages"][0]["content"] = (
                 SYSTEM_PROMPT + " Keep evidence in its original language. "
-                "Copy a short contiguous phrase (<= 140 chars) including the skill name exactly once per skill. "
-                "Keep each education, project, experience, and certificate entry concise (1-2 sentences)."
+                "Copy a short contiguous phrase (<= 140 chars) including the skill name "
+                "exactly once per skill. Keep each education, project, experience, "
+                "and certificate entry concise (1-2 sentences)."
             )
         if is_groq_reasoning_model(self.config.llm_model):
             body["reasoning_effort"] = "low"
