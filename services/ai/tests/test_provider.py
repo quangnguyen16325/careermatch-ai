@@ -611,6 +611,9 @@ def test_groq_handles_pdf_punctuation_and_empty_optional_fields():
     )
     result = asyncio.run(provider.analyze(pdf_source))
     assert [skill.name for skill in result.skills] == ["react", "kotlin"]
+    from app.provider import normalized
+
+    assert all(normalized(skill.evidence) in normalized(pdf_source) for skill in result.skills)
     assert result.education == []
     assert result.projects == ["ROMS - Restaurant Order Management System (2026)"]
     assert result.career_goal is None
