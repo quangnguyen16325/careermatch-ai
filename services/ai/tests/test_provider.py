@@ -565,3 +565,55 @@ def test_groq_reasoning_model_sets_low_effort_and_strips_fences():
     assert result.provider == "groq"
     assert result.model == "openai/gpt-oss-20b"
     assert [skill.name for skill in result.skills] == ["python"]
+
+
+def test_groq_handles_pdf_punctuation_and_empty_optional_fields():
+    from app.provider import GroqProvider
+
+    pdf_source = (
+        "ROMS (Restaurant Order Management System) 2026\n"
+        "React • Spring Boot • MySQL • TypeScript\n"
+        "Food Ordering Mobile App 2025 – Present\n"
+        "Kotlin • Jetpack Compose • MongoDB"
+    )
+
+    def respond(request):
+        payload = json.loads(request.content)
+        assert payload["max_completion_tokens"] >= 8192
+        output = {
+            "skills": [
+                {
+                    "name": "React",
+                    "confidence": 0.84,
+                    "evidence": "React, Spring Boot, MySQL, TypeScript",
+                },
+                {
+                    "name": "Kotlin",
+                    "confidence": 0.82,
+                    "evidence": "Built native Android app with Kotlin",
+                },
+                {"name": "Rust", "confidence": 0.7, "evidence": "Invented Rust microservice"},
+            ],
+            "education": [""],
+            "projects": ["ROMS - Restaurant Order Management System (2026)", "   "],
+            "experience": [],
+            "certificates": [],
+            "career_goal": "",
+        }
+        return httpx.Response(200, json={
+            "model": "openai/gpt-oss-20b",
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(output)}}],
+        })
+
+    provider = GroqProvider(
+        config(llm_provider="groq", llm_model="openai/gpt-oss-20b"),
+        httpx.MockTransport(respond),
+    )
+    result = asyncio.run(provider.analyze(pdf_source))
+    assert [skill.name for skill in result.skills] == ["react", "kotlin"]
+    from app.provider import normalized
+
+    assert all(normalized(skill.evidence) in normalized(pdf_source) for skill in result.skills)
+    assert result.education == []
+    assert result.projects == ["ROMS - Restaurant Order Management System (2026)"]
+    assert result.career_goal is None

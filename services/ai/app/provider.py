@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import re
 import unicodedata
 from abc import ABC, abstractmethod
@@ -13,6 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from .config import Settings
 from .schemas import CvAnalysisResponse, SkillEvidence
 from .skill_names import normalize_skill
+
+logger = logging.getLogger(__name__)
 
 PROMPT_VERSION = "cv-evidence-v1"
 PROVIDER_HOST = "https://generativelanguage.googleapis.com"
@@ -130,6 +133,77 @@ def normalized(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
+def _extract_grounded_snippet(skill_name: str, text: str, max_len: int = 180) -> str | None:
+    """Return a short verbatim snippet from text containing skill_name as a whole token, or None."""
+    pattern = re.compile(r"(?<!\w)" + re.escape(skill_name.strip()) + r"(?!\w)", re.IGNORECASE)
+    match = pattern.search(text)
+    if not match:
+        return None
+    start = text.rfind("\n", 0, match.start())
+    start = 0 if start == -1 else start + 1
+    end = text.find("\n", match.end())
+    end = len(text) if end == -1 else end
+    snippet = " ".join(text[start:end].split()).strip()
+    if len(snippet) > max_len:
+        half = max_len // 2
+        offset = max(0, match.start() - start - half)
+        snippet = snippet[offset : offset + max_len].strip()
+    return snippet or None
+
+
+def _sanitize_groq_extraction_payload(raw_json: str) -> dict:
+    """Coerce harmless Groq JSON quirks (blank strings, oversized fields) before validation."""
+    parsed = json.loads(raw_json)
+    if not isinstance(parsed, dict):
+        raise ValueError("Invalid extraction payload")
+    payload = dict(parsed)
+    for list_key in ("education", "projects", "experience", "certificates"):
+        value = payload.get(list_key)
+        if value is None:
+            payload[list_key] = []
+        elif isinstance(value, list):
+            cleaned_items: list[str] = []
+            for item in value:
+                if isinstance(item, str):
+                    stripped = item.strip()
+                    if stripped:
+                        cleaned_items.append(stripped[:2000])
+                if len(cleaned_items) >= 20:
+                    break
+            payload[list_key] = cleaned_items
+    goal = payload.get("career_goal")
+    if isinstance(goal, str):
+        stripped_goal = goal.strip()
+        payload["career_goal"] = stripped_goal[:2000] if stripped_goal else None
+    raw_skills = payload.get("skills")
+    if isinstance(raw_skills, list):
+        cleaned_skills: list[dict] = []
+        for item in raw_skills:
+            if not isinstance(item, dict):
+                continue
+            name = item.get("name")
+            evidence = item.get("evidence")
+            confidence = item.get("confidence")
+            if not isinstance(name, str) or not name.strip():
+                continue
+            if not isinstance(evidence, str) or not evidence.strip():
+                continue
+            if isinstance(confidence, (int, float)) and not isinstance(confidence, bool):
+                confidence = max(0.0, min(1.0, float(confidence)))
+            cleaned_skills.append(
+                {
+                    **item,
+                    "name": name.strip()[:120],
+                    "evidence": evidence.strip()[:1000],
+                    "confidence": confidence,
+                }
+            )
+            if len(cleaned_skills) >= 100:
+                break
+        payload["skills"] = cleaned_skills
+    return payload
+
+
 def is_groq_reasoning_model(model: str | None) -> bool:
     name = (model or "").lower()
     return "gpt-oss" in name or "qwen3" in name or "qwen-qwq" in name
@@ -243,7 +317,13 @@ class ExtractionProvider(ABC):
             if not isinstance(data, dict):
                 raise ValueError("Invalid envelope")
             output, version = self.unpack(data)
-            extracted = Extraction.model_validate_json(strip_json_fences(output))
+            cleaned_output = strip_json_fences(output)
+            if self.name == "groq":
+                extracted = Extraction.model_validate(
+                    _sanitize_groq_extraction_payload(cleaned_output)
+                )
+            else:
+                extracted = Extraction.model_validate_json(cleaned_output)
             if self.name != "groq" and (
                 not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,120}", version)
             ):
@@ -256,24 +336,34 @@ class ExtractionProvider(ABC):
             for skill in extracted.skills:
                 raw_label = normalized(skill.name)
                 evidence = normalized(skill.evidence)
-                if (
-                    raw_label in seen
-                    or evidence not in normalized_source
-                    or evidence not in normalized_minimized
-                ):
+                evidence_text = skill.evidence
+                if raw_label in seen:
                     if self.name == "groq":
                         continue
                     raise ValueError("Duplicate skill or unsupported evidence")
+                exact_grounded = (
+                    evidence in normalized_source and evidence in normalized_minimized
+                )
+                if not exact_grounded:
+                    if self.name != "groq":
+                        raise ValueError("Duplicate skill or unsupported evidence")
+                    fallback_snippet = _extract_grounded_snippet(skill.name, minimized)
+                    if (
+                        not fallback_snippet
+                        or normalized(fallback_snippet) not in normalized_source
+                    ):
+                        continue
+                    evidence_text = fallback_snippet
                 seen.add(raw_label)
                 name = normalize_skill(skill.name)
                 if name in canonical_names:
                     continue
                 canonical_names.add(name)
                 calibrated = calibrate_skill_confidence(
-                    skill.confidence, name, skill.evidence, normalized_source
+                    skill.confidence, name, evidence_text, normalized_source
                 )
                 skills.append(
-                    SkillEvidence(name=name, confidence=calibrated, evidence=skill.evidence)
+                    SkillEvidence(name=name, confidence=calibrated, evidence=evidence_text)
                 )
             if extracted.skills and not skills:
                 raise ValueError("No verifiable skill evidence")
@@ -286,7 +376,12 @@ class ExtractionProvider(ABC):
                 prompt_version=PROMPT_VERSION,
                 correlation_id=correlation_id,
             )
-        except (ValueError, TypeError, KeyError, IndexError, ValidationError):
+        except (ValueError, TypeError, KeyError, IndexError, ValidationError) as exc:
+            logger.warning(
+                "cv_analysis_invalid_response provider=%s error_type=%s",
+                self.name,
+                type(exc).__name__,
+            )
             raise ProviderFailure("AI_INVALID_RESPONSE", 502) from None
 
 
@@ -351,10 +446,13 @@ class GroqProvider(ExtractionProvider):
             }
             body["messages"][0]["content"] = (
                 SYSTEM_PROMPT + " Keep evidence in its original language. "
-                "Copy a short contiguous phrase including the skill name exactly once per skill."
+                "Copy a short contiguous phrase (<= 140 chars) including the skill name "
+                "exactly once per skill. Keep each education, project, experience, "
+                "and certificate entry concise (1-2 sentences)."
             )
         if is_groq_reasoning_model(self.config.llm_model):
             body["reasoning_effort"] = "low"
+            body["max_completion_tokens"] = max(self.config.llm_max_output_tokens, 8192)
         headers = {"Authorization": f"Bearer {self.config.llm_api_key.get_secret_value()}"}
         return "/openai/v1/chat/completions", headers, body
 
