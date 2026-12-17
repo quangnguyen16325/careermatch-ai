@@ -961,35 +961,37 @@ function ImprovementTaskCard({
                   key={String(example.sourceId ?? index)}
                   className="rounded-lg bg-slate-50 p-3"
                 >
-                  {(["situation", "task", "action", "result"] as const).map(
-                    (field) => (
-                      <label
-                        key={field}
-                        className="mt-2 block text-xs font-bold capitalize text-slate-700 first:mt-0"
-                      >
-                        {field}
-                        <textarea
-                          value={String(example[field] ?? "")}
-                          onChange={(event) =>
-                            onContentChange({
-                              ...draft,
-                              examples: examples.map((item, itemIndex) =>
-                                itemIndex === index
-                                  ? { ...item, [field]: event.target.value }
-                                  : item,
-                              ),
-                            })
-                          }
-                          disabled={!editable || busy}
-                          rows={2}
-                          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal leading-6 text-slate-800 disabled:bg-slate-100"
-                        />
-                      </label>
-                    ),
-                  )}
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {(["situation", "task", "action", "result"] as const).map(
+                      (field) => (
+                        <label
+                          key={field}
+                          className="block text-xs font-bold capitalize text-slate-700"
+                        >
+                          {field}
+                          <textarea
+                            value={String(example[field] ?? "")}
+                            onChange={(event) =>
+                              onContentChange({
+                                ...draft,
+                                examples: examples.map((item, itemIndex) =>
+                                  itemIndex === index
+                                    ? { ...item, [field]: event.target.value }
+                                    : item,
+                                ),
+                              })
+                            }
+                            disabled={!editable || busy}
+                            rows={2}
+                            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal leading-6 text-slate-800 disabled:bg-slate-100"
+                          />
+                        </label>
+                      ),
+                    )}
+                  </div>
                   {Array.isArray(example.missingInformation) &&
                     example.missingInformation.length > 0 && (
-                      <p className="mt-2 text-xs leading-5 text-amber-800">
+                      <p className="mt-2.5 text-xs leading-5 text-amber-800">
                         {example.missingInformation.map(String).join(" ")}
                       </p>
                     )}
@@ -1022,7 +1024,7 @@ function ImprovementTaskCard({
                   "Hãy xác minh hoặc bổ sung:",
                 )}
               </p>
-              <ul className="mt-1 list-inside list-disc">
+              <ul className="mt-1.5 grid list-inside list-disc gap-x-6 gap-y-1 sm:grid-cols-2">
                 {missingInformation.map((item, index) => (
                   <li key={`${index}-${item}`}>{item}</li>
                 ))}
@@ -1469,7 +1471,7 @@ function RejectionAssistant({
             <p className="text-sm font-bold text-slate-900">
               {tx("Improvement plan", "Kế hoạch cải thiện")}
             </p>
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2 grid gap-2 md:grid-cols-2">
               {analysis.result.actionPlan.map((action, index) => (
                 <li
                   key={`${index}-${action}`}
@@ -2077,7 +2079,7 @@ export function StudentApplicationsPage() {
                   <KanbanSavedJobsSection />
                 </>
               ) : (
-                <div className="grid gap-5 xl:grid-cols-2">
+                <div className="grid gap-5">
                   {filteredApplications.map((application) => (
                     <ApplicationCard
                       key={application.id}

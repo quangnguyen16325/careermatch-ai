@@ -536,20 +536,23 @@
 }
 .cm-profile-form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 1.05rem 1rem;
   margin-top: 1.25rem;
 }
 .cm-profile-field {
   min-width: 0;
+  grid-column: span 2;
 }
 .cm-profile-field--biography,
 .cm-profile-field--careerGoal {
+  grid-column: span 3;
+}
+.cm-profile-records {
   grid-column: 1 / -1;
 }
-.cm-profile-records,
 .cm-profile-field--graduation-year {
-  grid-column: 1 / -1;
+  grid-column: span 2;
 }
 .cm-profile-records {
   display: grid;
@@ -921,8 +924,8 @@
 /* Redesigned Sleek Selected Skill Cards */
 .cm-draft-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
   max-height: 28rem;
   overflow: auto;
   margin: 0.85rem 0 0;
@@ -1083,26 +1086,20 @@
   font-size: 0.74rem;
 }
 
-@media (min-width: 1280px) {
-  .cm-profile-workspace {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  }
-  .cm-profile-workspace > .cm-skill-editor {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .cm-profile-workspace > .cm-profile-form-card {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .cm-profile-workspace > .cm-skill-locked {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}
 @media (max-width: 1050px) {
   .cm-profile-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cm-profile-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cm-profile-field,
+  .cm-profile-field--graduation-year {
+    grid-column: span 1;
+  }
+  .cm-profile-field--biography,
+  .cm-profile-field--careerGoal {
+    grid-column: 1 / -1;
   }
   .cm-draft-list {
     grid-template-columns: minmax(0, 1fr);
@@ -1123,8 +1120,10 @@
   .cm-profile-form {
     grid-template-columns: minmax(0, 1fr);
   }
+  .cm-profile-field,
   .cm-profile-field--biography,
-  .cm-profile-field--careerGoal {
+  .cm-profile-field--careerGoal,
+  .cm-profile-field--graduation-year {
     grid-column: auto;
   }
   .cm-profile-record__fields {
