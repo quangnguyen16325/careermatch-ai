@@ -13,7 +13,9 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { Modal } from "../../components/ui/Modal";
 import { useI18n } from "../../shared/i18n";
+import { ApiError } from "../../shared/api/apiError";
 import { getAiStatus, type AiEngineStatus } from "../student/api/analysisApi";
 import { makeCvDownload } from "../student/components/cv/cvPresentation";
 import {
@@ -77,6 +79,9 @@ export function StartupHubPage() {
   const mutationInFlight = useRef(false);
   const [mutationBusy, setMutationBusy] = useState(false);
   const [myCvs, setMyCvs] = useState<{ id: string; originalName: string }[]>([]);
+  const [cvsLoading, setCvsLoading] = useState(false);
+  const [cvsError, setCvsError] = useState(false);
+  const cvsRequestSequence = useRef(0);
   const [joinTarget, setJoinTarget] = useState<{
     projectId: string;
     projectTitle: string;
@@ -85,11 +90,13 @@ export function StartupHubPage() {
   } | null>(null);
   const [joinMessage, setJoinMessage] = useState("");
   const [joinCvId, setJoinCvId] = useState("");
+  const [joinError, setJoinError] = useState("");
 
   // Teammates state
   const [teammateSearch, setTeammateSearch] = useState("");
   const [selectedRoleForMatch, setSelectedRoleForMatch] = useState("");
   const [teammates, setTeammates] = useState<AvailableTeammate[]>([]);
+  const [inviteNotice, setInviteNotice] = useState<{ studentId: string; roleId: string; message: string; error: boolean } | null>(null);
 
   // Founder state
   const [myProjects, setMyProjects] = useState<MyStartupProject[]>([]);
@@ -136,12 +143,26 @@ export function StartupHubPage() {
     void getAiStatus()
       .then((status) => setAiStatus(status))
       .catch(() => setAiStatus(null));
-    void listOwnedCvsForStartup()
-      .then((res) => {
-        setMyCvs(res.data);
-      })
-      .catch(() => {});
   }, []);
+
+  const loadMyCvs = useCallback(async () => {
+    const sequence = ++cvsRequestSequence.current;
+    setCvsLoading(true);
+    setCvsError(false);
+    try {
+      const res = await listOwnedCvsForStartup();
+      if (sequence === cvsRequestSequence.current) setMyCvs(res.data);
+    } catch {
+      if (sequence === cvsRequestSequence.current) setCvsError(true);
+    } finally {
+      if (sequence === cvsRequestSequence.current) setCvsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMyCvs();
+    return () => { cvsRequestSequence.current += 1; };
+  }, [loadMyCvs]);
 
   const refreshActiveTab = useCallback(async () => {
     const sequence = ++requestSequence.current;
@@ -307,7 +328,7 @@ export function StartupHubPage() {
     if (!joinTarget || mutationInFlight.current) return;
     mutationInFlight.current = true;
     setMutationBusy(true);
-    setError("");
+    setJoinError("");
     setFeedback("");
     try {
       await createStartupJoinRequest(joinTarget.projectId, {
@@ -317,15 +338,20 @@ export function StartupHubPage() {
       });
       setFeedback(
         tx(
-          `Join request sent to ${joinTarget.projectTitle}!`,
-          `Đã gửi yêu cầu tham gia dự án ${joinTarget.projectTitle}!`,
+          `Join request sent to ${joinTarget.projectTitle}. Track it under Requests & Invites.`,
+          `Đã gửi yêu cầu tham gia dự án ${joinTarget.projectTitle}. Xem trạng thái tại mục Yêu cầu & Lời mời.`,
         ),
       );
       setJoinTarget(null);
       setJoinMessage("");
       setJoinCvId("");
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : "Could not send join request.");
+      const message = cause instanceof ApiError && cause.code === "STARTUP_REQUEST_EXISTS"
+        ? tx("You already have a pending request or membership in this project.", "Bạn đã có yêu cầu đang chờ hoặc đã là thành viên của dự án này.")
+        : cause instanceof ApiError && cause.code === "CV_NOT_FOUND"
+          ? tx("The selected CV is unavailable. Choose another CV or continue without one.", "CV đã chọn không còn khả dụng. Hãy chọn CV khác hoặc tiếp tục không đính kèm.")
+          : cause instanceof Error ? cause.message : tx("Could not send join request.", "Không thể gửi yêu cầu tham gia.");
+      setJoinError(message);
     } finally {
       mutationInFlight.current = false;
       setMutationBusy(false);
@@ -387,6 +413,31 @@ export function StartupHubPage() {
     }
   }
 
+  async function handleInvite(teammate: AvailableTeammate, target: { projectId: string; projectTitle: string; roleId: string; roleTitle: string }) {
+    if (mutationInFlight.current) return;
+    mutationInFlight.current = true;
+    setMutationBusy(true);
+    setInviteNotice(null);
+    try {
+      await createStartupInvitation(target.projectId, {
+        roleId: target.roleId,
+        studentId: teammate.studentId,
+        message: `Inviting you to join ${target.projectTitle} as ${target.roleTitle}!`,
+      });
+      setInviteNotice({ studentId: teammate.studentId, roleId: target.roleId, error: false, message: tx("Invitation sent.", "Đã gửi lời mời.") });
+    } catch (cause: unknown) {
+      const message = cause instanceof ApiError && cause.code === "STARTUP_REQUEST_EXISTS"
+        ? tx("This student already has an active request or invitation for the project.", "Sinh viên này đã có yêu cầu hoặc lời mời đang hoạt động cho dự án.")
+        : cause instanceof ApiError && cause.code === "TEAMMATE_NOT_AVAILABLE"
+          ? tx("This student is no longer available for invitations.", "Sinh viên này không còn bật trạng thái nhận lời mời.")
+          : cause instanceof Error ? cause.message : tx("Could not send invitation.", "Không thể gửi lời mời.");
+      setInviteNotice({ studentId: teammate.studentId, roleId: target.roleId, error: true, message });
+    } finally {
+      mutationInFlight.current = false;
+      setMutationBusy(false);
+    }
+  }
+
   const allMyRoles = myProjects.flatMap((p) =>
     p.roles.map((r) => ({
       projectId: p.id,
@@ -395,6 +446,7 @@ export function StartupHubPage() {
       roleTitle: r.title,
     })),
   );
+  const visibleProjects = projects.filter((project) => !project.isFounder);
 
   return (
     <div className="space-y-6">
@@ -491,6 +543,7 @@ export function StartupHubPage() {
           <div className="flex flex-wrap items-center gap-3">
             <input
               value={search}
+              disabled={mutationBusy}
               onChange={(e) => { setProjectPage(1); setSearch(e.target.value); }}
               aria-label={tx("Search projects", "Tìm dự án")}
               placeholder={tx("Search startup ideas, domain…", "Tìm ý tưởng, lĩnh vực startup…")}
@@ -501,6 +554,7 @@ export function StartupHubPage() {
                 <Button
                   key={st}
                   size="sm"
+                  disabled={mutationBusy}
                   variant={stage === st ? "primary" : "secondary"}
                   onClick={() => { setProjectPage(1); setStage(st); }}
                 >
@@ -511,19 +565,34 @@ export function StartupHubPage() {
           </div>
 
           {joinTarget && (
-            <Card className="space-y-3 border-indigo-200 bg-indigo-50/50 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-              <h3 className="text-sm font-extrabold text-[var(--cm-ink)]">
+            <Modal aria-labelledby="startup-join-title" onClose={() => { if (!mutationBusy) { setJoinTarget(null); setJoinError(""); setJoinMessage(""); setJoinCvId(""); } }} className="w-[min(92vw,36rem)] max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--cm-surface)] p-5 text-[var(--cm-ink)] shadow-xl">
+              <h3 id="startup-join-title" className="text-sm font-extrabold text-[var(--cm-ink)]">
                 {tx(
                   `Apply to "${joinTarget.projectTitle}" — ${joinTarget.roleTitle}`,
                   `Xin tham gia "${joinTarget.projectTitle}" — vị trí ${joinTarget.roleTitle}`,
                 )}
               </h3>
+              {cvsLoading && (
+                <p role="status" className="text-xs text-[var(--cm-muted)]">
+                  {tx("Loading your CVs…", "Đang tải danh sách CV…")}
+                </p>
+              )}
+              {cvsError && (
+                <div role="alert" className="space-y-2 text-sm text-red-700">
+                  <p>{tx("Could not load your CVs. You can retry or send the request without a CV.", "Không thể tải danh sách CV. Bạn có thể thử lại hoặc gửi yêu cầu không đính kèm CV.")}</p>
+                  <Button size="sm" variant="secondary" onClick={() => void loadMyCvs()}>
+                    {tx("Retry loading CVs", "Thử tải lại CV")}
+                  </Button>
+                </div>
+              )}
               {myCvs.length > 0 && (
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[var(--cm-muted)]">
+                  <label htmlFor="startup-join-cv" className="text-xs font-semibold text-[var(--cm-muted)]">
                     {tx("Attach CV (shared privately with Founder for AI fit analysis):", "Đính kèm CV (chỉ Founder dự án này xem được & dùng cho AI đánh giá):")}
                   </label>
                   <select
+                    id="startup-join-cv"
+                    disabled={mutationBusy}
                     value={joinCvId}
                     onChange={(e) => setJoinCvId(e.target.value)}
                     className="w-full rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface)] px-3 py-2 text-xs text-[var(--cm-ink)]"
@@ -538,29 +607,33 @@ export function StartupHubPage() {
                 </div>
               )}
               <textarea
+                aria-label={tx("Message to founder", "Lời nhắn cho người sáng lập")}
+                disabled={mutationBusy}
+                maxLength={1500}
                 value={joinMessage}
                 onChange={(e) => setJoinMessage(e.target.value)}
                 rows={3}
                 placeholder={tx("Introduce yourself and why this startup excites you…", "Giới thiệu ngắn về bạn và lý do muốn đồng hành cùng dự án…")}
                 className="w-full rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface)] px-3 py-2 text-sm text-[var(--cm-ink)]"
               />
+              {joinError && <p role="alert" className="mt-2 text-sm text-red-700">{joinError}</p>}
               <div className="flex gap-2">
                 <Button size="sm" disabled={mutationBusy} onClick={() => void handleSubmitJoinRequest()}>
                   <PaperPlaneTilt size={14} weight="duotone" />
-                  {tx("Send Join Request", "Gửi yêu cầu tham gia")}
+                  {mutationBusy ? tx("Sending…", "Đang gửi…") : tx("Send Join Request", "Gửi yêu cầu tham gia")}
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => setJoinTarget(null)}>
+                <Button size="sm" variant="secondary" disabled={mutationBusy} onClick={() => { setJoinTarget(null); setJoinError(""); setJoinMessage(""); setJoinCvId(""); }}>
                   {tx("Cancel", "Hủy")}
                 </Button>
               </div>
-            </Card>
+            </Modal>
           )}
 
-          {!loading && !error && projects.length === 0 && (
+          {!loading && !error && visibleProjects.length === 0 && (
             <p>{tx("No projects found.", "Không tìm thấy dự án nào.")}</p>
           )}
           <div className="grid gap-4 md:grid-cols-2">
-            {projects.map((project) => (
+            {visibleProjects.map((project) => (
               <Card key={project.id} className="flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -657,6 +730,7 @@ export function StartupHubPage() {
           <div className="flex flex-wrap items-center gap-3">
             <input
               value={teammateSearch}
+              disabled={mutationBusy}
               onChange={(e) => setTeammateSearch(e.target.value)}
               placeholder={tx("Search teammates by name or pitch…", "Tìm đồng đội theo tên, giới thiệu…")}
               className="w-full max-w-xs rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface)] px-3.5 py-2 text-sm text-[var(--cm-ink)]"
@@ -664,6 +738,7 @@ export function StartupHubPage() {
             {allMyRoles.length > 0 && (
               <select
                 value={selectedRoleForMatch}
+                disabled={mutationBusy}
                 onChange={(e) => setSelectedRoleForMatch(e.target.value)}
                 className="rounded-xl border border-[var(--cm-border)] bg-[var(--cm-surface)] px-3 py-2 text-xs text-[var(--cm-ink)]"
               >
@@ -718,16 +793,10 @@ export function StartupHubPage() {
                     <Button
                       size="sm"
                       disabled={mutationBusy}
-                      onClick={() => {
-                        void runMutation(() => createStartupInvitation(targetRole.projectId, {
-                          roleId: targetRole.roleId,
-                          studentId: tm.studentId,
-                          message: `Inviting you to join ${targetRole.projectTitle} as ${targetRole.roleTitle}!`,
-                        }), tx(`Invitation sent to ${tm.fullName}!`, `Đã gửi lời mời tới ${tm.fullName}!`));
-                      }}
+                      onClick={() => void handleInvite(tm, targetRole)}
                     >
                       <UsersThree size={14} weight="duotone" />
-                      {tx(`Invite as ${targetRole.roleTitle}`, `Mời vào vị trí ${targetRole.roleTitle}`)}
+                      {mutationBusy ? tx("Sending…", "Đang gửi…") : tx(`Invite as ${targetRole.roleTitle}`, `Mời vào vị trí ${targetRole.roleTitle}`)}
                     </Button>
                   ) : (
                     <p className="text-[11px] text-[var(--cm-muted)]">
@@ -736,6 +805,9 @@ export function StartupHubPage() {
                         "Tạo dự án và chọn 1 vị trí ở trên để gửi lời mời đồng đội.",
                       )}
                     </p>
+                  )}
+                  {inviteNotice?.studentId === tm.studentId && inviteNotice.roleId === selectedRoleForMatch && (
+                    <p role={inviteNotice.error ? "alert" : "status"} className={inviteNotice.error ? "text-sm text-red-700" : "text-sm text-emerald-700"}>{inviteNotice.message}</p>
                   )}
                 </Card>
               );

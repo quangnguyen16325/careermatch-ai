@@ -192,6 +192,7 @@ export class StartupsService {
 
     const where: Prisma.StartupProjectWhereInput = {
       status: { in: [StartupProjectStatus.RECRUITING, StartupProjectStatus.IN_PROGRESS] },
+      founderStudentId: { not: viewer.id },
       ...(query.stage ? { stage: query.stage } : {}),
       ...(query.domain
         ? { domain: { contains: query.domain.trim(), mode: 'insensitive' } }
