@@ -247,6 +247,13 @@ describe('StartupsService', () => {
       data: expect.objectContaining({ roleId, studentId: candidateId, direction: 'INVITATION' }),
     });
     expect(tx.notificationOutbox.create).toHaveBeenCalledOnce();
+    expect(tx.notificationOutbox.create).toHaveBeenCalledWith({
+      data: {
+        userId: 'candidate-user',
+        event: 'created',
+        payload: expect.objectContaining({ id: 'notification-created', type: 'STARTUP_INVITATION' }),
+      },
+    });
   });
 
   it('rejects an invitation from a student who does not own the project', async () => {

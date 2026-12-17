@@ -170,7 +170,6 @@ export class StartupsService {
     await tx.notificationOutbox.create({
       data: {
         userId,
-        notificationId: notification.id,
         event: 'created',
         payload: {
           id: notification.id,
