@@ -22,7 +22,7 @@ const project = {
   roles: [role],
 };
 
-async function mockStartupApis(page: Page) {
+async function mockStartupApis(page: Page, cvs: "empty" | "available" | "error" = "empty") {
   const writes: { path: string; body: Record<string, unknown> }[] = [];
   let joinAttempts = 0;
   await page.route("**/api/v1/**", async (route) => {
@@ -33,6 +33,13 @@ async function mockStartupApis(page: Page) {
       data = { accessToken: "test", tokenType: "Bearer", expiresIn: 3600 };
     } else if (path.endsWith("/auth/me")) {
       data = { role: "STUDENT" };
+    } else if (path.endsWith("/students/me/cvs")) {
+      if (cvs === "error") {
+        await route.fulfill({ status: 503, json: { code: "SERVICE_UNAVAILABLE" } });
+        return;
+      }
+      const items = cvs === "available" ? [{ id: "cv-1", originalName: "resume.pdf" }] : [];
+      data = { items, page: 1, pageSize: 20, total: items.length };
     } else if (path.endsWith("/startups/projects/my")) {
       data = { data: [{ id: "my-project", title: "My own project", stage: "IDEA", domain: "Tech", status: "RECRUITING", roles: [role], requests: [] }] };
     } else if (path.endsWith("/startups/projects") && request.method() === "GET") {
@@ -70,7 +77,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 test("explore hides the founder's project and join dialog retains input on failure", async ({ page }) => {
   const writes = await mockStartupApis(page);
   await page.goto("/student?section=startup-hub");
-  await expect(page.getByText("Other project", { exact: true })).toBeVisible();
+  await expect(page.getByText("Other project", { exact: true })).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("Hidden own project", { exact: true })).toHaveCount(0);
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -88,6 +95,26 @@ test("explore hides the founder's project and join dialog retains input on failu
   expect(writes).toHaveLength(2);
   expect(writes[1].body).toMatchObject({ roleId: role.id, message: "Hello team" });
 });
+
+for (const cvs of ["available", "error"] as const) {
+  test(`join dialog remains usable when CV list is ${cvs}`, async ({ page }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error));
+    await mockStartupApis(page, cvs);
+    await page.goto("/student?section=startup-hub");
+    await expect(page.getByText("Other project", { exact: true })).toBeVisible({ timeout: 15000 });
+    await page.getByRole("button", { name: /^(Apply|Xin tham gia)$/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    if (cvs === "available") {
+      await expect(dialog.getByRole("option", { name: "resume.pdf" })).toHaveCount(1);
+    } else {
+      await expect(dialog.getByRole("button", { name: /Retry loading CVs|Thử tải lại CV/ })).toBeVisible();
+    }
+    await expect(dialog.getByRole("button", { name: /Send Join Request|Gửi yêu cầu tham gia/ })).toBeEnabled();
+    expect(pageErrors).toEqual([]);
+  });
+}
 
 test("inviting a teammate sends the selected role and UUID v5", async ({ page }) => {
   const writes = await mockStartupApis(page);

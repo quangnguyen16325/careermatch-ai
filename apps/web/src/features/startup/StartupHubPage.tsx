@@ -151,7 +151,8 @@ export function StartupHubPage() {
     setCvsError(false);
     try {
       const res = await listOwnedCvsForStartup();
-      if (sequence === cvsRequestSequence.current) setMyCvs(res.data);
+      if (!Array.isArray(res.items)) throw new Error("Invalid CV list response");
+      if (sequence === cvsRequestSequence.current) setMyCvs(res.items);
     } catch {
       if (sequence === cvsRequestSequence.current) setCvsError(true);
     } finally {

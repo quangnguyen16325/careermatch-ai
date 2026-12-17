@@ -268,7 +268,7 @@ export function requestStartupAiFit(
 
 export function listOwnedCvsForStartup() {
   return apiClient.get<{
-    data: { id: string; originalName: string }[];
+    items: { id: string; originalName: string }[];
   }>("/students/me/cvs?page=1&pageSize=20");
 }
 
