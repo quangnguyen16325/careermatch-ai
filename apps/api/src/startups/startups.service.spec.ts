@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -24,12 +26,19 @@ function makeService(overrides?: {
     skills: [{ skill: { id: 's-ts', name: 'TypeScript' } }],
   };
 
+  const tx = {
+    startupMembershipRequest: { create: vi.fn().mockResolvedValue({ id: 'request-created' }) },
+    notification: { create: vi.fn().mockResolvedValue({ id: 'notification-created', createdAt: new Date() }) },
+    notificationOutbox: { create: vi.fn().mockResolvedValue({}) },
+  };
   const db = {
     client: {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => unknown) => callback(tx)),
       studentProfile: {
         findUnique: vi.fn().mockResolvedValue(studentProfile),
       },
       startupProject: {
+        findUnique: vi.fn(),
         count: vi.fn().mockResolvedValue(overrides?.activeProjectCount ?? 0),
         findMany: vi.fn().mockResolvedValue([
           {
@@ -106,6 +115,7 @@ function makeService(overrides?: {
         ]),
       },
       startupAvailability: {
+        findUnique: vi.fn(),
         findMany: vi.fn().mockResolvedValue([
           {
             studentId: 'student-bob',
@@ -125,6 +135,7 @@ function makeService(overrides?: {
         ]),
       },
       startupMembershipRequest: {
+        findFirst: vi.fn().mockResolvedValue(null),
         findUnique: vi.fn().mockResolvedValue({
           id: 'req-pending',
           projectId: 'proj-1',
@@ -175,6 +186,7 @@ function makeService(overrides?: {
           summary: { projects: ['CareerMatch AI'], experience: ['Intern'] },
         }),
       },
+      cv: { findFirst: vi.fn() },
     },
   };
 
@@ -205,10 +217,117 @@ function makeService(overrides?: {
     cvStorage as never,
     config,
   );
-  return { service, db, ai, cvStorage };
+  return { service, db, ai, cvStorage, tx };
 }
 
+const roleId = '22222222-2222-5222-8222-222222222222';
+const candidateId = '33333333-3333-5333-8333-333333333333';
+const mutationProject = {
+  id: 'project-1',
+  title: 'Project',
+  description: 'Project description',
+  status: 'RECRUITING',
+  founderStudentId: 'student-founder',
+  founder: { id: 'student-founder', userId: 'user-founder' },
+  roles: [{ id: roleId, title: 'Developer', description: null, skills: [] }],
+};
+
 describe('StartupsService', () => {
+  it('preserves UUID v5 role and student identifiers when creating an invitation', async () => {
+    const { service, db, tx } = makeService();
+    db.client.startupProject.findUnique.mockResolvedValue(mutationProject);
+    db.client.startupAvailability.findUnique.mockResolvedValue({
+      isOpen: true,
+      student: { id: candidateId, userId: 'candidate-user', fullName: 'Candidate' },
+    });
+
+    await service.createInvitation('user-founder', 'project-1', { roleId, studentId: candidateId });
+
+    expect(tx.startupMembershipRequest.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ roleId, studentId: candidateId, direction: 'INVITATION' }),
+    });
+    expect(tx.notificationOutbox.create).toHaveBeenCalledOnce();
+  });
+
+  it('rejects an invitation from a student who does not own the project', async () => {
+    const { service, db, tx } = makeService();
+    db.client.startupProject.findUnique.mockResolvedValue({ ...mutationProject, founderStudentId: 'other' });
+
+    await expect(service.createInvitation('user-founder', 'project-1', { roleId, studentId: candidateId }))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.startupMembershipRequest.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a duplicate invitation before creating a request or notification', async () => {
+    const { service, db, tx } = makeService();
+    db.client.startupProject.findUnique.mockResolvedValue(mutationProject);
+    db.client.startupAvailability.findUnique.mockResolvedValue({
+      isOpen: true,
+      student: { id: candidateId, userId: 'candidate-user', fullName: 'Candidate' },
+    });
+    db.client.startupMembershipRequest.findFirst.mockResolvedValue({ id: 'existing' });
+
+    await expect(service.createInvitation('user-founder', 'project-1', { roleId, studentId: candidateId }))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(tx.startupMembershipRequest.create).not.toHaveBeenCalled();
+    expect(tx.notification.create).not.toHaveBeenCalled();
+  });
+
+  it('preserves UUID v5 role and student identifiers when creating a join request', async () => {
+    const { service, db, tx } = makeService();
+    db.client.startupProject.findUnique.mockResolvedValue(mutationProject);
+    db.client.studentProfile.findUnique.mockResolvedValueOnce({
+      id: candidateId, userId: 'candidate-user', fullName: 'Candidate',
+      user: { id: 'candidate-user', email: 'candidate@example.edu' }, skills: [],
+    });
+
+    await service.createJoinRequest('candidate-user', 'project-1', { roleId });
+
+    expect(tx.startupMembershipRequest.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ roleId, studentId: candidateId, direction: 'APPLICATION' }),
+    });
+    expect(tx.notificationOutbox.create).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a CV that does not belong to the applicant', async () => {
+    const { service, db, tx } = makeService();
+    db.client.startupProject.findUnique.mockResolvedValue(mutationProject);
+    db.client.studentProfile.findUnique.mockResolvedValueOnce({
+      id: candidateId, userId: 'candidate-user', fullName: 'Candidate',
+      user: { id: 'candidate-user', email: 'candidate@example.edu' }, skills: [],
+    });
+    db.client.cv.findFirst.mockResolvedValue(null);
+    const cvId = '44444444-4444-5444-8444-444444444444';
+
+    await expect(service.createJoinRequest('candidate-user', 'project-1', { roleId, cvId }))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(db.client.cv.findFirst).toHaveBeenCalledWith({
+      where: { id: cvId, studentId: candidateId, deletedAt: null }, select: { id: true },
+    });
+    expect(tx.startupMembershipRequest.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a duplicate join request without creating another notification', async () => {
+    const { service, db, tx } = makeService();
+    db.client.startupProject.findUnique.mockResolvedValue(mutationProject);
+    db.client.studentProfile.findUnique.mockResolvedValueOnce({
+      id: candidateId, userId: 'candidate-user', fullName: 'Candidate',
+      user: { id: 'candidate-user', email: 'candidate@example.edu' }, skills: [],
+    });
+    db.client.startupMembershipRequest.findFirst.mockResolvedValue({ id: 'existing' });
+
+    await expect(service.createJoinRequest('candidate-user', 'project-1', { roleId }))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(tx.startupMembershipRequest.create).not.toHaveBeenCalled();
+    expect(tx.notification.create).not.toHaveBeenCalled();
+  });
+  it('excludes the viewer’s projects before counting and paginating explore results', async () => {
+    const { service, db } = makeService();
+    await service.listProjects('user-founder', { page: 2, pageSize: 12 });
+    const where = expect.objectContaining({ founderStudentId: { not: 'student-founder' } });
+    expect(db.client.startupProject.count).toHaveBeenCalledWith({ where });
+    expect(db.client.startupProject.findMany).toHaveBeenCalledWith(expect.objectContaining({ where, skip: 12, take: 12 }));
+  });
   it('enforces max 3 active startup projects per student', async () => {
     const { service } = makeService({ activeProjectCount: 3 });
 
