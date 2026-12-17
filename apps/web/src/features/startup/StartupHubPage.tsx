@@ -16,6 +16,7 @@ import { Card } from "../../components/ui/Card";
 import { Modal } from "../../components/ui/Modal";
 import { useI18n } from "../../shared/i18n";
 import { ApiError } from "../../shared/api/apiError";
+import { startupFailureMessage } from "./startupErrors";
 import { getAiStatus, type AiEngineStatus } from "../student/api/analysisApi";
 import { makeCvDownload } from "../student/components/cv/cvPresentation";
 import {
@@ -351,7 +352,7 @@ export function StartupHubPage() {
         ? tx("You already have a pending request or membership in this project.", "Bạn đã có yêu cầu đang chờ hoặc đã là thành viên của dự án này.")
         : cause instanceof ApiError && cause.code === "CV_NOT_FOUND"
           ? tx("The selected CV is unavailable. Choose another CV or continue without one.", "CV đã chọn không còn khả dụng. Hãy chọn CV khác hoặc tiếp tục không đính kèm.")
-          : cause instanceof Error ? cause.message : tx("Could not send join request.", "Không thể gửi yêu cầu tham gia.");
+          : startupFailureMessage(cause, tx);
       setJoinError(message);
     } finally {
       mutationInFlight.current = false;
@@ -431,7 +432,7 @@ export function StartupHubPage() {
         ? tx("This student already has an active request or invitation for the project.", "Sinh viên này đã có yêu cầu hoặc lời mời đang hoạt động cho dự án.")
         : cause instanceof ApiError && cause.code === "TEAMMATE_NOT_AVAILABLE"
           ? tx("This student is no longer available for invitations.", "Sinh viên này không còn bật trạng thái nhận lời mời.")
-          : cause instanceof Error ? cause.message : tx("Could not send invitation.", "Không thể gửi lời mời.");
+          : startupFailureMessage(cause, tx);
       setInviteNotice({ studentId: teammate.studentId, roleId: target.roleId, error: true, message });
     } finally {
       mutationInFlight.current = false;
